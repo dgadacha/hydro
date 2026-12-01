@@ -54,7 +54,7 @@ open "dist/Hydro Studio.app"
 
 Then **New Project…**, template **First Person**, and **⌘R**. A click in the viewport captures the mouse; Escape releases it.
 
-To learn how to build a game: [the manual](https://dgadacha.github.io/hydro/) ([source](docs/index.md)), and its [small FPS tutorial](docs/wiki/tutorials/first-fps.md). The manual is also available in French.
+To learn how to build a game: [the manual](https://dgadacha.github.io/hydro/) ([source](docs/index.md)), and its [small FPS tutorial](https://dgadacha.github.io/hydro/wiki/tutorials/first-fps/). The manual is also available in French.
 
 | Action | Keys |
 | --- | --- |
