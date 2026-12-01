@@ -291,22 +291,45 @@ private struct ActionPicker<Label: View>: View {
     @ViewBuilder let label: () -> Label
 
     @State private var isOpen = false
-    @State private var search = ""
-    /// The object whose actions are shown on the right.
-    @State private var chosen: UUID?
 
     var body: some View {
         Button {
-            search = ""
-            // The object itself first: a door opens itself.
-            chosen = model.catalog.actions(of: object).isEmpty ? nil : object.id
             isOpen = true
         } label: {
             label()
         }
         .buttonStyle(.borderless)
-        .popover(isPresented: $isOpen, arrowEdge: .leading) { picker }
+        .popover(isPresented: $isOpen, arrowEdge: .leading) {
+            // A view of its own, made each time the window opens: its state
+            // starts from the object holding the link.
+            ActionPickerContent(model: model, object: object) { target, component, action in
+                isOpen = false
+                onPick(target, component, action)
+            }
+        }
     }
+}
+
+/// The inside of the action picker: objects on the left, the actions of the
+/// chosen one on the right.
+private struct ActionPickerContent: View {
+    @ObservedObject var model: StudioModel
+    let object: SceneObject
+    let onPick: (SceneObject, ComponentInfo, SignalInfo) -> Void
+
+    @State private var search = ""
+    /// The object whose actions are shown on the right: at first the object
+    /// itself, when it can be asked something (a door opens itself).
+    @State private var chosen: UUID?
+
+    init(model: StudioModel, object: SceneObject, onPick: @escaping (SceneObject, ComponentInfo, SignalInfo) -> Void) {
+        self.model = model
+        self.object = object
+        self.onPick = onPick
+        _chosen = State(initialValue: model.catalog.actions(of: object).isEmpty ? nil : object.id)
+    }
+
+    var body: some View { picker }
 
     private var picker: some View {
         let targets = model.snapshot.map { model.catalog.actionTargets(in: $0, holder: object.id, matching: search) }
@@ -345,10 +368,6 @@ private struct ActionPicker<Label: View>: View {
             actions.frame(width: 250)
         }
         .frame(height: 400)
-        .onAppear {
-            // The object itself first: a door opens itself.
-            if chosen == nil, !model.catalog.actions(of: object).isEmpty { chosen = object.id }
-        }
     }
 
     private func heading(_ title: String) -> some View {
@@ -375,7 +394,6 @@ private struct ActionPicker<Label: View>: View {
                         .padding(.horizontal, DS.Space.xs)
                     ForEach(model.catalog.actions(of: target), id: \.action.id) { item in
                         Button {
-                            isOpen = false
                             onPick(target, item.component, item.action)
                         } label: {
                             VStack(alignment: .leading, spacing: 2) {
