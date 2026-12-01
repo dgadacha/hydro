@@ -19,7 +19,7 @@ Each component is a block. Click its title to collapse or expand it.
 - **Numbers**: type the value, then press Return or move to the next field. The unit is shown on the right (m, s, °). A rejected value puts a red outline around the field; hover over it to see why.
 - **Colors**: a click on the swatch opens the macOS color picker. You can also type a hex code in the field next to it, such as `#5A2A22` (or `#5A2A2280` with opacity, when the color has one), then press Return. `#F80` is short for `#FF8800`.
 - **Choices**: a menu. An option marked "Coming Soon" is visible but cannot be chosen yet.
-- **Objects**: a menu that lists the objects in the scene. An object deleted since then is shown as "Missing object", with a warning triangle.
+- **Objects**: a click opens a window with a search field, **None**, then the objects of the scene with their groups, as in the object list. Type part of a name, a group or a behavior to find one. An object deleted since then is shown as "Missing object", with a warning triangle.
 - **Help**: hover over the name of a setting to read what it is for.
 
 A grayed-out setting has no effect in the current situation (for example, the color of a 3D model, which keeps its own materials). It keeps its value for later.

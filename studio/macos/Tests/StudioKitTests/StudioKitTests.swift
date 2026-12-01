@@ -421,6 +421,14 @@ final class SceneSnapshotTests: XCTestCase {
         XCTAssertFalse(crate.active)
     }
 
+    func testAutomaticSavingIsOnUntilTurnedOff() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "hydro.tests.autosave.\(UUID().uuidString)"))
+        let preferences = PreferencesStore(defaults: defaults)
+        XCTAssertTrue(preferences.savesAutomatically, "on by default")
+        preferences.savesAutomatically = false
+        XCTAssertFalse(PreferencesStore(defaults: defaults).savesAutomatically, "remembered")
+    }
+
     func testColorsAreReadAndWrittenAsHexCodes() {
         XCTAssertEqual(ColorHex.format([0.353, 0.165, 0.133], alpha: false), "#5A2A22")
         XCTAssertEqual(ColorHex.format([1, 1, 1, 1], alpha: true), "#FFFFFF", "opaque: no alpha digits")

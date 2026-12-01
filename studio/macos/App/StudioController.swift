@@ -45,6 +45,7 @@ final class StudioController {
         registerRunCommands()
         applyAppearance()
         // An edit the engine refused: say why.
+        model.savesAutomatically = { [unowned self] in preferences.savesAutomatically }
         model.onEditError = { [unowned self] message in
             report(message, title: "The change could not be made.")
         }
@@ -239,6 +240,8 @@ final class StudioController {
     /// the caller may go on: nothing to lose, saved, or discarded on purpose.
     func confirmLosingChanges() -> Bool {
         guard hasProject, model.edit.modified else { return true }
+        // Saved automatically: nothing to ask, write what is left now.
+        if let saved = model.saveIfAutomatic() { return saved }
         unsavedQuestions += 1
         let answer: UnsavedAnswer
         if presentsAlerts {

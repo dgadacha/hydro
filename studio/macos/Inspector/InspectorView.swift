@@ -345,6 +345,10 @@ private struct ActionPicker<Label: View>: View {
             actions.frame(width: 250)
         }
         .frame(height: 400)
+        .onAppear {
+            // The object itself first: a door opens itself.
+            if chosen == nil, !model.catalog.actions(of: object).isEmpty { chosen = object.id }
+        }
     }
 
     private func heading(_ title: String) -> some View {
@@ -356,36 +360,9 @@ private struct ActionPicker<Label: View>: View {
     }
 
     private func targetRow(_ row: ActionTargets.Row, indented: Bool, showsPath: Bool) -> some View {
-        let selected = chosen == row.object.id
-        return Button {
+        ObjectPickRow(row: row, selected: chosen == row.object.id, indented: indented, showsPath: showsPath) {
             chosen = row.object.id
-        } label: {
-            HStack(spacing: DS.Space.xs) {
-                if indented { Spacer().frame(width: CGFloat(row.depth) * 14) }
-                Image(systemName: row.object.systemImage(hasChildren: row.hasChildren))
-                    .frame(width: DS.Size.icon)
-                    .foregroundStyle(selected ? Color.white : DS.Color.textSecondary.color)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(row.object.name).font(DS.Font.body).lineLimit(1)
-                    if showsPath && !row.path.isEmpty {
-                        Text(row.path.joined(separator: " › "))
-                            .font(DS.Font.secondary)
-                            .foregroundStyle(selected ? Color.white.opacity(0.8) : DS.Color.textSecondary.color)
-                            .lineLimit(1)
-                    }
-                }
-                Spacer(minLength: 0)
-            }
-            .foregroundStyle(selected ? Color.white : DS.Color.textPrimary.color)
-            .padding(.horizontal, DS.Space.xs)
-            .padding(.vertical, 3)
-            .background(
-                selected ? Color.accentColor : Color.clear,
-                in: RoundedRectangle(cornerRadius: DS.Radius.control))
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     @ViewBuilder private var actions: some View {
@@ -770,37 +747,38 @@ private struct ObjectField: View {
     let excluded: Set<UUID>
     let onCommit: (JSONValue) -> Void
 
-    private static let none = "none"
-    private static let mixed = "mixed"
+    @State private var isOpen = false
+    @State private var search = ""
 
     var body: some View {
-        let objects = (model.snapshot?.scene.objects ?? []).filter { !excluded.contains($0.id) }
         let currentID = value.value?.string.flatMap(UUID.init(uuidString:))
-        let isMissing = currentID.map { id in model.snapshot?.object(id) == nil } ?? false
-        let tag = value.isMixed ? Self.mixed : currentID?.uuidString ?? Self.none
+        let current = currentID.flatMap { model.snapshot?.object($0) }
+        let isMissing = currentID != nil && current == nil
         PropertyRow(label) {
             HStack(spacing: DS.Space.xs) {
-                Picker(
-                    label,
-                    selection: Binding(
-                        get: { tag },
-                        set: { chosen in
-                            if chosen == Self.none {
-                                onCommit(.null)
-                            } else if let id = UUID(uuidString: chosen) {
-                                onCommit(.string(id.uuidString.lowercased()))
-                            }
-                        })
-                ) {
-                    if value.isMixed { Text("—").tag(Self.mixed) }
-                    Text("None").tag(Self.none)
-                    if isMissing, let currentID { Text("Missing object").tag(currentID.uuidString) }
-                    Divider()
-                    ForEach(objects) { object in
-                        Label(object.name, systemImage: object.systemImage).tag(object.id.uuidString)
+                Button {
+                    search = ""
+                    isOpen = true
+                } label: {
+                    HStack(spacing: DS.Space.xs) {
+                        if let current {
+                            Image(systemName: current.systemImage).foregroundStyle(DS.Color.textSecondary.color)
+                        }
+                        Text(value.isMixed ? "—" : isMissing ? "Missing object" : current?.name ?? "None")
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundStyle(DS.Color.textSecondary.color)
                     }
+                    .padding(.horizontal, DS.Space.xs)
+                    .frame(height: 22)
+                    .background(DS.Color.control.color, in: RoundedRectangle(cornerRadius: DS.Radius.control))
+                    .contentShape(Rectangle())
                 }
-                .labelsHidden()
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(label): \(current?.name ?? "None")")
+                .popover(isPresented: $isOpen, arrowEdge: .leading) { picker(currentID: currentID) }
                 // Said with an icon and words, not with color alone.
                 if isMissing || (required && currentID == nil && !value.isMixed) {
                     Image(systemName: "exclamationmark.triangle.fill")
@@ -810,6 +788,101 @@ private struct ObjectField: View {
                 }
             }
         }
+    }
+
+    private func picker(currentID: UUID?) -> some View {
+        let rows = (model.snapshot?.objectRows ?? []).filter {
+            !excluded.contains($0.object.id) && $0.matches(search, catalog: model.catalog)
+        }
+        return VStack(alignment: .leading, spacing: 0) {
+            SearchField("Search objects", text: $search).padding(DS.Space.s)
+            Divider()
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 1) {
+                    if search.isEmpty {
+                        Button {
+                            choose(.null)
+                        } label: {
+                            Label("None", systemImage: "circle.slash")
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, DS.Space.xs)
+                                .padding(.vertical, 3)
+                                .background(
+                                    currentID == nil ? Color.accentColor : Color.clear,
+                                    in: RoundedRectangle(cornerRadius: DS.Radius.control))
+                                .foregroundStyle(currentID == nil ? Color.white : DS.Color.textPrimary.color)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    Text(search.isEmpty ? "All Objects" : "Matching Objects")
+                        .font(DS.Font.panelTitle)
+                        .foregroundStyle(DS.Color.textSecondary.color)
+                        .padding(.horizontal, DS.Space.xs)
+                        .padding(.top, DS.Space.s)
+                    if rows.isEmpty {
+                        Text("No object matches “\(search)”.")
+                            .font(DS.Font.secondary)
+                            .foregroundStyle(DS.Color.textSecondary.color)
+                            .padding(DS.Space.xs)
+                    }
+                    ForEach(rows) { row in
+                        ObjectPickRow(
+                            row: row, selected: row.object.id == currentID, indented: search.isEmpty,
+                            showsPath: !search.isEmpty
+                        ) {
+                            choose(.string(row.object.id.uuidString.lowercased()))
+                        }
+                    }
+                }
+                .padding(DS.Space.s)
+            }
+        }
+        .frame(width: 280, height: 380)
+    }
+
+    private func choose(_ value: JSONValue) {
+        isOpen = false
+        onCommit(value)
+    }
+}
+
+/// One object in a picker: its icon, its name, its groups when they help,
+/// indented like the object list, drawn selected when it is the one chosen.
+private struct ObjectPickRow: View {
+    let row: ObjectListRow
+    let selected: Bool
+    let indented: Bool
+    let showsPath: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: DS.Space.xs) {
+                if indented { Spacer().frame(width: CGFloat(row.depth) * 14) }
+                Image(systemName: row.object.systemImage(hasChildren: row.hasChildren))
+                    .frame(width: DS.Size.icon)
+                    .foregroundStyle(selected ? Color.white : DS.Color.textSecondary.color)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(row.object.name).font(DS.Font.body).lineLimit(1)
+                    if showsPath && !row.path.isEmpty {
+                        Text(row.path.joined(separator: " › "))
+                            .font(DS.Font.secondary)
+                            .foregroundStyle(selected ? Color.white.opacity(0.8) : DS.Color.textSecondary.color)
+                            .lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(selected ? Color.white : DS.Color.textPrimary.color)
+            .padding(.horizontal, DS.Space.xs)
+            .padding(.vertical, 3)
+            .background(
+                selected ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: DS.Radius.control))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 

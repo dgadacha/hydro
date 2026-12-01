@@ -97,6 +97,13 @@ public struct PreferencesStore {
         nonmutating set { defaults.set(newValue.rawValue, forKey: "appearance") }
     }
 
+    /// Every change to the scene is saved a moment after it is made. On
+    /// unless the user turned it off.
+    public var savesAutomatically: Bool {
+        get { defaults.object(forKey: "savesAutomatically") as? Bool ?? true }
+        nonmutating set { defaults.set(newValue, forKey: "savesAutomatically") }
+    }
+
     /// Reopen the last project at launch instead of showing Welcome.
     public var reopensLastProject: Bool {
         get { defaults.bool(forKey: "reopensLastProject") }

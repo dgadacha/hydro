@@ -19,7 +19,7 @@ Chaque composant est un bloc. Cliquez sur son titre pour le plier ou le déplier
 - **Nombres** : tapez la valeur puis Entrée, ou passez au champ suivant. L'unité est affichée à droite (m, s, °). Une valeur refusée entoure le champ de rouge ; le pointeur posé dessus dit pourquoi.
 - **Couleurs** : un clic sur la pastille ouvre le sélecteur de couleurs de macOS. On peut aussi taper un code hexadécimal dans le champ à côté, par exemple `#5A2A22` (ou `#5A2A2280` avec l'opacité, quand la couleur en a une), puis Entrée. `#F80` est la forme courte de `#FF8800`.
 - **Choix** : un menu. Une option marquée « Coming Soon » est visible mais ne se choisit pas encore.
-- **Objets** : un menu qui liste les objets de la scène. Un objet supprimé depuis s'affiche « Missing object », avec un triangle d'avertissement.
+- **Objets** : un clic ouvre une fenêtre avec un champ de recherche, **None**, puis les objets de la scène avec leurs groupes, comme dans la liste d'objets. Tapez une partie d'un nom, d'un groupe ou d'un comportement pour en trouver un. Un objet supprimé depuis s'affiche « Missing object », avec un triangle d'avertissement.
 - **Aide** : posez le pointeur sur le nom d'un réglage pour lire à quoi il sert.
 
 Un réglage grisé ne compte pas dans la situation actuelle (par exemple la couleur d'un modèle 3D, qui garde ses propres matières). Il garde sa valeur pour plus tard.

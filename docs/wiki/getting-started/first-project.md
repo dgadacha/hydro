@@ -49,6 +49,8 @@ Keys follow their position on the keyboard, not the letter printed on them. This
 
 ## Save
 
-**File › Save** (⌘S). The window title shows "Edited" as long as there are unsaved changes. When you close a modified project, Studio asks whether to save it.
+Studio saves by itself: every change, undo and redo included, is written to the scene file about a second after you make it. The window title shows "Edited" until then. Closing the project or quitting Studio writes what is left right away.
+
+To save by hand instead, turn off **Save changes automatically** in **Hydro Studio › Settings…**. Then use **File › Save** (⌘S); when you close a modified project, Studio asks whether to save it.
 
 Next: [The Studio Window](studio-window.md).

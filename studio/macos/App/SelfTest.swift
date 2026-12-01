@@ -35,6 +35,8 @@ final class SelfTest {
     init(controller: StudioController, reportURL: URL) {
         self.controller = controller
         controller.presentsAlerts = false
+        // The checks drive saving and the unsaved-changes question by hand.
+        controller.preferences.savesAutomatically = false
         self.reportURL = reportURL
     }
 

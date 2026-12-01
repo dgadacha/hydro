@@ -49,6 +49,8 @@ Les touches suivent leur place sur le clavier, pas la lettre écrite dessus : c'
 
 ## Enregistrer
 
-**File › Save** (⌘S). Le titre de la fenêtre indique « Edited » tant qu'il reste des changements non enregistrés. Fermer un projet modifié demande s'il faut enregistrer.
+Studio enregistre tout seul : chaque changement, annulations comprises, est écrit dans le fichier de la scène environ une seconde après. Le titre de la fenêtre indique « Edited » jusque-là. Fermer le projet ou quitter Studio écrit aussitôt ce qui reste.
+
+Pour enregistrer à la main, décochez **Save changes automatically** dans **Hydro Studio › Settings…**. Utilisez alors **File › Save** (⌘S) ; fermer un projet modifié demande s'il faut enregistrer.
 
 Suite : [La fenêtre de Studio](studio-window.md).

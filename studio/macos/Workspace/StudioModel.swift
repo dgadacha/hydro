@@ -145,6 +145,12 @@ final class StudioModel: ObservableObject {
             topView: state.topView, snap: state.snap)
         if flags != edit { edit = flags }
         if !flags.isPlaying, !live.values.isEmpty { live.values = [:] }
+        // Any change, undo and redo included: saved by itself shortly after.
+        if state.modified, !flags.isPlaying, savesAutomatically(),
+            state.sceneRevision != previous?.sceneRevision || state.modified != previous?.modified
+        {
+            scheduleAutosave()
+        }
     }
 
     // MARK: Selection
@@ -196,6 +202,31 @@ final class StudioModel: ObservableObject {
         guard let session else { return }
         _ = try? session.redo()
         poll()
+    }
+
+    /// Whether changes are saved by themselves; the controller reads the preference.
+    var savesAutomatically: () -> Bool = { false }
+    private var pendingAutosave: Task<Void, Never>?
+
+    /// Saves a moment after the last change, so that a burst of edits is
+    /// one write. Never while the game runs: Play does not change the scene.
+    private func scheduleAutosave() {
+        pendingAutosave?.cancel()
+        pendingAutosave = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+            guard let self, !Task.isCancelled, self.edit.modified, !self.edit.isPlaying,
+                self.savesAutomatically()
+            else { return }
+            _ = self.save()
+        }
+    }
+
+    /// Saves now what the automatic save has not written yet. Returns false
+    /// only when there was something to save and it failed.
+    func saveIfAutomatic() -> Bool? {
+        guard savesAutomatically() else { return nil }
+        pendingAutosave?.cancel()
+        return edit.modified ? save() : true
     }
 
     /// Writes the scene to its file. Returns whether it was saved.

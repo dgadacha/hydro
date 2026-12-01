@@ -33,11 +33,13 @@ private struct SettingsView: View {
     let controller: StudioController
     @State private var appearance: AppearanceMode
     @State private var reopensLastProject: Bool
+    @State private var savesAutomatically: Bool
 
     init(controller: StudioController) {
         self.controller = controller
         _appearance = State(initialValue: controller.preferences.appearance)
         _reopensLastProject = State(initialValue: controller.preferences.reopensLastProject)
+        _savesAutomatically = State(initialValue: controller.preferences.savesAutomatically)
     }
 
     var body: some View {
@@ -48,6 +50,7 @@ private struct SettingsView: View {
                 }
                 .pickerStyle(.segmented)
                 Toggle("Reopen the last project at launch", isOn: $reopensLastProject)
+                Toggle("Save changes automatically", isOn: $savesAutomatically)
             }
             Section("Integrations") {
                 MeshySettings(store: controller.apiKeyStore)
@@ -58,6 +61,7 @@ private struct SettingsView: View {
         .fixedSize(horizontal: false, vertical: true)
         .onChange(of: appearance) { controller.setAppearance(appearance) }
         .onChange(of: reopensLastProject) { controller.preferences.reopensLastProject = reopensLastProject }
+        .onChange(of: savesAutomatically) { controller.preferences.savesAutomatically = savesAutomatically }
         // The View menu can change the appearance while this window is open.
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
             appearance = controller.preferences.appearance
