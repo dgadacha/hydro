@@ -33,7 +33,9 @@
 | W | Move tool |
 | E | Rotate tool |
 | R | Scale tool |
+| B | Wall tool |
 | F | Center on the selection |
+| T | Top View / 3D View |
 | Esc | Cancel the gesture in progress |
 | ⌫ | Delete the selection |
 

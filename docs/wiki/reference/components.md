@@ -16,6 +16,13 @@ Every object has one, and cannot lose it.
 | Rotation | Angles in degrees around X, Y and Z |
 | Scale | Size, in multiples of the original size |
 
+**Actions**, which any object can be asked through a [link](../gameplay/links.md):
+
+- **Deactivate** hides the object and everything under it, and lets things pass through them: an open door, a bridge that breaks. They stay in the scene.
+- **Activate** shows them again and makes them solid. What the scene itself made inactive under the object stays inactive.
+
+The behaviors of a deactivated object are not stopped: a Timer keeps counting.
+
 ## Rendering
 
 ### Mesh Renderer

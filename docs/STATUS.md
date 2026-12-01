@@ -26,6 +26,7 @@ From the repository root:
 | Check | Result |
 | --- | --- |
 | `cargo fmt --all --check` | OK |
+| Level editing tools for INFERNO (2026-12-02) | Editable hex color field; ground grid that follows the camera; top view (T, orthographic, every drag pans); snapping (0.25 m, 0.25 scale, 15 degrees, on by default); Wall tool (B): click-click chains or drag, 4 × 0.5 m walls with a collider, snapped, with a cursor marker and an X/Z and length label next to the pointer; Activate and Deactivate actions on any object's Transform (catalog version 11); action picker turned into a searchable window (This Object, Behaviors, All Objects with groups). ABI version 8. Tests: 235 Rust, 106 Swift. The user drew the whole INFERNO level with the Wall tool in the top view. Self-test not run on this state. |
 | `cargo clippy --workspace --all-targets --locked -- -D warnings` | OK, no warnings |
 | `cargo test --workspace --locked` | 215 tests, 215 passed (2026-12-01, after the refocus) |
 | Swift tests (`scripts/build-studio.sh test`) | 85 tests, 85 passed (2026-12-01, after the refocus) |

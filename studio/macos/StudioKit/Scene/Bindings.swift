@@ -108,8 +108,12 @@ extension IndexedLink {
 
 extension ComponentCatalog {
     /// What `object` can be asked to do: every action of its behaviors.
+    /// Those of its behaviors first, then those every object has (Activate,
+    /// Deactivate, on the Transform).
     public func actions(of object: SceneObject) -> [(component: ComponentInfo, action: SignalInfo)] {
-        object.componentNames.compactMap(component).flatMap { info in info.actions.map { (info, $0) } }
+        let infos = object.componentNames.compactMap(component)
+        let ordered = infos.filter(\.behavior) + infos.filter { !$0.behavior }
+        return ordered.flatMap { info in info.actions.map { (info, $0) } }
     }
 
     /// "Game ▸ Score ▸ Add", or what is left of it when the target is gone.

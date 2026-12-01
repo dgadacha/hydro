@@ -285,33 +285,142 @@ private struct EventsSection: View {
 /// Chooses an object, then one of the actions of its behaviors.
 private struct ActionPicker<Label: View>: View {
     @ObservedObject var model: StudioModel
-    /// The object that holds the link, marked in the list.
+    /// The object that holds the link, listed first.
     let object: SceneObject
     let onPick: (SceneObject, ComponentInfo, SignalInfo) -> Void
     @ViewBuilder let label: () -> Label
 
+    @State private var isOpen = false
+    @State private var search = ""
+    /// The object whose actions are shown on the right.
+    @State private var chosen: UUID?
+
     var body: some View {
-        // Only the objects that can be asked to do something.
-        let targets = (model.snapshot?.scene.objects ?? []).filter { !model.catalog.actions(of: $0).isEmpty }
-        Menu {
-            if targets.isEmpty {
-                Text("No object has an action yet. Add a Health, Score or Timer to one.")
-            }
-            ForEach(targets) { target in
-                Menu(target.id == object.id ? "\(target.name) (this object)" : target.name) {
-                    ForEach(model.catalog.actions(of: target), id: \.action.id) { item in
-                        Button("\(item.component.title): \(item.action.label)") {
-                            onPick(target, item.component, item.action)
-                        }
-                        .help(item.action.description)
-                    }
-                }
-            }
+        Button {
+            search = ""
+            // The object itself first: a door opens itself.
+            chosen = model.catalog.actions(of: object).isEmpty ? nil : object.id
+            isOpen = true
         } label: {
             label()
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
+        .buttonStyle(.borderless)
+        .popover(isPresented: $isOpen, arrowEdge: .leading) { picker }
+    }
+
+    private var picker: some View {
+        let targets = model.snapshot.map { model.catalog.actionTargets(in: $0, holder: object.id, matching: search) }
+        return HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                SearchField("Search objects", text: $search).padding(DS.Space.s)
+                Divider()
+                if let targets, !targets.isEmpty {
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 1) {
+                            if let holder = targets.thisObject {
+                                heading("This Object")
+                                targetRow(holder, indented: false, showsPath: false)
+                            }
+                            if !targets.behaviors.isEmpty {
+                                heading("Behaviors")
+                                ForEach(targets.behaviors) { targetRow($0, indented: false, showsPath: true) }
+                            }
+                            if !targets.all.isEmpty {
+                                heading(search.isEmpty ? "All Objects" : "Matching Objects")
+                                ForEach(targets.all) { targetRow($0, indented: search.isEmpty, showsPath: !search.isEmpty) }
+                            }
+                        }
+                        .padding(DS.Space.s)
+                    }
+                } else {
+                    EmptyState(
+                        "No Object",
+                        message: search.isEmpty
+                            ? "No object can be asked anything yet." : "No object matches “\(search)”.",
+                        systemImage: "scope")
+                }
+            }
+            .frame(width: 260)
+            Divider()
+            actions.frame(width: 250)
+        }
+        .frame(height: 400)
+    }
+
+    private func heading(_ title: String) -> some View {
+        Text(title)
+            .font(DS.Font.panelTitle)
+            .foregroundStyle(DS.Color.textSecondary.color)
+            .padding(.horizontal, DS.Space.xs)
+            .padding(.top, DS.Space.s)
+    }
+
+    private func targetRow(_ row: ActionTargets.Row, indented: Bool, showsPath: Bool) -> some View {
+        let selected = chosen == row.object.id
+        return Button {
+            chosen = row.object.id
+        } label: {
+            HStack(spacing: DS.Space.xs) {
+                if indented { Spacer().frame(width: CGFloat(row.depth) * 14) }
+                Image(systemName: row.object.systemImage(hasChildren: row.hasChildren))
+                    .frame(width: DS.Size.icon)
+                    .foregroundStyle(selected ? Color.white : DS.Color.textSecondary.color)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(row.object.name).font(DS.Font.body).lineLimit(1)
+                    if showsPath && !row.path.isEmpty {
+                        Text(row.path.joined(separator: " › "))
+                            .font(DS.Font.secondary)
+                            .foregroundStyle(selected ? Color.white.opacity(0.8) : DS.Color.textSecondary.color)
+                            .lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(selected ? Color.white : DS.Color.textPrimary.color)
+            .padding(.horizontal, DS.Space.xs)
+            .padding(.vertical, 3)
+            .background(
+                selected ? Color.accentColor : Color.clear,
+                in: RoundedRectangle(cornerRadius: DS.Radius.control))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    @ViewBuilder private var actions: some View {
+        if let id = chosen, let target = model.snapshot?.object(id) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: DS.Space.xs) {
+                    Text(target.id == object.id ? "\(target.name) (this object)" : target.name)
+                        .font(DS.Font.sectionTitle)
+                        .lineLimit(1)
+                        .padding(.horizontal, DS.Space.xs)
+                    ForEach(model.catalog.actions(of: target), id: \.action.id) { item in
+                        Button {
+                            isOpen = false
+                            onPick(target, item.component, item.action)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("\(item.component.title) › \(item.action.label)").font(DS.Font.body)
+                                Text(item.action.description)
+                                    .font(DS.Font.secondary)
+                                    .foregroundStyle(DS.Color.textSecondary.color)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(DS.Space.xs)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .help(item.action.description)
+                    }
+                }
+                .padding(DS.Space.s)
+            }
+        } else {
+            EmptyState("Choose an Object", message: "Its actions appear here.", systemImage: "hand.point.left")
+        }
     }
 }
 
@@ -719,10 +828,7 @@ private struct ColorField: View {
         HStack(spacing: DS.Space.s) {
             ColorPicker(label, selection: $color, supportsOpacity: alpha)
                 .labelsHidden()
-            Text(components.map(hex) ?? "Mixed")
-                .monospacedDigit()
-                .foregroundStyle(DS.Color.textSecondary.color)
-                .textSelection(.enabled)
+            HexField(label: label, components: components, alpha: alpha, onCommit: onCommit)
         }
         .onAppear { color = shown }
         .onChange(of: components) { color = shown }
@@ -748,8 +854,65 @@ private struct ColorField: View {
         (min(max(value, 0), 1) * 1000).rounded() / 1000
     }
 
-    private func hex(_ components: [Double]) -> String {
-        "#" + components.prefix(3).map { String(format: "%02X", Int((min(max($0, 0), 1) * 255).rounded())) }.joined()
+}
+
+/// The hex code of a color, typed directly: Enter, or leaving the field,
+/// applies it in one step. A code that is not a color is outlined in red
+/// and changes nothing.
+private struct HexField: View {
+    let label: String
+    let components: [Double]?
+    let alpha: Bool
+    let onCommit: ([Double]) -> Void
+
+    @State private var text = ""
+    @State private var invalid = false
+    @FocusState private var focused: Bool
+
+    private var shown: String { components.map { ColorHex.format($0, alpha: alpha) } ?? "" }
+
+    var body: some View {
+        TextField(components == nil ? "Mixed" : "", text: $text)
+            .textFieldStyle(.plain)
+            .font(DS.Font.body)
+            .monospacedDigit()
+            .focused($focused)
+            .onSubmit { commit() }
+            .padding(.horizontal, DS.Space.xs)
+            .frame(width: 96, height: 22)
+            .background(DS.Color.control.color, in: RoundedRectangle(cornerRadius: DS.Radius.control))
+            .overlay {
+                RoundedRectangle(cornerRadius: DS.Radius.control)
+                    .strokeBorder(invalid ? DS.Color.error.color : Color.clear, lineWidth: 1.5)
+            }
+            .help(invalid ? "Type a color as #RRGGBB\(alpha ? " or #RRGGBBAA" : "")." : "\(label) as a hex code")
+            .accessibilityLabel("\(label) hex code")
+            .onAppear { text = shown }
+            .onChange(of: components) { if !focused { text = shown } }
+            .onReceive(NotificationCenter.default.publisher(for: .commitPendingEdits)) { _ in if focused { commit() } }
+            .onChange(of: focused) {
+                if !focused {
+                    commit()
+                    // Whatever happened, show the stored color again.
+                    text = shown
+                    invalid = false
+                }
+            }
+    }
+
+    private func commit() {
+        let typed = text.trimmingCharacters(in: .whitespaces)
+        guard !typed.isEmpty, typed.uppercased() != shown.uppercased() else {
+            invalid = false
+            return
+        }
+        let currentAlpha = components.flatMap { $0.count > 3 ? $0[3] : nil } ?? 1
+        guard let next = ColorHex.parse(typed, alpha: alpha, currentAlpha: currentAlpha) else {
+            invalid = true
+            return
+        }
+        invalid = false
+        onCommit(next)
     }
 }
 

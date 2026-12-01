@@ -15,7 +15,9 @@ No code, no graph: each link is one line in the inspector.
 1. Select the object whose event you want to use (the crate).
 2. In the inspector, under the behavior that announces the event (Health), open **Events**.
 3. Click **+** to the right of the event (On Died).
-4. Choose the target object, then the action (Game › Game Flow › End Game).
+4. A window opens. On the left, choose the target object; its actions appear on the right, each with what it does. Click the action (Game Flow › End Game).
+
+The objects are listed in three parts: **This Object** (the one holding the link, already chosen, for a door that opens itself), **Behaviors** (the objects whose behaviors have actions of their own: a Score, a Game Flow, a UI Text), and **All Objects**, with their groups, as in the object list. Type in the search field to find an object by its name, one of its groups or one of its behaviors: "game", "win", "score".
 
 The link appears under the event: "Game ▸ Game Flow ▸ End Game".
 
@@ -46,6 +48,7 @@ An event can have as many links as you need. They run **from top to bottom**.
 | Checkpoint | On Reached | |
 | Game Flow | | End Game, Restart |
 | UI Text | | Show, Hide |
+| Any object (on its Transform) | | Activate, Deactivate |
 
 ## When a Link Does Not Work
 

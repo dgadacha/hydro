@@ -180,6 +180,51 @@ final class MetalViewportView: NSView {
         }
         // A click or a finished drag may have changed the selection or the scene.
         model?.poll()
+        updateWallLabel()
+    }
+
+    // MARK: Wall tool label
+
+    /// Where the pointer is over the view, nil once it left.
+    private var pointer: CGPoint?
+
+    /// Next to the pointer while the wall tool is chosen: the point of the
+    /// ground aimed at, and the length of the wall being drawn.
+    private lazy var wallLabel: NSTextField = {
+        let label = PassThroughLabel(labelWithString: "")
+        label.font = .monospacedDigitSystemFont(ofSize: 11, weight: .medium)
+        label.textColor = .white
+        label.drawsBackground = true
+        label.backgroundColor = NSColor.black.withAlphaComponent(0.7)
+        label.isHidden = true
+        label.setAccessibilityElement(false)
+        addSubview(label)
+        return label
+    }()
+
+    private func updateWallLabel() {
+        guard !isPlaying, let pointer, let state = try? session.editorState(), let cursor = state.wallCursor else {
+            if !wallLabel.isHidden { wallLabel.isHidden = true }
+            return
+        }
+        var text = " X \(Self.meters(cursor.x))   Z \(Self.meters(cursor.y)) "
+        if let length = state.wallLength { text += "  \(Self.meters(length)) m " }
+        if wallLabel.stringValue != text {
+            wallLabel.stringValue = text
+            wallLabel.sizeToFit()
+        }
+        // Below and to the right of the pointer, kept inside the view.
+        let size = wallLabel.frame.size
+        let x = min(pointer.x + 16, bounds.width - size.width - 4)
+        let y = min(pointer.y + 18, bounds.height - size.height - 4)
+        wallLabel.setFrameOrigin(CGPoint(x: max(4, x), y: max(4, y)))
+        wallLabel.isHidden = false
+    }
+
+    /// 6, 12.25, -3.5: as few digits as needed, to the centimeter.
+    private static func meters(_ value: Float) -> String {
+        let rounded = (Double(value) * 100).rounded() / 100
+        return rounded == rounded.rounded() ? String(Int(rounded)) : String(format: "%g", rounded)
     }
 
     private func report(_ error: Error) {
@@ -205,6 +250,7 @@ final class MetalViewportView: NSView {
 
     private func forwardPosition(_ event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
+        pointer = point
         send { try session.pointerMoved(x: Float(point.x), y: Float(point.y)) }
     }
 
@@ -221,7 +267,13 @@ final class MetalViewportView: NSView {
         trackingAreas.forEach(removeTrackingArea)
         addTrackingArea(
             NSTrackingArea(
-                rect: .zero, options: [.mouseMoved, .activeInKeyWindow, .inVisibleRect], owner: self, userInfo: nil))
+                rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
+                owner: self, userInfo: nil))
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        pointer = nil
+        updateWallLabel()
     }
 
     override func mouseMoved(with event: NSEvent) {
@@ -275,6 +327,7 @@ final class MetalViewportView: NSView {
     /// in a text field never changes the tool.
     static let keyCommands: [String: String] = [
         "q": "tool.select", "w": "tool.move", "e": "tool.rotate", "r": "tool.scale", "f": "object.focus",
+        "t": "view.topView", "b": "tool.wall",
     ]
 
     /// True while the game runs: keys and mouse go to it, not to the tools.
@@ -399,4 +452,9 @@ final class MetalViewportView: NSView {
         // Pinch: magnification is a fraction; map it to the same zoom as scrolling.
         send { try session.scroll(dx: 0, dy: Float(event.magnification * 400)) }
     }
+}
+
+/// A label that never takes a click: the view under it gets it.
+private final class PassThroughLabel: NSTextField {
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }

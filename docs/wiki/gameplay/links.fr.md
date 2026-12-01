@@ -15,7 +15,9 @@ Pas de code, pas de graphe : chaque liaison est une ligne dans l'inspecteur.
 1. Sélectionnez l'objet dont l'événement vous intéresse (la caisse).
 2. Dans l'inspecteur, sous le comportement qui annonce l'événement (Health), ouvrez **Events**.
 3. Cliquez sur **+** à droite de l'événement (On Died).
-4. Choisissez l'objet cible, puis l'action (Game › Game Flow › End Game).
+4. Une fenêtre s'ouvre. À gauche, choisissez l'objet cible ; ses actions apparaissent à droite, chacune avec ce qu'elle fait. Cliquez sur l'action (Game Flow › End Game).
+
+Les objets sont listés en trois parties : **This Object** (celui qui porte la liaison, déjà choisi, pour une porte qui s'ouvre elle-même), **Behaviors** (les objets dont les comportements ont des actions propres : un Score, un Game Flow, un UI Text) et **All Objects**, avec leurs groupes, comme dans la liste d'objets. Tapez dans le champ de recherche pour trouver un objet par son nom, l'un de ses groupes ou l'un de ses comportements : « game », « win », « score ».
 
 La liaison s'affiche sous l'événement : « Game ▸ Game Flow ▸ End Game ».
 
@@ -46,6 +48,7 @@ Un événement peut avoir autant de liaisons que nécessaire. Elles tournent **d
 | Checkpoint | On Reached | |
 | Game Flow | | End Game, Restart |
 | UI Text | | Show, Hide |
+| Tout objet (sur son Transform) | | Activate, Deactivate |
 
 ## Quand une liaison ne marche pas
 

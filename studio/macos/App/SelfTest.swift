@@ -1576,7 +1576,7 @@ final class SelfTest {
         }
         check(
             "the inspector offers the actions of the target",
-            model.catalog.actions(of: target).map(\.action.id) == ["add", "reset"])
+            model.catalog.actions(of: target).map(\.action.id) == ["add", "reset", "activate", "deactivate"])
         model.perform(
             "Link On Finished",
             [.addBinding(clock.id, .new(from: timer.name, event: "finished", to: game.id, component: add.component, action: add.action))])

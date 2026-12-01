@@ -23,7 +23,7 @@ extern "C" {
 #endif
 
 /* Bumped on any incompatible change of this file. */
-#define D2O_ABI_VERSION 6u
+#define D2O_ABI_VERSION 8u
 
 typedef enum D2OStatus {
     D2O_OK = 0,
@@ -62,7 +62,8 @@ typedef enum D2OTool {
     D2O_TOOL_SELECT = 0,
     D2O_TOOL_MOVE = 1,
     D2O_TOOL_ROTATE = 2,
-    D2O_TOOL_SCALE = 3
+    D2O_TOOL_SCALE = 3,
+    D2O_TOOL_WALL = 4   /* drag on the ground to draw a wall */
 } D2OTool;
 
 /* Axes the move and rotate handles follow. Scale always follows the object. */
@@ -91,6 +92,12 @@ typedef struct D2OEditorState {
     uint32_t hovered_axis;       /* gizmo handle under the pointer: 0 none, 1 X, 2 Y, 3 Z */
     uint32_t play;               /* D2OPlayState */
     uint32_t wants_pointer;      /* the running game wants the pointer hidden and locked */
+    uint32_t top_view;           /* the viewport shows the scene from above, like a map */
+    uint32_t snap;               /* gizmo drags stop on round values */
+    uint32_t has_wall_cursor;    /* the wall tool aims at the ground point wall_x, wall_z */
+    float wall_x;                /* meters */
+    float wall_z;
+    float wall_length;           /* length of the wall being drawn in meters, -1 when none */
 } D2OEditorState;
 
 /* Editor camera: orbit around `pivot`, angles in radians, distance in meters. */
@@ -173,6 +180,10 @@ int32_t d2o_selection_json(D2OSession *session, char **out_json);
 int32_t d2o_editor_set_tool(D2OSession *session, uint32_t tool);
 int32_t d2o_editor_set_space(D2OSession *session, uint32_t space);
 int32_t d2o_editor_set_grid(D2OSession *session, uint32_t visible);
+/* Gizmo drags stop on quarter meters, quarter scale units and 15 degrees. */
+int32_t d2o_editor_set_snap(D2OSession *session, uint32_t snap);
+/* Shows the scene from above without perspective, like a map; 0 for the 3D view. */
+int32_t d2o_editor_set_top_view(D2OSession *session, uint32_t top);
 /* The accent the user chose in macOS, sRGB components from 0 to 1. The
    selection of the viewport is drawn in it; games never see it. */
 int32_t d2o_editor_set_accent_color(D2OSession *session, float red, float green, float blue);

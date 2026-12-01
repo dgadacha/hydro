@@ -13,8 +13,10 @@ From left to right:
 - the project and scene name, with "Edited" if there are unsaved changes, or "Playing" while the game runs;
 - show or hide the object list;
 - **Play**, **Pause**, **Stop**;
-- the **Select**, **Move**, **Rotate**, **Scale** tools (keys Q, W, E, R in the viewport);
+- the **Select**, **Move**, **Rotate**, **Scale** and **Wall** tools (keys Q, W, E, R and B in the viewport);
 - **local** or **global** axes for the tools;
+- **Snap to Grid**, on by default (drawn in the accent color when on);
+- **Top View** / **3D View** (T in the viewport);
 - show or hide the bottom drawer and the inspector.
 
 ## 2. The Object List, on the Left

@@ -497,6 +497,7 @@ final class StudioController {
             (.move, "move", "Move Tool", "arrow.up.and.down.and.arrow.left.and.right"),
             (.rotate, "rotate", "Rotate Tool", "arrow.triangle.2.circlepath"),
             (.scale, "scale", "Scale Tool", "arrow.up.left.and.arrow.down.right"),
+            (.wall, "wall", "Wall Tool", "pencil.line"),
         ]
         for (tool, id, title, image) in tools {
             commands.register(
@@ -517,6 +518,19 @@ final class StudioController {
                 title: { [unowned self] in model.edit.grid ? "Hide Grid" : "Show Grid" }, systemImage: "grid",
                 isEnabled: { [unowned self] in hasProject },
                 perform: { [unowned self] in model.setGrid(!model.edit.grid) }))
+        commands.register(
+            StudioCommand(
+                id: "view.topView", category: .view,
+                title: { [unowned self] in model.edit.topView ? "3D View" : "Top View" }, systemImage: "map",
+                isEnabled: { [unowned self] in hasProject && !model.edit.isPlaying },
+                isOn: { [unowned self] in model.edit.topView },
+                perform: { [unowned self] in model.setTopView(!model.edit.topView) }))
+        commands.register(
+            StudioCommand(
+                id: "view.toggleSnap", category: .view, title: { "Snap to Grid" },
+                systemImage: "squareshape.split.3x3", isEnabled: { [unowned self] in hasProject },
+                isOn: { [unowned self] in model.edit.snap },
+                perform: { [unowned self] in model.setSnap(!model.edit.snap) }))
     }
 
     private func registerRunCommands() {

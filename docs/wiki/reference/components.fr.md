@@ -16,6 +16,13 @@ Tout objet en a un, et ne peut pas le perdre.
 | Rotation | Angles en degrés autour de X, Y et Z |
 | Scale | Taille, en multiples de la taille de départ |
 
+**Actions**, qu'on peut demander à n'importe quel objet par une [liaison](../gameplay/links.md) :
+
+- **Deactivate** cache l'objet et tout ce qui est rangé dessous, et laisse tout passer au travers : une porte ouverte, un pont qui s'effondre. Ils restent dans la scène.
+- **Activate** les montre à nouveau et les rend solides. Ce que la scène elle-même a rendu inactif sous l'objet reste inactif.
+
+Les comportements d'un objet désactivé ne s'arrêtent pas : un Timer continue de compter.
+
 ## Rendering
 
 ### Mesh Renderer

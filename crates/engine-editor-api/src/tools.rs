@@ -28,6 +28,9 @@ pub enum Tool {
     Move,
     Rotate,
     Scale,
+    /// Draws walls: a drag on the ground makes one, from where it started to
+    /// where it ends.
+    Wall,
 }
 
 /// Axes the move and rotate handles follow. Scale always follows the object.
@@ -43,6 +46,40 @@ pub enum Space {
 pub struct GizmoCommit {
     pub tool: Tool,
     pub changes: Vec<(Uuid, Transform)>,
+}
+
+/// A wall drawn with the wall tool, on the ground, along its center line.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WallSegment {
+    pub start: Vec3,
+    pub end: Vec3,
+}
+
+/// Height of a drawn wall, in meters.
+pub const WALL_HEIGHT: f32 = 4.0;
+/// Thickness of a drawn wall, in meters.
+pub const WALL_THICKNESS: f32 = 0.5;
+/// A drag shorter than this draws nothing: it was a click.
+pub const MIN_WALL_LENGTH: f32 = 0.25;
+
+impl WallSegment {
+    /// Where the wall's box goes: centered on the segment, standing on the
+    /// ground, its X along the segment. It is one thickness longer than the
+    /// segment, so that walls drawn corner to corner close the corner.
+    /// None for a segment too short to be a wall.
+    pub fn transform(&self) -> Option<Transform> {
+        let along = Vec3::new(self.end.x - self.start.x, 0.0, self.end.z - self.start.z);
+        let length = along.length();
+        if !length.is_finite() || length < MIN_WALL_LENGTH {
+            return None;
+        }
+        let middle = (self.start + self.end) / 2.0;
+        Some(Transform {
+            translation: Vec3::new(middle.x, WALL_HEIGHT / 2.0, middle.z),
+            rotation: Quat::from_rotation_y((-along.z).atan2(along.x)),
+            scale: Vec3::new(length + WALL_THICKNESS, WALL_HEIGHT, WALL_THICKNESS),
+        })
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -82,6 +119,8 @@ pub struct EditorTools {
     pub tool: Tool,
     pub space: Space,
     pub show_grid: bool,
+    /// Moves, sizes and turns stop on round values: see [`snap`].
+    pub snap: bool,
     /// The accent the user chose in macOS, given by the host. The selection
     /// is drawn in it; macOS's default blue until the host says.
     pub accent: Option<Color>,
@@ -93,6 +132,20 @@ pub struct EditorTools {
     press: Option<Press>,
     drag: Option<Drag>,
     pending: Option<GizmoCommit>,
+    /// The wall being drawn: while the button is held, or after a click
+    /// until the next one.
+    wall_draft: Option<WallSegment>,
+    /// Where the pointer was when the wall's first point was pressed: a
+    /// release far from it ends a dragged wall, a release close to it
+    /// waits for a second click.
+    wall_press: Option<Vec2>,
+    /// Where a wall would start: the snapped point of the ground under the
+    /// pointer, while the wall tool is chosen.
+    wall_hover: Option<Vec3>,
+    /// A drawn wall waiting to be added to the document.
+    pending_wall: Option<WallSegment>,
+    /// The last wall drawn: the next one takes its color.
+    pub last_wall: Option<Uuid>,
     cancel_requested: bool,
 }
 
@@ -103,10 +156,12 @@ impl EditorTools {
         self.accent = Some(Color::srgb(red, green, blue));
     }
 
-    /// Tools as a new session has them: selection tool, grid shown.
+    /// Tools as a new session has them: selection tool, grid shown,
+    /// snapping on.
     pub fn with_grid() -> Self {
         Self {
             show_grid: true,
+            snap: true,
             ..Self::default()
         }
     }
@@ -137,6 +192,28 @@ impl EditorTools {
     /// Asks to abandon the drag in progress; applied on the next tick.
     pub fn request_cancel(&mut self) {
         self.cancel_requested = true;
+    }
+
+    pub(crate) fn take_wall(&mut self) -> Option<WallSegment> {
+        self.pending_wall.take()
+    }
+
+    /// The wall being drawn, for the overlay.
+    pub fn wall_draft(&self) -> Option<WallSegment> {
+        self.wall_draft
+    }
+
+    /// The point of the ground the wall tool aims at: the end of the wall
+    /// being drawn, or where the next one would start.
+    pub fn wall_cursor(&self) -> Option<Vec3> {
+        self.wall_draft.map(|draft| draft.end).or(self.wall_hover)
+    }
+
+    /// Length of the wall being drawn, end to end, in meters.
+    pub fn wall_length(&self) -> Option<f32> {
+        self.wall_draft.map(|draft| {
+            Vec2::new(draft.end.x - draft.start.x, draft.end.z - draft.start.z).length()
+        })
     }
 
     pub(crate) fn take_commit(&mut self) -> Option<GizmoCommit> {
@@ -256,7 +333,8 @@ fn frame(
     transforms: &Query<&GlobalTransform>,
     camera: &GlobalTransform,
 ) -> Option<Frame> {
-    if tools.tool == Tool::Select {
+    // No handles to select or draw walls with.
+    if matches!(tools.tool, Tool::Select | Tool::Wall) {
         return None;
     }
     let primary = index.get(*tools.selection.last()?)?;
@@ -311,6 +389,41 @@ fn hovered_axis(
     best.map(|(axis, _)| axis)
 }
 
+// MARK: Snapping
+
+/// Step of a snapped move, in meters. Walls half a meter thick line up on it.
+pub const MOVE_STEP: f32 = 0.25;
+/// Step of a snapped size: scale values, which are meters for the built-in shapes.
+pub const SCALE_STEP: f32 = 0.25;
+/// Step of a snapped turn, in degrees.
+pub const ROTATE_STEP_DEGREES: f32 = 15.0;
+
+fn round_to(value: f32, step: f32) -> f32 {
+    (value / step).round() * step
+}
+
+/// The distance to move along `axis`, from `start`, close to `distance`.
+/// Along an axis of the world the object lands on a multiple of
+/// [`MOVE_STEP`]; along any other axis it moves by a whole number of steps.
+pub(crate) fn snap_move(start: Vec3, axis: Vec3, distance: f32) -> f32 {
+    let index = (0..3).find(|&i| axis[i].abs() > 0.999);
+    match index {
+        Some(i) => (round_to(start[i] + axis[i] * distance, MOVE_STEP) - start[i]) / axis[i],
+        None => round_to(distance, MOVE_STEP),
+    }
+}
+
+/// A scale value on a multiple of [`SCALE_STEP`], never zero.
+pub(crate) fn snap_scale(value: f32) -> f32 {
+    let snapped = round_to(value.abs(), SCALE_STEP).max(SCALE_STEP);
+    if value < 0.0 { -snapped } else { snapped }
+}
+
+/// An angle in radians on a multiple of [`ROTATE_STEP_DEGREES`].
+pub(crate) fn snap_angle(radians: f32) -> f32 {
+    round_to(radians, ROTATE_STEP_DEGREES.to_radians())
+}
+
 // MARK: Systems
 
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
@@ -318,7 +431,13 @@ pub(crate) fn drive_editor_input(
     mut queue: ResMut<ViewportInputQueue>,
     mut tools: ResMut<EditorTools>,
     index: Res<ObjectIndex>,
-    mut cameras: Query<(&mut OrbitCamera, &mut Transform, &Camera, &GlobalTransform)>,
+    mut cameras: Query<(
+        &mut OrbitCamera,
+        &mut Transform,
+        &mut Projection,
+        &Camera,
+        &GlobalTransform,
+    )>,
     mut objects: Query<(&mut Transform, Option<&ChildOf>), Without<OrbitCamera>>,
     globals: Query<&GlobalTransform>,
     pickable: Query<(Entity, &Aabb, &GlobalTransform, &InheritedVisibility)>,
@@ -326,14 +445,20 @@ pub(crate) fn drive_editor_input(
     ids: Query<&ObjectId>,
 ) {
     let events = std::mem::take(&mut queue.0);
-    let Ok((mut orbit, mut camera_transform, camera, camera_global)) = cameras.single_mut() else {
+    let Ok((mut orbit, mut camera_transform, mut projection, camera, camera_global)) =
+        cameras.single_mut()
+    else {
         return;
     };
     let tools = &mut *tools;
 
-    if std::mem::take(&mut tools.cancel_requested)
-        && let Some(drag) = tools.drag.take()
-    {
+    let cancelled = std::mem::take(&mut tools.cancel_requested);
+    if cancelled || tools.tool != Tool::Wall {
+        // Escape, or another tool: no wall is being drawn any more.
+        tools.wall_draft = None;
+        tools.wall_press = None;
+    }
+    if cancelled && let Some(drag) = tools.drag.take() {
         for target in &drag.targets {
             if let Ok((mut transform, _)) = objects.get_mut(target.entity) {
                 *transform = target.start;
@@ -343,6 +468,9 @@ pub(crate) fn drive_editor_input(
 
     let mut camera_moved = false;
     for event in events {
+        if tools.tool == Tool::Wall && draw_wall(tools, event, camera, camera_global, &mut orbit) {
+            continue; // the camera must not move while a wall is drawn
+        }
         match event {
             ViewportInput::PointerMoved { x, y } => {
                 tools.pointer = Vec2::new(x, y);
@@ -353,7 +481,7 @@ pub(crate) fn drive_editor_input(
                 }
                 if let Some(drag) = &tools.drag {
                     if let Ok(ray) = camera.viewport_to_world(camera_global, tools.pointer) {
-                        preview(drag, ray, &mut objects);
+                        preview(drag, tools.snap, ray, &mut objects);
                     }
                     // The camera still learns where the pointer is.
                     orbit.bypass_change_detection().track_pointer(tools.pointer);
@@ -418,7 +546,15 @@ pub(crate) fn drive_editor_input(
     if camera_moved {
         orbit.set_changed();
         *camera_transform = orbit.transform();
+        if orbit.top {
+            // Zooming the top view changes how much ground it shows.
+            *projection = orbit.projection();
+        }
     }
+
+    tools.wall_hover = (tools.tool == Tool::Wall && tools.wall_draft.is_none())
+        .then(|| ground_point(tools, tools.pointer, camera, camera_global))
+        .flatten();
 
     tools.hover = if tools.drag.is_some() {
         tools.drag.as_ref().map(|drag| drag.axis_index)
@@ -429,6 +565,102 @@ pub(crate) fn drive_editor_input(
             hovered_axis(tools.tool, &frame, tools.pointer, camera, camera_global)
         })
     };
+}
+
+/// The point of the ground (Y = 0) under `at`, snapped when snapping is on.
+fn ground_point(
+    tools: &EditorTools,
+    at: Vec2,
+    camera: &Camera,
+    camera_global: &GlobalTransform,
+) -> Option<Vec3> {
+    let ray = camera.viewport_to_world(camera_global, at).ok()?;
+    let hit = ray_plane(ray.origin, *ray.direction, Vec3::ZERO, Vec3::Y)?;
+    Some(if tools.snap {
+        Vec3::new(round_to(hit.x, MOVE_STEP), 0.0, round_to(hit.z, MOVE_STEP))
+    } else {
+        Vec3::new(hit.x, 0.0, hit.z)
+    })
+}
+
+/// The wall tool. Two ways to draw:
+/// - press, drag, release: one wall from where the button went down to
+///   where it came up;
+/// - click, then click again: one wall between the two clicks, and the next
+///   one starts at the second click, so that a room is drawn corner after
+///   corner. Escape ends the chain.
+///
+/// Returns true when the event was used.
+fn draw_wall(
+    tools: &mut EditorTools,
+    event: ViewportInput,
+    camera: &Camera,
+    camera_global: &GlobalTransform,
+    orbit: &mut Mut<OrbitCamera>,
+) -> bool {
+    let ground = |tools: &EditorTools, at: Vec2| ground_point(tools, at, camera, camera_global);
+    match event {
+        ViewportInput::PointerButton {
+            button: PointerButton::Primary,
+            pressed: true,
+        } => {
+            let Some(point) = ground(tools, tools.pointer) else {
+                return false;
+            };
+            if let Some(draft) = tools.wall_draft {
+                // The second click of a chain: this wall ends here, the next
+                // one starts here. A click on the start itself does nothing.
+                let wall = WallSegment {
+                    start: draft.start,
+                    end: point,
+                };
+                if wall.transform().is_some() {
+                    tools.pending_wall = Some(wall);
+                    tools.wall_draft = Some(WallSegment {
+                        start: point,
+                        end: point,
+                    });
+                }
+                return true;
+            }
+            tools.wall_draft = Some(WallSegment {
+                start: point,
+                end: point,
+            });
+            tools.wall_press = Some(tools.pointer);
+            true
+        }
+        ViewportInput::PointerMoved { x, y } if tools.wall_draft.is_some() => {
+            tools.pointer = Vec2::new(x, y);
+            if let Some(end) = ground(tools, tools.pointer)
+                && let Some(draft) = &mut tools.wall_draft
+            {
+                draft.end = end;
+            }
+            orbit.bypass_change_detection().track_pointer(tools.pointer);
+            true
+        }
+        ViewportInput::PointerButton {
+            button: PointerButton::Primary,
+            pressed: false,
+        } => {
+            let Some(pressed_at) = tools.wall_press.take() else {
+                // The release of a chained click, or of nothing.
+                return tools.wall_draft.is_some();
+            };
+            if pressed_at.distance(tools.pointer) > CLICK_SLOP {
+                // A drag: one wall, from the press to here.
+                if let Some(draft) = tools.wall_draft.take()
+                    && draft.transform().is_some()
+                {
+                    tools.pending_wall = Some(draft);
+                }
+            }
+            // A click: the wall waits for the second click.
+            true
+        }
+        _ => false,
+    }
 }
 
 /// The scene object under a ray: the nearest mesh box hit, then up to the
@@ -547,6 +779,7 @@ fn begin_drag(
 /// Moves the entities to where the drag currently puts them.
 fn preview(
     drag: &Drag,
+    snap: bool,
     ray: Ray3d,
     objects: &mut Query<(&mut Transform, Option<&ChildOf>), Without<OrbitCamera>>,
 ) {
@@ -556,7 +789,11 @@ fn preview(
             else {
                 return;
             };
-            let delta = drag.axis * (param - drag.start_param);
+            let mut distance = param - drag.start_param;
+            if snap && let Some(first) = drag.targets.first() {
+                distance = snap_move(first.start_world, drag.axis, distance);
+            }
+            let delta = drag.axis * distance;
             for target in &drag.targets {
                 let local = target
                     .parent
@@ -577,8 +814,11 @@ fn preview(
             if now == Vec3::ZERO || drag.start_vector == Vec3::ZERO {
                 return;
             }
-            let turn =
-                Quat::from_axis_angle(drag.axis, signed_angle(drag.start_vector, now, drag.axis));
+            let mut angle = signed_angle(drag.start_vector, now, drag.axis);
+            if snap {
+                angle = snap_angle(angle);
+            }
+            let turn = Quat::from_axis_angle(drag.axis, angle);
             for target in &drag.targets {
                 let (_, parent_rotation, _) = target.parent.to_scale_rotation_translation();
                 let local = parent_rotation.inverse() * (turn * target.start_world_rotation);
@@ -598,7 +838,10 @@ fn preview(
             for target in &drag.targets {
                 if let Ok((mut transform, _)) = objects.get_mut(target.entity) {
                     let start = target.start.scale[drag.axis_index];
-                    let scaled = start * factor;
+                    let mut scaled = start * factor;
+                    if snap {
+                        scaled = snap_scale(scaled);
+                    }
                     // Never through zero: the object would turn inside out.
                     transform.scale[drag.axis_index] = if start < 0.0 {
                         scaled.min(-MIN_SCALE)
@@ -608,7 +851,7 @@ fn preview(
                 }
             }
         }
-        Tool::Select => {}
+        Tool::Select | Tool::Wall => {}
     }
 }
 
@@ -623,6 +866,58 @@ const ACTIVE_COLOR: Color = Color::srgb(1.0, 0.86, 0.2);
 const DEFAULT_ACCENT: Color = Color::srgb(0.0, 0.478, 1.0);
 const GRID_COLOR: Color = Color::srgba(0.5, 0.5, 0.5, 0.35);
 
+/// Where the ground grid is drawn: one-meter cells around the point the
+/// camera looks at, on the ground (Y = 0), lined up with the meters of the
+/// world. It reaches farther when the camera is farther away.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct GridLayout {
+    /// Center, in whole meters, on X and Z.
+    pub center: IVec2,
+    /// Cells from the center to each edge.
+    pub half_extent: i32,
+}
+
+impl GridLayout {
+    const MIN_HALF_EXTENT: i32 = 20;
+    const MAX_HALF_EXTENT: i32 = 120;
+
+    pub(crate) fn around(pivot: Vec3, distance: f32) -> Self {
+        let half_extent = (distance * 1.5).ceil() as i32;
+        Self {
+            center: IVec2::new(pivot.x.round() as i32, pivot.z.round() as i32),
+            half_extent: half_extent.clamp(Self::MIN_HALF_EXTENT, Self::MAX_HALF_EXTENT),
+        }
+    }
+
+    /// How visible the line `offset` cells from the center is: full in
+    /// the middle, nothing at the edge.
+    pub(crate) fn fade(&self, offset: i32) -> f32 {
+        let t = offset.unsigned_abs() as f32 / self.half_extent as f32;
+        (1.0 - t * t).max(0.0)
+    }
+}
+
+/// The ground grid, fading out toward its edges so that it has no border.
+fn draw_grid(grid: &mut Gizmos, layout: GridLayout) {
+    let n = layout.half_extent;
+    let (cx, cz) = (layout.center.x as f32, layout.center.y as f32);
+    let alpha = GRID_COLOR.alpha();
+    let clear = GRID_COLOR.with_alpha(0.0);
+    for i in -n..=n {
+        let color = GRID_COLOR.with_alpha(alpha * layout.fade(i));
+        let along = i as f32;
+        // A line along X, then one along Z, each from its middle to its ends.
+        let middle = Vec3::new(cx, 0.0, cz + along);
+        for end in [cx - n as f32, cx + n as f32] {
+            grid.line_gradient(middle, Vec3::new(end, 0.0, cz + along), color, clear);
+        }
+        let middle = Vec3::new(cx + along, 0.0, cz);
+        for end in [cz - n as f32, cz + n as f32] {
+            grid.line_gradient(middle, Vec3::new(cx + along, 0.0, end), color, clear);
+        }
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn draw_editor_overlay(
     mut overlay: Gizmos<OverlayGizmos>,
@@ -630,21 +925,37 @@ pub(crate) fn draw_editor_overlay(
     tools: Res<EditorTools>,
     index: Res<ObjectIndex>,
     cameras: Query<&GlobalTransform, With<OrbitCamera>>,
+    orbits: Query<&OrbitCamera>,
     globals: Query<&GlobalTransform>,
     boxes: Query<(&Aabb, &GlobalTransform)>,
     children: Query<&Children>,
 ) {
     if tools.show_grid {
-        grid.grid(
-            Isometry3d::from_rotation(Quat::from_rotation_x(std::f32::consts::FRAC_PI_2)),
-            UVec2::splat(40),
-            Vec2::splat(1.0),
-            GRID_COLOR,
-        );
+        let layout = orbits
+            .single()
+            .map_or(GridLayout::around(Vec3::ZERO, 0.0), |orbit| {
+                GridLayout::around(orbit.pivot, orbit.distance)
+            });
+        draw_grid(&mut grid, layout);
     }
     let Ok(camera) = cameras.single() else {
         return;
     };
+    let accent = tools.accent.unwrap_or(DEFAULT_ACCENT);
+    if let Some(transform) = tools.wall_draft().and_then(|draft| draft.transform()) {
+        overlay.cube(transform, accent);
+    }
+    // Where the next wall would start, on the ground.
+    if let Some(point) = tools.wall_hover {
+        let lifted = point + Vec3::Y * 0.02;
+        overlay.circle(
+            Isometry3d::new(lifted, Quat::from_rotation_x(std::f32::consts::FRAC_PI_2)),
+            0.3,
+            accent,
+        );
+        overlay.line(lifted - Vec3::X * 0.5, lifted + Vec3::X * 0.5, accent);
+        overlay.line(lifted - Vec3::Z * 0.5, lifted + Vec3::Z * 0.5, accent);
+    }
 
     let selection_color = tools.accent.unwrap_or(DEFAULT_ACCENT);
     for id in &tools.selection {
@@ -709,7 +1020,7 @@ pub(crate) fn draw_editor_overlay(
                 }
             }
             Tool::Rotate => overlay.linestrip(points, color),
-            Tool::Select => {}
+            Tool::Select | Tool::Wall => {}
         }
     }
 }
@@ -717,6 +1028,90 @@ pub(crate) fn draw_editor_overlay(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_drawn_wall_stands_on_its_segment_and_closes_corners() {
+        let wall = WallSegment {
+            start: Vec3::new(-6.0, 0.0, 0.0),
+            end: Vec3::new(6.0, 0.0, 0.0),
+        };
+        let transform = wall.transform().unwrap();
+        assert_eq!(transform.translation, Vec3::new(0.0, 2.0, 0.0));
+        assert_eq!(
+            transform.scale,
+            Vec3::new(12.5, 4.0, 0.5),
+            "half a thickness past each end"
+        );
+        // Along -Z: its X turns to point there.
+        let wall = WallSegment {
+            start: Vec3::new(2.0, 0.0, 0.0),
+            end: Vec3::new(2.0, 0.0, -8.0),
+        };
+        let transform = wall.transform().unwrap();
+        assert!((transform.rotation * Vec3::X - Vec3::NEG_Z).length() < 1e-5);
+        assert_eq!(transform.translation, Vec3::new(2.0, 2.0, -4.0));
+        assert_eq!(transform.scale.x, 8.5);
+        // A click is not a wall.
+        let click = WallSegment {
+            start: Vec3::ZERO,
+            end: Vec3::new(0.1, 0.0, 0.0),
+        };
+        assert!(click.transform().is_none());
+    }
+
+    #[test]
+    fn snapped_moves_land_on_quarter_meters() {
+        // Along a world axis the object lands on the grid, from anywhere.
+        let start = Vec3::new(-3.6, 2.0, 0.1);
+        let moved = snap_move(start, Vec3::X, 1.3);
+        assert!(
+            (start.x + moved - (-2.25)).abs() < 1e-5,
+            "{}",
+            start.x + moved
+        );
+        // Along a negative axis too.
+        let moved = snap_move(start, Vec3::NEG_Z, 2.0);
+        assert!(
+            (start.z - moved - (-2.0)).abs() < 1e-5,
+            "{}",
+            start.z - moved
+        );
+        // Along a tilted axis: whole steps from where it was.
+        let tilted = Vec3::new(1.0, 0.0, 1.0).normalize();
+        assert!((snap_move(start, tilted, 0.6) - 0.5).abs() < 1e-5);
+    }
+
+    #[test]
+    fn snapped_sizes_and_turns_are_round() {
+        assert_eq!(snap_scale(4.38), 4.5);
+        assert_eq!(snap_scale(0.05), 0.25, "never zero");
+        assert_eq!(snap_scale(-1.1), -1.0, "keeps its side");
+        assert!((snap_angle(50f32.to_radians()) - 45f32.to_radians()).abs() < 1e-5);
+        assert!((snap_angle(-8f32.to_radians()) - (-15f32).to_radians()).abs() < 1e-5);
+    }
+
+    #[test]
+    fn the_grid_follows_the_camera_on_whole_meters() {
+        let near = GridLayout::around(Vec3::new(3.4, 2.0, -40.6), 10.0);
+        assert_eq!(
+            near.center,
+            IVec2::new(3, -41),
+            "under the pivot, on the ground"
+        );
+        assert_eq!(near.half_extent, 20, "never smaller than 20 m");
+        let far = GridLayout::around(Vec3::ZERO, 60.0);
+        assert_eq!(far.half_extent, 90, "farther camera, larger grid");
+        assert_eq!(
+            GridLayout::around(Vec3::ZERO, 500.0).half_extent,
+            120,
+            "bounded"
+        );
+        // Full in the middle, gone at the edge.
+        assert_eq!(near.fade(0), 1.0);
+        assert!(near.fade(10) > 0.5 && near.fade(10) < 1.0);
+        assert_eq!(near.fade(20), 0.0);
+        assert_eq!(near.fade(-20), 0.0);
+    }
 
     #[test]
     fn ray_hits_the_near_face_of_a_box() {

@@ -27,6 +27,7 @@ A link that will not run shows a warning and says why: target deleted, behavior 
 | Weapon | On Fired, On Hit, On Reloaded | Fire, Reload |
 | Game Flow | | End Game, Restart (delay) |
 | UI Text | | Show, Hide |
+| Any object (on its Transform) | | Activate, Deactivate |
 
 A test compares this list with what the game actually announces and executes, in both directions.
 

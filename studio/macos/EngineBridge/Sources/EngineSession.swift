@@ -48,6 +48,8 @@ public enum EditorTool: UInt32, CaseIterable, Sendable {
     case move = 1
     case rotate = 2
     case scale = 3
+    /// Drag on the ground to draw a wall.
+    case wall = 4
 }
 
 /// Axes the move and rotate handles follow.
@@ -78,6 +80,15 @@ public struct EditorState: Equatable, Sendable {
     public var play: PlayState
     /// The running game wants the pointer hidden and locked.
     public var wantsPointer: Bool
+    /// The viewport shows the scene from above, like a map.
+    public var topView: Bool
+    /// Gizmo drags stop on round values.
+    public var snap: Bool
+    /// The wall tool's point on the ground, X and Z in meters: the end of
+    /// the wall being drawn, or where the next one would start.
+    public var wallCursor: SIMD2<Float>?
+    /// Length of the wall being drawn, in meters.
+    public var wallLength: Float?
 }
 
 public struct CameraState: Equatable {
@@ -203,7 +214,11 @@ public final class EngineSession {
             grid: raw.grid != 0,
             hoveredAxis: raw.hovered_axis == 0 ? nil : Int(raw.hovered_axis) - 1,
             play: PlayState(rawValue: raw.play) ?? .stopped,
-            wantsPointer: raw.wants_pointer != 0)
+            wantsPointer: raw.wants_pointer != 0,
+            topView: raw.top_view != 0,
+            snap: raw.snap != 0,
+            wallCursor: raw.has_wall_cursor != 0 ? SIMD2(raw.wall_x, raw.wall_z) : nil,
+            wallLength: raw.wall_length >= 0 ? raw.wall_length : nil)
     }
 
     /// Runs commands as one undoable step (see `d2o_scene_execute`). Returns
@@ -253,6 +268,16 @@ public final class EngineSession {
 
     public func setGrid(visible: Bool) throws {
         try Self.check(d2o_editor_set_grid(handle, visible ? 1 : 0))
+    }
+
+    /// Gizmo drags stop on quarter meters, quarter scale units and 15 degrees.
+    public func setSnap(_ snap: Bool) throws {
+        try Self.check(d2o_editor_set_snap(handle, snap ? 1 : 0))
+    }
+
+    /// Shows the scene from above without perspective, like a map; false for the 3D view.
+    public func setTopView(_ top: Bool) throws {
+        try Self.check(d2o_editor_set_top_view(handle, top ? 1 : 0))
     }
 
     /// The accent the user chose in macOS, sRGB from 0 to 1: the selection

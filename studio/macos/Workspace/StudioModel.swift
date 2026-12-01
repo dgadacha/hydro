@@ -19,6 +19,8 @@ final class StudioModel: ObservableObject {
         var play = PlayState.stopped
         /// The running game wants the pointer hidden and locked.
         var wantsPointer = false
+        var topView = false
+        var snap = true
 
         var isPlaying: Bool { play != .stopped }
     }
@@ -139,7 +141,8 @@ final class StudioModel: ObservableObject {
         }
         let flags = EditFlags(
             modified: state.modified, canUndo: state.canUndo, canRedo: state.canRedo, tool: state.tool,
-            space: state.space, grid: state.grid, play: state.play, wantsPointer: state.wantsPointer)
+            space: state.space, grid: state.grid, play: state.play, wantsPointer: state.wantsPointer,
+            topView: state.topView, snap: state.snap)
         if flags != edit { edit = flags }
         if !flags.isPlaying, !live.values.isEmpty { live.values = [:] }
     }
@@ -351,6 +354,16 @@ final class StudioModel: ObservableObject {
 
     func setGrid(_ visible: Bool) {
         try? session?.setGrid(visible: visible)
+        poll()
+    }
+
+    func setSnap(_ snap: Bool) {
+        try? session?.setSnap(snap)
+        poll()
+    }
+
+    func setTopView(_ top: Bool) {
+        try? session?.setTopView(top)
         poll()
     }
 

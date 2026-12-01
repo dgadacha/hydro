@@ -133,6 +133,8 @@ pub const ACTIONS: &[(&str, &str)] = &[
     ("DeathAction", "execute"),
     ("Weapon", "fire"),
     ("Weapon", "reload"),
+    ("Transform", "activate"),
+    ("Transform", "deactivate"),
     ("GameFlow", "end"),
     ("GameFlow", "restart"),
     ("UIText", "show"),

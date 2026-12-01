@@ -9,15 +9,24 @@ const ZOOM_PER_SCROLL_POINT: f32 = 0.0025;
 const MIN_DISTANCE: f32 = 0.2;
 const MAX_DISTANCE: f32 = 500.0;
 const MAX_PITCH: f32 = 1.54; // just under 90 degrees, keeps the up vector stable
+/// Height of the eye in the top view: above anything a level is made of.
+/// The view has no perspective, so the height does not change the picture.
+const TOP_VIEW_HEIGHT: f32 = 500.0;
 
 /// State of the editor camera. Primary drag orbits, secondary or middle drag
 /// pans, scroll zooms.
+///
+/// In the top view the camera looks straight down without perspective, like
+/// a map: north (-Z) is up on the screen, `distance` is the height of the
+/// ground seen, in meters, and every drag pans.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub struct OrbitCamera {
     pub pivot: Vec3,
     pub yaw: f32,
     pub pitch: f32,
     pub distance: f32,
+    /// Looking straight down, without perspective.
+    pub top: bool,
     last_pointer: Option<Vec2>,
     orbiting: bool,
     panning: bool,
@@ -32,6 +41,7 @@ impl OrbitCamera {
             yaw: offset.x.atan2(offset.z),
             pitch: (offset.y / distance).clamp(-1.0, 1.0).asin(),
             distance,
+            top: false,
             last_pointer: None,
             orbiting: false,
             panning: false,
@@ -39,6 +49,11 @@ impl OrbitCamera {
     }
 
     pub fn transform(&self) -> Transform {
+        if self.top {
+            let down = Quat::from_rotation_x(-std::f32::consts::FRAC_PI_2);
+            let eye = Vec3::new(self.pivot.x, self.pivot.y + TOP_VIEW_HEIGHT, self.pivot.z);
+            return Transform::from_translation(eye).with_rotation(down);
+        }
         let rotation = Quat::from_euler(EulerRot::YXZ, self.yaw, -self.pitch, 0.0);
         let eye = self.pivot + rotation * Vec3::new(0.0, 0.0, self.distance);
         Transform::from_translation(eye).with_rotation(rotation)
@@ -61,11 +76,31 @@ impl OrbitCamera {
         self.distance = distance.clamp(MIN_DISTANCE, MAX_DISTANCE);
     }
 
+    /// The projection the camera draws with: a perspective, or in the top
+    /// view an orthographic projection showing `distance` meters from the
+    /// top of the viewport to the bottom.
+    pub fn projection(&self) -> Projection {
+        if self.top {
+            Projection::Orthographic(OrthographicProjection {
+                scaling_mode: bevy::camera::ScalingMode::FixedVertical {
+                    viewport_height: self.distance,
+                },
+                near: 0.0,
+                far: TOP_VIEW_HEIGHT * 2.0,
+                ..OrthographicProjection::default_3d()
+            })
+        } else {
+            Projection::Perspective(PerspectiveProjection::default())
+        }
+    }
+
     /// Applies one input event. Returns true when the camera moved.
     pub fn apply(&mut self, input: ViewportInput) -> bool {
         match input {
             ViewportInput::PointerButton { button, pressed } => {
                 match button {
+                    // A map does not turn: in the top view every drag pans.
+                    PointerButton::Primary if self.top => self.panning = pressed,
                     PointerButton::Primary => self.orbiting = pressed,
                     PointerButton::Secondary | PointerButton::Middle => self.panning = pressed,
                 }
@@ -87,6 +122,12 @@ impl OrbitCamera {
                     // Keep the point under the cursor roughly under the cursor.
                     let rotation = self.transform().rotation;
                     let points_to_meters = self.distance * 0.0015;
+                    if self.top {
+                        // Pan on the ground only: the eye keeps its height.
+                        let offset = rotation * Vec3::new(-delta.x, delta.y, 0.0);
+                        self.pivot += Vec3::new(offset.x, 0.0, offset.z) * points_to_meters;
+                        return true;
+                    }
                     self.pivot += rotation * Vec3::new(-delta.x, delta.y, 0.0) * points_to_meters;
                     true
                 } else {
@@ -196,5 +237,40 @@ mod tests {
         assert!(camera.apply(ViewportInput::PointerMoved { x: 50.0, y: 0.0 }));
         assert!(camera.pivot.x < 0.0, "dragging right moves the scene right");
         assert_eq!(camera.distance, 10.0);
+    }
+
+    #[test]
+    fn the_top_view_looks_straight_down_and_every_drag_pans() {
+        let mut camera = camera();
+        camera.top = true;
+        let transform = camera.transform();
+        assert!(
+            transform.forward().dot(Vec3::NEG_Y) > 0.999,
+            "straight down"
+        );
+        assert!(
+            transform.up().dot(Vec3::NEG_Z) > 0.999,
+            "north is up on the screen"
+        );
+        assert!(matches!(camera.projection(), Projection::Orthographic(_)));
+        let (pivot, yaw, pitch) = (camera.pivot, camera.yaw, camera.pitch);
+        camera.apply(ViewportInput::PointerMoved { x: 100.0, y: 100.0 });
+        camera.apply(ViewportInput::PointerButton {
+            button: PointerButton::Primary,
+            pressed: true,
+        });
+        assert!(camera.apply(ViewportInput::PointerMoved { x: 200.0, y: 100.0 }));
+        assert_eq!(camera.pivot.y, pivot.y, "stays on the ground plane");
+        assert!(
+            camera.pivot.x < pivot.x,
+            "the map follows the pointer to the right"
+        );
+        assert_eq!(
+            (camera.yaw, camera.pitch),
+            (yaw, pitch),
+            "a map does not turn"
+        );
+        camera.top = false;
+        assert!(matches!(camera.projection(), Projection::Perspective(_)));
     }
 }

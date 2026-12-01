@@ -127,9 +127,11 @@ final class MainMenuBuilder: NSObject, NSMenuDelegate {
         view.addItem(item("view.toggleDrawer"))
         view.addItem(.separator())
         // Q, W, E and R choose the tool while the viewport has the keyboard.
-        for tool in ["select", "move", "rotate", "scale"] { view.addItem(item("tool.\(tool)")) }
+        for tool in ["select", "move", "rotate", "scale", "wall"] { view.addItem(item("tool.\(tool)")) }
         view.addItem(item("view.toggleSpace"))
         view.addItem(item("view.toggleGrid"))
+        view.addItem(item("view.toggleSnap"))
+        view.addItem(item("view.topView"))
         view.addItem(.separator())
         view.addItem(item("view.commandPalette"))
         view.addItem(.separator())

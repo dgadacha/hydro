@@ -24,10 +24,37 @@ Click an object to select it. Click on empty space to clear the selection. To se
 | W | Move | Arrows to move along an axis |
 | E | Rotate | Rings to rotate around an axis |
 | R | Scale | Handles to stretch along an axis |
+| B | Wall | Drag on the ground to draw a wall (see below) |
 
 You can also find them in the toolbar. Dragging a handle changes the object; a single ⌘Z undoes the whole gesture. Esc cancels a gesture in progress.
 
 Axes are red for X, green for Y (up) and blue for Z. The globe button in the toolbar makes the tools follow the **world** axes or the object's **local** axes (which rotate with it).
+
+## Top View
+
+**View › Top View**, the map button in the toolbar, or **T** in the viewport. The camera looks straight down without perspective, like a plan: north (-Z) is up on the screen. Every drag pans the map; the scroll wheel or a pinch zooms. The tools work as in 3D: you can select, move and size the walls of a level as on graph paper. **T** again, or **3D View**, goes back to the 3D view.
+
+## Drawing Walls
+
+The **Wall** tool (**B**, or the pencil in the toolbar) draws the walls of a level, best in the top view (**T**). Move the pointer over the ground: a circle with a cross marks where a wall would start, already snapped, and a label next to the pointer gives its coordinates (**X -6   Z 12**).
+
+**Click, click.** Click where the wall starts, move to where it ends (an outline shows the wall, and the label adds its length, **12 m**), then click again: the wall is made, and the next one starts right there. Click at each corner of a room to draw it in one go. **Escape** ends the chain.
+
+**Or drag.** Press where the wall starts, drag, and release where it ends: one wall, and nothing else.
+
+A drawn wall is a cube with a Collider, 4 m high and 0.5 m thick, standing on the ground. It goes half a thickness past each end, so that walls drawn corner to corner close the corner. With snapping on, its ends stop on quarter meters. It takes the color of the last wall drawn, and is selected so you can change its color right away. Each wall is one undo step (**⌘Z**).
+
+To leave an opening, press **Escape** where the opening starts and begin a new chain where it ends. Then select the walls of a room and **⌘G** to group them.
+
+## Snapping
+
+**View › Snap to Grid**, or the grid button in the toolbar. It is on by default. While you drag a handle:
+
+- a move stops on quarter meters along the axes of the world (0.25, 0.5, 0.75…), or moves by quarter meters along a local axis;
+- a size stops on quarter units of **Scale**, which are meters for the built-in shapes;
+- a turn stops every 15 degrees.
+
+Walls half a meter thick line up exactly. Values typed in the inspector are never rounded.
 
 ## Exact Values
 
@@ -35,7 +62,7 @@ For a precise position or size, type it in the **Transform** block of the inspec
 
 ## The Grid
 
-**View › Show Grid** / **Hide Grid**. The grid is a guide on the ground, one meter per square. Objects do not snap to it.
+**View › Show Grid** / **Hide Grid**. The grid is a guide on the ground, one meter per square, lined up with the meters of the world. It follows the camera: it stays under the point you look at, fades out toward its edges, and reaches farther when you zoom out, so it covers the area you work on whatever the size of the level. Objects do not snap to it.
 
 ## Units
 

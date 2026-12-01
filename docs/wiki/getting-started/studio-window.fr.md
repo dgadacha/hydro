@@ -13,8 +13,10 @@ De gauche à droite :
 - le nom du projet et de la scène, avec « Edited » s'il y a des changements non enregistrés, ou « Playing » pendant le jeu ;
 - afficher ou cacher la liste d'objets ;
 - **Play**, **Pause**, **Stop** ;
-- les outils **Select**, **Move**, **Rotate**, **Scale** (touches Q, W, E, R dans le viewport) ;
+- les outils **Select**, **Move**, **Rotate**, **Scale** et **Wall** (touches Q, W, E, R et B dans le viewport) ;
 - les axes **locaux** ou **globaux** pour les outils ;
+- **Snap to Grid**, l'aimantation à la grille, allumée par défaut (dessinée dans la couleur d'accent quand elle est allumée) ;
+- **Top View** / **3D View**, la vue de dessus (T dans le viewport) ;
 - afficher ou cacher le tiroir du bas et l'inspecteur.
 
 ## 2. La liste d'objets, à gauche

@@ -206,6 +206,55 @@ final class EngineSessionTests: XCTestCase {
         XCTAssertFalse(choices.contains { $0.value.hasPrefix("Score.") })
     }
 
+    /// The action picker lists the object that holds the link first, then
+    /// the objects with behavior actions, then every object, with their groups.
+    func testActionTargetsPutTheHolderAndBehaviorsFirst() throws {
+        let session = try EngineSession(projectRoot: try scratchProject())
+        defer { session.close() }
+        let catalog = try ComponentCatalog.decode(try EngineSession.catalogJSON())
+        func snapshot() throws -> SceneSnapshot { try SceneSnapshot.decode(try session.sceneSnapshotJSON()) }
+        func run(_ label: String, _ commands: [SceneCommand]) throws {
+            _ = try session.execute(requestJSON: try SceneTransaction(label, commands).json())
+        }
+        let objects = try snapshot().scene.objects
+        let cube = try XCTUnwrap(objects.first { $0.name == "Cube" })
+        let holder = try XCTUnwrap(objects.first { $0.id != cube.id && $0.components["Camera"] == nil })
+        try run("Add Score", [.addComponent(cube.id, component: "Score", value: nil)])
+        let group = UUID()
+        try run("Group", try XCTUnwrap(try snapshot().groupCommands([cube.id], group: group, name: "Level")))
+
+        let targets = catalog.actionTargets(in: try snapshot(), holder: holder.id)
+        XCTAssertEqual(targets.thisObject?.object.id, holder.id)
+        XCTAssertEqual(targets.behaviors.map(\.object.id), [cube.id], "only what has actions of its own")
+        let cubeRow = try XCTUnwrap(targets.all.first { $0.object.id == cube.id })
+        XCTAssertEqual(cubeRow.path, ["Level"])
+        XCTAssertEqual(cubeRow.depth, 1)
+        XCTAssertTrue(targets.all.contains { $0.object.id == group && $0.hasChildren })
+        XCTAssertFalse(targets.all.contains { $0.object.id == holder.id }, "listed once, at the top")
+
+        let found = catalog.actionTargets(in: try snapshot(), holder: holder.id, matching: "score")
+        XCTAssertNil(found.thisObject)
+        XCTAssertEqual(found.all.map(\.object.id), [cube.id], "found by its behavior")
+        XCTAssertTrue(catalog.actionTargets(in: try snapshot(), holder: holder.id, matching: "zzz").isEmpty)
+    }
+
+    /// The top view and snapping are switches of the editing session: off
+    /// and on, as the toolbar sends them.
+    func testTopViewAndSnapAreSwitches() throws {
+        let session = try EngineSession(projectRoot: try scratchProject())
+        defer { session.close() }
+        var state = try session.editorState()
+        XCTAssertFalse(state.topView)
+        XCTAssertTrue(state.snap, "on for a new session")
+        try session.setTopView(true)
+        try session.setSnap(false)
+        state = try session.editorState()
+        XCTAssertTrue(state.topView)
+        XCTAssertFalse(state.snap)
+        try session.setTopView(false)
+        XCTAssertFalse(try session.editorState().topView)
+    }
+
     /// Group: the objects go under a new empty object in one step, keep
     /// their place in the world, and one Undo takes the group away.
     func testGroupingKeepsObjectsInPlaceAndIsOneUndoStep() throws {
@@ -278,7 +327,9 @@ final class EngineSessionTests: XCTestCase {
         // What the Add menu offers for the ground: the two actions of its Score.
         let target = try XCTUnwrap(try snapshot().object(ground.id))
         let offered = catalog.actions(of: target)
-        XCTAssertEqual(offered.map { "\($0.component.name).\($0.action.id)" }, ["Score.add", "Score.reset"])
+        XCTAssertEqual(
+            offered.map { "\($0.component.name).\($0.action.id)" },
+            ["Score.add", "Score.reset", "Transform.activate", "Transform.deactivate"])
         let timer = try XCTUnwrap(catalog.component("Timer"))
         let link = EventLink.new(from: timer.name, event: "finished", to: ground.id, component: offered[0].component, action: offered[0].action)
         try run("Link On Finished", [.addBinding(cube.id, link)])

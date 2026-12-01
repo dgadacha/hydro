@@ -18,7 +18,7 @@ use crate::components::{
 };
 
 /// Bumped when the shape of the catalog changes.
-pub const CATALOG_VERSION: u32 = 10;
+pub const CATALOG_VERSION: u32 = 11;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -371,7 +371,19 @@ fn build() -> Vec<ComponentInfo> {
             synonyms: vec!["position", "rotation", "scale"],
             live: vec![],
             events: vec![],
-            actions: vec![],
+            // Every object has a Transform: what any object can be asked.
+            actions: vec![
+                signal(
+                    "activate",
+                    "Activate",
+                    "Shows the object and everything under it, and makes them solid again.",
+                ),
+                signal(
+                    "deactivate",
+                    "Deactivate",
+                    "Hides the object and everything under it, and lets things pass through them: an open door.",
+                ),
+            ],
             fields: vec![
                 field(&["position"], "Position", FieldKind::Vector3 { unit: "" }),
                 field(
@@ -2202,9 +2214,22 @@ mod tests {
     fn only_behaviors_declare_events_actions_and_live_values() {
         for info in components() {
             if !info.behavior {
-                assert!(info.events.is_empty() && info.actions.is_empty() && info.live.is_empty());
+                assert!(info.events.is_empty() && info.live.is_empty());
+                // Except the Transform: what any object can be asked.
+                if info.name != TransformData::NAME {
+                    assert!(info.actions.is_empty(), "{}", info.name);
+                }
             }
         }
+        let transform = component(TransformData::NAME).unwrap();
+        assert_eq!(
+            transform
+                .actions
+                .iter()
+                .map(|action| action.id)
+                .collect::<Vec<_>>(),
+            ["activate", "deactivate"]
+        );
         let health = component("Health").unwrap();
         assert!(health.behavior);
         assert!(health.events.iter().any(|event| event.id == "died"));

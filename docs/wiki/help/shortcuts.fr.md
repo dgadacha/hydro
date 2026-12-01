@@ -33,7 +33,9 @@
 | W | Outil Move |
 | E | Outil Rotate |
 | R | Outil Scale |
+| B | Outil Wall (tracer des murs) |
 | F | Centrer sur la sélection |
+| T | Vue de dessus / vue 3D |
 | Échap | Annuler le geste en cours |
 | ⌫ | Supprimer la sélection |
 

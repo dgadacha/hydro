@@ -17,7 +17,9 @@ use bevy::window::{
     WindowResolution, WindowScaleFactorChanged, WindowWrapper,
 };
 use engine_core::commands::{Outcome, SceneCommand};
-use engine_core::components::{CameraData, ComponentData, TransformData};
+use engine_core::components::{
+    CameraData, ColliderData, ComponentData, MeshRendererData, TransformData,
+};
 use engine_core::{ProjectFile, SceneEditor, Uuid, io};
 use engine_runtime::behaviors::PointerCapture;
 use engine_runtime::{
@@ -60,7 +62,7 @@ pub struct SessionStats {
 
 /// What the host checks after every tick to know what to refresh. Reading it
 /// costs nothing: it is a handful of counters and flags.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct EditorState {
     /// Changes whenever the scene document does, undo and redo included.
     pub scene_revision: u64,
@@ -81,6 +83,15 @@ pub struct EditorState {
     /// person view). The host decides when to give it.
     pub wants_pointer: bool,
     pub grid: bool,
+    /// The viewport shows the scene from above, like a map.
+    pub top_view: bool,
+    /// Gizmo drags stop on round values.
+    pub snap: bool,
+    /// The wall tool's point on the ground, X and Z in meters: the end of
+    /// the wall being drawn, or where the next one would start.
+    pub wall_cursor: Option<[f32; 2]>,
+    /// Length of the wall being drawn, in meters.
+    pub wall_length: Option<f32>,
 }
 
 /// Whether the game is running in the viewport.
@@ -302,6 +313,55 @@ impl EditorSession {
         self.ticks += 1;
         if self.play.is_none() {
             self.commit_gizmo_drag();
+            self.commit_wall();
+        }
+    }
+
+    /// Adds a wall drawn with the wall tool to the document, as one undoable
+    /// step: a cube with a collider, in the color of the last wall drawn.
+    fn commit_wall(&mut self) {
+        let Some(segment) = self.tools_mut().take_wall() else {
+            return;
+        };
+        let Some(transform) = segment.transform() else {
+            return;
+        };
+        let color = self
+            .tools()
+            .last_wall
+            .and_then(|id| self.editor.scene().object(id))
+            .and_then(|wall| wall.component::<MeshRendererData>())
+            .map_or(DEFAULT_WALL_COLOR, |renderer| renderer.color);
+        let components = [
+            (
+                TransformData::NAME.to_owned(),
+                json!({
+                    "position": json_floats(&transform.translation.to_array()),
+                    "rotation": json_floats(&transform.rotation.to_array()),
+                    "scale": json_floats(&transform.scale.to_array()),
+                }),
+            ),
+            (
+                MeshRendererData::NAME.to_owned(),
+                json!({"mesh": {"primitive": "cube"}, "color": json_floats(&color)}),
+            ),
+            (
+                ColliderData::NAME.to_owned(),
+                // Every property written, as the inspector shows them.
+                json!({"shape": {"box": {"size": [1.0, 1.0, 1.0]}}, "sensor": false, "layer": "default"}),
+            ),
+        ]
+        .into_iter()
+        .collect();
+        let command = SceneCommand::CreateObject {
+            id: None,
+            name: "Wall".into(),
+            parent: None,
+            components,
+        };
+        match self.execute("Draw Wall", &[command]) {
+            Ok(outcome) => self.tools_mut().last_wall = outcome.created.first().copied(),
+            Err(message) => error!("the wall could not be added: {message}"),
         }
     }
 
@@ -313,7 +373,7 @@ impl EditorSession {
         let (label, property) = match commit.tool {
             Tool::Rotate => ("Rotate", "rotation"),
             Tool::Scale => ("Scale", "scale"),
-            Tool::Move | Tool::Select => ("Move", "position"),
+            Tool::Move | Tool::Select | Tool::Wall => ("Move", "position"),
         };
         let commands: Vec<SceneCommand> = commit
             .changes
@@ -322,7 +382,9 @@ impl EditorSession {
                 let value = match commit.tool {
                     Tool::Rotate => json_floats(&transform.rotation.to_array()),
                     Tool::Scale => json_floats(&transform.scale.to_array()),
-                    Tool::Move | Tool::Select => json_floats(&transform.translation.to_array()),
+                    Tool::Move | Tool::Select | Tool::Wall => {
+                        json_floats(&transform.translation.to_array())
+                    }
                 };
                 SceneCommand::SetProperty {
                     id: *id,
@@ -433,6 +495,10 @@ impl EditorSession {
                         .is_some_and(|capture| capture.wanted)
             }),
             grid: tools.show_grid,
+            snap: tools.snap,
+            wall_cursor: tools.wall_cursor().map(|point| [point.x, point.z]),
+            wall_length: tools.wall_length(),
+            top_view: self.orbit_camera_ref().is_some_and(|orbit| orbit.top),
         }
     }
 
@@ -634,6 +700,24 @@ impl EditorSession {
         self.tools_mut().show_grid = visible;
     }
 
+    /// Gizmo drags stop on round values: quarter meters, quarter scale
+    /// units, 15 degrees.
+    pub fn set_snap(&mut self, snap: bool) {
+        self.tools_mut().snap = snap;
+    }
+
+    /// Shows the scene from above without perspective, like a map, or back
+    /// to the 3D view. The point looked at stays the same.
+    pub fn set_top_view(&mut self, top: bool) {
+        let world = self.app.world_mut();
+        let mut cameras = world.query::<(&mut OrbitCamera, &mut Transform, &mut Projection)>();
+        for (mut orbit, mut transform, mut projection) in cameras.iter_mut(world) {
+            orbit.top = top;
+            *transform = orbit.transform();
+            *projection = orbit.projection();
+        }
+    }
+
     /// The accent the user chose in macOS, sRGB from 0 to 1. The selection
     /// of the viewport is drawn in it. The game never sees it.
     pub fn set_accent_color(&mut self, red: f32, green: f32, blue: f32) {
@@ -667,10 +751,11 @@ impl EditorSession {
             .map(|(position, size)| position.distance(center) + size * 0.75)
             .fold(0.5_f32, f32::max);
         let world = self.app.world_mut();
-        let mut cameras = world.query::<(&mut OrbitCamera, &mut Transform)>();
-        for (mut orbit, mut transform) in cameras.iter_mut(world) {
+        let mut cameras = world.query::<(&mut OrbitCamera, &mut Transform, &mut Projection)>();
+        for (mut orbit, mut transform, mut projection) in cameras.iter_mut(world) {
             orbit.focus(center, radius * 2.5);
             *transform = orbit.transform();
+            *projection = orbit.projection();
         }
         true
     }
@@ -706,6 +791,12 @@ impl EditorSession {
             "bindingProblems": engine_core::bindings::problems(self.editor.scene()),
         }))
         .map_err(|error| format!("cannot encode the scene: {error}"))
+    }
+
+    fn orbit_camera_ref(&self) -> Option<OrbitCamera> {
+        let world = self.app.world();
+        let mut cameras = world.try_query::<&OrbitCamera>()?;
+        cameras.iter(world).next().copied()
     }
 
     pub fn orbit_camera(&mut self) -> Option<OrbitCamera> {
@@ -917,6 +1008,9 @@ pub fn key_code(mac_key: u16) -> Option<KeyCode> {
         _ => return None,
     })
 }
+
+/// Color of a drawn wall when no wall was drawn before: a light gray.
+const DEFAULT_WALL_COLOR: [f32; 4] = [0.72, 0.72, 0.74, 1.0];
 
 fn resolution(size: ViewportSize) -> WindowResolution {
     let mut resolution = WindowResolution::default();

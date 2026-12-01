@@ -27,6 +27,7 @@ Un lien qui ne tournera pas porte un avertissement et dit pourquoi : cible suppr
 | Weapon | On Fired, On Hit, On Reloaded | Fire, Reload |
 | Game Flow | | End Game, Restart (delay) |
 | UI Text | | Show, Hide |
+| Tout objet (sur son Transform) | | Activate, Deactivate |
 
 Un test compare cette liste à ce que le jeu annonce et exécute réellement, dans les deux sens.
 

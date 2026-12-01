@@ -421,6 +421,24 @@ final class SceneSnapshotTests: XCTestCase {
         XCTAssertFalse(crate.active)
     }
 
+    func testColorsAreReadAndWrittenAsHexCodes() {
+        XCTAssertEqual(ColorHex.format([0.353, 0.165, 0.133], alpha: false), "#5A2A22")
+        XCTAssertEqual(ColorHex.format([1, 1, 1, 1], alpha: true), "#FFFFFF", "opaque: no alpha digits")
+        XCTAssertEqual(ColorHex.format([1, 1, 1, 0.9], alpha: true), "#FFFFFFE6")
+        XCTAssertEqual(ColorHex.parse("#5A2A22", alpha: false), [0.353, 0.165, 0.133])
+        XCTAssertEqual(ColorHex.parse("5a2a22", alpha: false), [0.353, 0.165, 0.133], "no # and lowercase")
+        XCTAssertEqual(ColorHex.parse("#F80", alpha: false), [1, 0.533, 0])
+        XCTAssertEqual(ColorHex.parse(" #FF8800 ", alpha: true, currentAlpha: 0.5), [1, 0.533, 0, 0.5], "keeps its opacity")
+        XCTAssertEqual(ColorHex.parse("#FF880080", alpha: true), [1, 0.533, 0, 0.502])
+        XCTAssertNil(ColorHex.parse("#FF880080", alpha: false), "no opacity to set")
+        XCTAssertNil(ColorHex.parse("#GG0000", alpha: false))
+        XCTAssertNil(ColorHex.parse("#12345", alpha: false))
+        XCTAssertNil(ColorHex.parse("", alpha: false))
+        // What is written reads back the same.
+        let red = [0.875, 0, 0]
+        XCTAssertEqual(ColorHex.format(ColorHex.parse(ColorHex.format(red, alpha: false), alpha: false)!, alpha: false), "#DF0000")
+    }
+
     func testIconsTellWhatAnObjectIsFor() throws {
         let snapshot = try SceneSnapshot.decode(json)
         let rig = try XCTUnwrap(snapshot.scene.objects.first { $0.name == "Rig" })

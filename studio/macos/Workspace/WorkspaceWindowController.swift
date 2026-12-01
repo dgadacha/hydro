@@ -18,7 +18,8 @@ final class WorkspaceWindowController: NSWindowController, NSWindowDelegate, NST
     var shouldClose: (() -> Bool)?
 
     private static let toolbarCommands = [
-        "view.toggleNavigator", "run.play", "run.pause", "run.stop", "view.toggleSpace", "view.toggleDrawer",
+        "view.toggleNavigator", "run.play", "run.pause", "run.stop", "view.toggleSpace", "view.toggleSnap",
+        "view.topView", "view.toggleDrawer",
         "view.toggleInspector",
     ]
     private static let toolsIdentifier = NSToolbarItem.Identifier("tools")
@@ -26,6 +27,7 @@ final class WorkspaceWindowController: NSWindowController, NSWindowDelegate, NST
         (.select, "cursorarrow", "Select (Q)"), (.move, "arrow.up.and.down.and.arrow.left.and.right", "Move (W)"),
         (.rotate, "arrow.triangle.2.circlepath", "Rotate (E)"),
         (.scale, "arrow.up.left.and.arrow.down.right", "Scale (R)"),
+        (.wall, "pencil.line", "Wall (B)"),
     ]
 
     init(
@@ -126,7 +128,8 @@ final class WorkspaceWindowController: NSWindowController, NSWindowDelegate, NST
         [
             NSToolbarItem.Identifier("view.toggleNavigator"), .flexibleSpace, NSToolbarItem.Identifier("run.play"),
             NSToolbarItem.Identifier("run.pause"), NSToolbarItem.Identifier("run.stop"), .space, Self.toolsIdentifier,
-            NSToolbarItem.Identifier("view.toggleSpace"), .flexibleSpace,
+            NSToolbarItem.Identifier("view.toggleSpace"), NSToolbarItem.Identifier("view.toggleSnap"),
+            NSToolbarItem.Identifier("view.topView"), .flexibleSpace,
             NSToolbarItem.Identifier("view.toggleDrawer"), NSToolbarItem.Identifier("view.toggleInspector"),
         ]
     }
@@ -145,7 +148,7 @@ final class WorkspaceWindowController: NSWindowController, NSWindowDelegate, NST
                 itemIdentifier: identifier, images: images, selectionMode: .selectOne,
                 labels: Self.tools.map(\.2), target: self, action: #selector(toolChosen(_:)))
             group.label = "Tool"
-            group.toolTip = "Viewport tool: Select (Q), Move (W), Rotate (E), Scale (R)"
+            group.toolTip = "Viewport tool: Select (Q), Move (W), Rotate (E), Scale (R), Wall (B)"
             group.setSelected(true, at: Self.tools.firstIndex { $0.0 == model.edit.tool } ?? 0)
             toolGroup = group
             return group
@@ -174,6 +177,10 @@ final class CommandToolbarItem: NSToolbarItem {
         guard let command = commands?.command(commandID) else { return }
         let title = command.title()
         image = command.systemImage.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: title) }
+        // A switch that is on is drawn in the accent color.
+        if command.isOn?() == true {
+            image = image?.withSymbolConfiguration(.init(paletteColors: [.controlAccentColor]))
+        }
         label = title
         toolTip = command.shortcut.map { "\(title) (\($0.display))" } ?? title
         isEnabled = command.isEnabled()

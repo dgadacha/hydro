@@ -4,6 +4,7 @@
 //! properties, events, actions) and lives here as plain ECS data. Nothing
 //! in this module knows a game or a template.
 
+pub mod activation;
 pub mod aim;
 pub mod bindings;
 pub mod cameras;
@@ -19,6 +20,8 @@ pub mod interface;
 pub mod motor;
 pub mod world;
 
+#[cfg(test)]
+mod activation_tests;
 #[cfg(test)]
 mod bindings_tests;
 #[cfg(test)]
@@ -80,6 +83,7 @@ impl Plugin for BehaviorsPlugin {
             world::WorldPlugin,
             interface::InterfacePlugin,
             flow::GameFlowPlugin,
+            activation::ActivationPlugin,
         ))
         .add_systems(Update, cameras::want_pointer);
     }
