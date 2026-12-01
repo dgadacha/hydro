@@ -2,7 +2,7 @@
 
 Identifier: `hydro.crosshair`, version 1. Category: Interface.
 
-The crosshair at the exact center of the screen: four bars around a gap. It only appears in Play and in the exported game, never in the editor view.
+The crosshair at the exact center of the screen: four bars around a gap. The edit view shows it too, unless **View › Show Game Interface** is off.
 
 | Property | Key | Default | Rule |
 | --- | --- | --- | --- |

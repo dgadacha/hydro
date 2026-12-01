@@ -2,7 +2,7 @@
 
 Identifiant : `hydro.crosshair`, version 1. Catégorie : Interface.
 
-Le viseur au centre exact de l'écran : quatre barres autour d'un vide. Il n'apparaît qu'en Play et dans le jeu exporté, jamais dans la vue d'édition.
+Le viseur au centre exact de l'écran : quatre barres autour d'un vide. La vue d'édition le montre aussi, sauf si **View › Show Game Interface** est décoché.
 
 | Propriété | Clé | Défaut | Règle |
 | --- | --- | --- | --- |

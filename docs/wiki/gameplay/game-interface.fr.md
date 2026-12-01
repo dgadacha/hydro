@@ -4,7 +4,7 @@
 
 L'**interface de jeu** (le HUD) est ce qui s'affiche par-dessus la vue : la santé, les munitions, un score, un message, le viseur. Elle se construit avec deux composants, **UI Text** et **Crosshair**, posés sur des objets vides.
 
-L'interface n'apparaît qu'en jeu (Play et jeu exporté), jamais dans la vue d'édition.
+La vue d'édition la montre aussi, telle qu'elle est au début de la partie : les valeurs à leur point de départ (`HP 100`), un texte caché au départ visible seulement quand son objet est sélectionné. **View › Show Game Interface** la cache pendant la construction du niveau.
 
 Astuce : rangez ces objets dans un groupe « HUD » (⌘G).
 
@@ -29,8 +29,8 @@ La police fournie n'a pas d'accents : écrivez « NIVEAU TERMINE », pas « NIVE
 
 Un UI Text peut afficher une valeur qui change pendant la partie : les munitions, la santé, le score, le temps.
 
-1. **Text** : écrivez `{value}` là où la valeur doit apparaître, par exemple `AMMO {value}`.
-2. **Source** : l'objet qui porte la valeur (le joueur, pour ses munitions). Vide : l'objet du texte lui-même.
+1. **Source** : l'objet qui porte la valeur (le joueur, pour ses munitions). Vide : l'objet du texte lui-même.
+2. **Text** : écrivez `{value}` là où la valeur doit apparaître, par exemple `AMMO {value}`.
 3. **Value** : le menu propose les valeurs des comportements de la source : Weapon › Ammo, Health › Current, Score › Value, Timer › Time…
 4. **Decimals** : le nombre de chiffres après la virgule (0 à 3).
 
@@ -40,10 +40,10 @@ Si la valeur n'existe plus (source supprimée), le texte affiche un tiret : `AMM
 
 ### Plusieurs valeurs sur une ligne
 
-Écrivez chaque valeur en `{Composant.clé}` dans **Text**. Pour les munitions et la réserve de l'arme du joueur :
+Écrivez chaque valeur en `{Composant.clé}` dans **Text**, ou choisissez-la dans le menu **{ }** à côté du champ : il liste les valeurs en direct de la Source et ajoute celle choisie à la fin du texte. Pour les munitions et la réserve de l'arme du joueur :
 
-1. **Text** : `AMMO {Weapon.ammo} / {Weapon.reserve}`.
-2. **Source** : le joueur.
+1. **Source** : le joueur.
+2. **Text** : `AMMO {Weapon.ammo} / {Weapon.reserve}`.
 3. **Value** peut rester vide.
 
 En Play, la ligne affiche `AMMO 12 / 24`. Les clés s'écrivent comme Value les enregistre : `Health.current`, `Score.value`, `Timer.time`. **Decimals** s'applique à tous les nombres de la ligne, et `{value}` marche toujours à côté.

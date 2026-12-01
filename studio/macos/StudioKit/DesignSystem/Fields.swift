@@ -154,12 +154,27 @@ extension Notification.Name {
     public static let commitPendingEdits = Notification.Name("HydroCommitPendingEdits")
 }
 
+/// Something a menu next to a text field can insert: a label for the menu,
+/// and the text added at the end of the field.
+public struct TextInsertion: Hashable, Sendable {
+    public let label: String
+    public let token: String
+
+    public init(label: String, token: String) {
+        self.label = label
+        self.token = token
+    }
+}
+
 public struct CommitTextField: View {
     private let label: String
     private let value: String
     private let placeholder: String
     private let font: Font
     private let maxLength: Int?
+    /// Offered by a menu after the field; nil: no menu.
+    private let insertions: [TextInsertion]?
+    private let insertionsHelp: String
     private let onCommit: (String) -> Void
 
     @State private var text = ""
@@ -168,17 +183,45 @@ public struct CommitTextField: View {
     /// `maxLength` cuts what is committed to that many characters.
     public init(
         _ label: String, value: String, placeholder: String = "", font: Font = DS.Font.sectionTitle,
-        maxLength: Int? = nil, onCommit: @escaping (String) -> Void
+        maxLength: Int? = nil, insertions: [TextInsertion]? = nil, insertionsHelp: String = "Insert",
+        onCommit: @escaping (String) -> Void
     ) {
         self.label = label
         self.value = value
         self.placeholder = placeholder
         self.font = font
         self.maxLength = maxLength
+        self.insertions = insertions
+        self.insertionsHelp = insertionsHelp
         self.onCommit = onCommit
     }
 
     public var body: some View {
+        if let insertions {
+            HStack(spacing: DS.Space.xs) {
+                field
+                Menu {
+                    if insertions.isEmpty {
+                        Text("Nothing to insert").foregroundStyle(DS.Color.textSecondary.color)
+                    }
+                    ForEach(insertions, id: \.self) { insertion in
+                        Button(insertion.label) { insert(insertion.token) }
+                    }
+                } label: {
+                    Image(systemName: "curlybraces")
+                }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .help(insertionsHelp)
+                .accessibilityLabel(insertionsHelp)
+            }
+        } else {
+            field
+        }
+    }
+
+    private var field: some View {
         TextField(placeholder, text: $text)
             .textFieldStyle(.plain)
             .font(font)
@@ -197,6 +240,12 @@ public struct CommitTextField: View {
                     text = value
                 }
             }
+    }
+
+    /// Adds `token` at the end of what is typed, then commits.
+    private func insert(_ token: String) {
+        text += token
+        commit()
     }
 
     private func commit() {

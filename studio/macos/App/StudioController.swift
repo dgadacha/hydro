@@ -534,6 +534,12 @@ final class StudioController {
                 systemImage: "squareshape.split.3x3", isEnabled: { [unowned self] in hasProject },
                 isOn: { [unowned self] in model.edit.snap },
                 perform: { [unowned self] in model.setSnap(!model.edit.snap) }))
+        commands.register(
+            StudioCommand(
+                id: "view.toggleInterface", category: .view, title: { "Show Game Interface" },
+                systemImage: "rectangle.on.rectangle", isEnabled: { [unowned self] in hasProject && !model.edit.isPlaying },
+                isOn: { [unowned self] in model.edit.showInterface },
+                perform: { [unowned self] in model.setShowInterface(!model.edit.showInterface) }))
     }
 
     private func registerRunCommands() {

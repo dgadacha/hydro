@@ -64,6 +64,10 @@ Pour une position ou une taille précise, tapez-la dans le bloc **Transform** de
 
 **View › Show Grid** / **Hide Grid**. La grille est un repère au sol, d'un mètre par case, alignée sur les mètres du monde. Elle suit la caméra : elle reste sous le point regardé, s'estompe vers ses bords, et s'étend quand on recule, pour couvrir la zone de travail quelle que soit la taille du niveau. Les objets ne s'y aimantent pas.
 
+## L'interface du jeu
+
+Les UI Text et les viseurs sont dessinés par-dessus la scène, tels qu'au début de la partie : voir [Afficher des informations à l'écran](../gameplay/game-interface.md). **View › Show Game Interface** les cache, puis les remontre.
+
 ## Unités
 
 Hydro compte en **mètres** et en **secondes**. L'axe Y monte. Un personnage du template First Person mesure 1,8 m.

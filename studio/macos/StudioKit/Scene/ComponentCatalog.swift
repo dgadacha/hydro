@@ -3,7 +3,7 @@ import Foundation
 /// The engine's description of the built-in components
 /// (crates/engine-core/src/catalog.rs). The inspector is built from it.
 public struct ComponentCatalog: Decodable, Equatable, Sendable {
-    public static let supportedVersion = 13
+    public static let supportedVersion = 14
 
     public let version: Int
     public let components: [ComponentInfo]
@@ -279,8 +279,10 @@ public struct FieldInfo: Decodable, Equatable, Identifiable, Sendable {
         case variant([VariantOption])
         /// Another object of the scene, stored as its id or null.
         case object(required: Bool)
-        /// Free text of at most `maxLength` characters.
-        case text(maxLength: Int)
+        /// Free text of at most `maxLength` characters. With `valuesFrom`, it
+        /// can name live values as `{Component.key}`, read from the object
+        /// chosen in that property, or from the object itself.
+        case text(maxLength: Int, valuesFrom: String? = nil)
         /// A value of the running game, `Component.key`, of the object chosen
         /// in the property `objectField` of the same component, or of the
         /// object itself when that property is empty.
@@ -303,7 +305,7 @@ public struct FieldInfo: Decodable, Equatable, Identifiable, Sendable {
 
     private enum Key: String, CodingKey {
         case path, label, kind, unit, min, alpha, options, primitives, required, section, help, enabledBy
-        case maxLength, objectField
+        case maxLength, objectField, valuesFrom
     }
 
     public init(
@@ -340,7 +342,10 @@ public struct FieldInfo: Decodable, Equatable, Identifiable, Sendable {
         case "mesh": kind = .mesh(primitives: try container.decode([ChoiceOption].self, forKey: .primitives))
         case "variant": kind = .variant(try container.decode([VariantOption].self, forKey: .options))
         case "object": kind = .object(required: try container.decodeIfPresent(Bool.self, forKey: .required) ?? false)
-        case "text": kind = .text(maxLength: try container.decode(Int.self, forKey: .maxLength))
+        case "text":
+            kind = .text(
+                maxLength: try container.decode(Int.self, forKey: .maxLength),
+                valuesFrom: try container.decodeIfPresent(String.self, forKey: .valuesFrom))
         case "liveValue": kind = .liveValue(objectField: try container.decode(String.self, forKey: .objectField))
         default: kind = .unknown(name)
         }

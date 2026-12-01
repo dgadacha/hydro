@@ -131,6 +131,7 @@ final class MainMenuBuilder: NSObject, NSMenuDelegate {
         view.addItem(item("view.toggleSpace"))
         view.addItem(item("view.toggleGrid"))
         view.addItem(item("view.toggleSnap"))
+        view.addItem(item("view.toggleInterface"))
         view.addItem(item("view.topView"))
         view.addItem(.separator())
         view.addItem(item("view.commandPalette"))

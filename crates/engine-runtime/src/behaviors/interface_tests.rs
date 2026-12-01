@@ -192,3 +192,59 @@ fn a_text_shows_two_live_values_on_one_line() {
     let text = app.world().get::<UiText>(entity(&app, HUD)).unwrap();
     assert_eq!(text.shown(), "HP 75 DEAD No");
 }
+
+/// The root node of the UI Text of `n` is drawn.
+fn drawn(app: &App, n: u128) -> bool {
+    let (root, _) = app
+        .world()
+        .get::<UiText>(entity(app, n))
+        .unwrap()
+        .nodes
+        .unwrap();
+    app.world().get::<Visibility>(root) != Some(&Visibility::Hidden)
+}
+
+#[test]
+fn the_editor_previews_the_interface_with_its_switch_and_selection() {
+    let hp = object(
+        HUD,
+        "Health Text",
+        [0.0, 0.0, 0.0],
+        &format!(
+            r#","UIText":{{"text":"HP {{Health.current}}","source":"{}"}}"#,
+            id(PLAYER)
+        ),
+    );
+    let over = object(
+        SIGHT,
+        "Game Over",
+        [0.0, 0.0, 0.0],
+        r#","UIText":{"text":"GAME OVER","visible":false},"Crosshair":{}"#,
+    );
+    let mut app = world(60.0, r#"{},"Health":{"max":100}"#, &[hp, over]);
+    app.insert_resource(InterfacePreview::default());
+    run(&mut app, 0.1, 60.0);
+    let text = app.world().get::<UiText>(entity(&app, HUD)).unwrap();
+    assert_eq!(text.shown(), "HP 100");
+    assert!(drawn(&app, HUD));
+    // Hidden at start: hidden in the preview too, until selected.
+    assert!(!drawn(&app, SIGHT));
+    app.world_mut().resource_mut::<InterfacePreview>().revealed = vec![id(SIGHT)];
+    run(&mut app, 0.1, 60.0);
+    assert!(drawn(&app, SIGHT));
+
+    // The switch hides texts and crosshairs.
+    app.world_mut().resource_mut::<InterfacePreview>().hidden = true;
+    run(&mut app, 0.1, 60.0);
+    assert!(!drawn(&app, HUD) && !drawn(&app, SIGHT));
+    let crosshair = app
+        .world()
+        .get::<Crosshair>(entity(&app, SIGHT))
+        .unwrap()
+        .root
+        .unwrap();
+    assert_eq!(
+        app.world().get::<Visibility>(crosshair),
+        Some(&Visibility::Hidden)
+    );
+}

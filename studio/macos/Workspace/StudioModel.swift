@@ -21,6 +21,7 @@ final class StudioModel: ObservableObject {
         var wantsPointer = false
         var topView = false
         var snap = true
+        var showInterface = true
 
         var isPlaying: Bool { play != .stopped }
     }
@@ -142,7 +143,7 @@ final class StudioModel: ObservableObject {
         let flags = EditFlags(
             modified: state.modified, canUndo: state.canUndo, canRedo: state.canRedo, tool: state.tool,
             space: state.space, grid: state.grid, play: state.play, wantsPointer: state.wantsPointer,
-            topView: state.topView, snap: state.snap)
+            topView: state.topView, snap: state.snap, showInterface: state.showInterface)
         if flags != edit { edit = flags }
         if !flags.isPlaying, !live.values.isEmpty { live.values = [:] }
         // Any change, undo and redo included: saved by itself shortly after.
@@ -390,6 +391,11 @@ final class StudioModel: ObservableObject {
 
     func setSnap(_ snap: Bool) {
         try? session?.setSnap(snap)
+        poll()
+    }
+
+    func setShowInterface(_ shown: Bool) {
+        try? session?.setShowInterface(shown)
         poll()
     }
 

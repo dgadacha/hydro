@@ -16,7 +16,7 @@ use engine_editor_api::{
 use serde::Deserialize;
 use serde_json::json;
 
-pub const D2O_ABI_VERSION: u32 = 8;
+pub const D2O_ABI_VERSION: u32 = 9;
 
 #[repr(i32)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -74,6 +74,8 @@ pub struct D2OEditorState {
     pub top_view: u32,
     /// 1 when gizmo drags stop on round values.
     pub snap: u32,
+    /// 1 when the game interface is drawn over the scene.
+    pub show_interface: u32,
     /// 1 when the wall tool aims at a point of the ground: `wall_x`, `wall_z`.
     pub has_wall_cursor: u32,
     pub wall_x: f32,
@@ -500,6 +502,7 @@ pub unsafe extern "C" fn d2o_editor_state(
                 wants_pointer: u32::from(state.wants_pointer),
                 top_view: u32::from(state.top_view),
                 snap: u32::from(state.snap),
+                show_interface: u32::from(state.show_interface),
                 has_wall_cursor: u32::from(state.wall_cursor.is_some()),
                 wall_x: state.wall_cursor.map_or(0.0, |point| point[0]),
                 wall_z: state.wall_cursor.map_or(0.0, |point| point[1]),
@@ -711,6 +714,22 @@ pub unsafe extern "C" fn d2o_editor_set_snap(session: *mut D2OSession, snap: u32
     unsafe {
         with_session(session, |session| {
             session.set_snap(snap != 0);
+            Ok(())
+        })
+    }
+}
+
+/// # Safety
+/// `session` as in [`with_session`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn d2o_editor_set_show_interface(
+    session: *mut D2OSession,
+    shown: u32,
+) -> i32 {
+    // SAFETY: forwarded contract.
+    unsafe {
+        with_session(session, |session| {
+            session.set_show_interface(shown != 0);
             Ok(())
         })
     }
@@ -1009,6 +1028,7 @@ mod tests {
             "d2o_editor_set_space",
             "d2o_editor_set_grid",
             "d2o_editor_set_snap",
+            "d2o_editor_set_show_interface",
             "d2o_editor_set_top_view",
             "d2o_editor_set_accent_color",
             "d2o_editor_cancel",
@@ -1032,7 +1052,7 @@ mod tests {
         let exported = include_str!("lib.rs")
             .matches("extern \"C\" fn d2o_")
             .count();
-        assert_eq!(exported, 40, "update the header and this test together");
+        assert_eq!(exported, 41, "update the header and this test together");
     }
 
     #[test]
@@ -1054,7 +1074,7 @@ mod tests {
             );
         }
         assert_eq!(std::mem::size_of::<D2OStats>(), 40);
-        assert_eq!(std::mem::size_of::<D2OEditorState>(), 80);
+        assert_eq!(std::mem::size_of::<D2OEditorState>(), 88);
         assert_eq!(std::mem::size_of::<D2OCameraState>(), 24);
     }
 

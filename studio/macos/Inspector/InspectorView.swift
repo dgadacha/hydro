@@ -688,27 +688,42 @@ private struct FieldEditor: View {
                 // An object cannot be its own target.
                 excluded: Set(objects.map(\.id))
             ) { set([], $0) }
-        case .text(let maxLength):
+        case .text(let maxLength, let valuesFrom):
             let value = shared()
             PropertyRow(field.label, help: field.help) {
                 CommitTextField(
                     field.label, value: value.value?.string ?? "", placeholder: value.isMixed ? "Mixed" : "",
-                    font: DS.Font.body, maxLength: maxLength
+                    font: DS.Font.body, maxLength: maxLength,
+                    insertions: valuesFrom.map { liveInsertions(from: $0) },
+                    insertionsHelp: "Insert a value of the source"
                 ) { set([], .string($0)) }
             }
         case .liveValue(let objectField):
             LiveValueField(
                 model: model, label: field.label, help: field.help, value: shared(),
-                sources: objects.map { object in
-                    // The object chosen in `objectField`, or the object itself.
-                    let chosen = object.components[component]?.value(at: base + [objectField])?.string
-                        .flatMap(UUID.init(uuidString:))
-                    return chosen.flatMap { model.snapshot?.object($0) } ?? object
-                }
+                sources: sources(chosenIn: objectField)
             ) { set([], .string($0)) }
         case .unknown:
             PropertyRow(field.label, help: field.help) { Text(shared().value?.display ?? "—").textSelection(.enabled) }
         }
+    }
+
+    /// For each object edited, the object chosen in `objectField` of this
+    /// component, or the object itself.
+    private func sources(chosenIn objectField: String) -> [SceneObject] {
+        objects.map { object in
+            let chosen = object.components[component]?.value(at: base + [objectField])?.string
+                .flatMap(UUID.init(uuidString:))
+            return chosen.flatMap { model.snapshot?.object($0) } ?? object
+        }
+    }
+
+    /// The live values every source offers, written `{Component.key}`.
+    private func liveInsertions(from objectField: String) -> [TextInsertion] {
+        let offered = sources(chosenIn: objectField).map { model.catalog.liveChoices(for: $0.components) }
+        return (offered.first ?? [])
+            .filter { choice in offered.allSatisfy { $0.contains(choice) } }
+            .map { TextInsertion(label: $0.label, token: "{\($0.value)}") }
     }
 
     /// Angles are compared as shown, so that 90 and 90.00001 are not "mixed".

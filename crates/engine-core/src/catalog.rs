@@ -18,7 +18,7 @@ use crate::components::{
 };
 
 /// Bumped when the shape of the catalog changes.
-pub const CATALOG_VERSION: u32 = 13;
+pub const CATALOG_VERSION: u32 = 14;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -261,10 +261,15 @@ pub enum FieldKind {
     Variant {
         options: Vec<VariantOption>,
     },
-    /// Free text of at most `max_length` characters.
+    /// Free text of at most `max_length` characters. With `values_from`,
+    /// the text can name live values as `{Component.key}`, read from the
+    /// object chosen in that field of the same component, or from this
+    /// object when it is empty: the editor offers them for insertion.
     Text {
         #[serde(rename = "maxLength")]
         max_length: usize,
+        #[serde(rename = "valuesFrom", skip_serializing_if = "Option::is_none")]
+        values_from: Option<&'static str>,
     },
     /// A value of the running game, `Component.key`, read from the object
     /// chosen in the field `object_field` of the same component, or from
@@ -1196,6 +1201,7 @@ fn interactable() -> ComponentInfo {
                 "Prompt",
                 FieldKind::Text {
                     max_length: PROMPT_MAX_LENGTH,
+                    values_from: None,
                 },
             )
             .when_equals(&["mode"], "press")
@@ -1914,16 +1920,17 @@ fn ui_text() -> ComponentInfo {
             "hud", "label", "text", "ui", "interface", "message", "score display", "health bar",
         ],
         fields: vec![
+            field(&["source"], "Source", FieldKind::Object { required: false })
+                .help("The object whose values the text shows. Empty: this object."),
             field(
                 &["text"],
                 "Text",
                 FieldKind::Text {
                     max_length: UI_TEXT_MAX_LENGTH,
+                    values_from: Some("source"),
                 },
             )
             .help("What is written. {value} is replaced by the value followed, {Component.key} by any live value of the source, such as {Weapon.reserve}. The default font has no accents."),
-            field(&["source"], "Source", FieldKind::Object { required: false })
-                .help("The object whose value is shown. Empty: this object."),
             field(
                 &["value"],
                 "Value",

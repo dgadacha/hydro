@@ -59,7 +59,7 @@ pub use follow::FollowTarget;
 pub use gameplay::{Collectible, GameTimer, Interactable, Score};
 pub use health::{DamageApplied, DamageRequest, Died, HealRequest, Healed, Health, ReviveRequest};
 pub use input::{ActionMap, LookInput, MoveIntent, PlayerInput, PointerCapture};
-pub use interface::{Crosshair, UiText};
+pub use interface::{Crosshair, InterfaceDrawingPlugin, InterfacePreview, UiText};
 pub use motor::{CharacterMotor, MotorSettings, PhysicsPose};
 pub use mover::Mover;
 pub use world::{

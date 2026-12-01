@@ -64,6 +64,10 @@ For a precise position or size, type it in the **Transform** block of the inspec
 
 **View › Show Grid** / **Hide Grid**. The grid is a guide on the ground, one meter per square, lined up with the meters of the world. It follows the camera: it stays under the point you look at, fades out toward its edges, and reaches farther when you zoom out, so it covers the area you work on whatever the size of the level. Objects do not snap to it.
 
+## The Game Interface
+
+UI Texts and crosshairs are drawn over the scene, as they look when the game starts: see [Showing Information on Screen](../gameplay/game-interface.md). **View › Show Game Interface** hides them, and shows them again.
+
 ## Units
 
 Hydro uses **meters** and **seconds**. The Y axis points up. A character in the First Person template is 1.8 m tall.

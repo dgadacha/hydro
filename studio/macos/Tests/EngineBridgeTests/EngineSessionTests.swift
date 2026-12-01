@@ -188,7 +188,7 @@ final class EngineSessionTests: XCTestCase {
         let catalog = try ComponentCatalog.decode(try EngineSession.catalogJSON())
         let text = try XCTUnwrap(catalog.component("UIText"))
         XCTAssertEqual(text.category, "Interface")
-        XCTAssertEqual(text.fields.first { $0.label == "Text" }?.kind, .text(maxLength: 200))
+        XCTAssertEqual(text.fields.first { $0.label == "Text" }?.kind, .text(maxLength: 200, valuesFrom: "source"))
         XCTAssertEqual(text.fields.first { $0.label == "Value" }?.kind, .liveValue(objectField: "source"))
         XCTAssertEqual(text.fields.first { $0.label == "Source" }?.kind, .object(required: false))
         XCTAssertEqual(text.actions.map(\.id), ["show", "hide"])
@@ -238,19 +238,22 @@ final class EngineSessionTests: XCTestCase {
         XCTAssertTrue(catalog.actionTargets(in: try snapshot(), holder: holder.id, matching: "zzz").isEmpty)
     }
 
-    /// The top view and snapping are switches of the editing session: off
-    /// and on, as the toolbar sends them.
-    func testTopViewAndSnapAreSwitches() throws {
+    /// The top view, snapping and the game interface are switches of the
+    /// editing session: off and on, as the toolbar and the View menu send them.
+    func testTopViewSnapAndInterfaceAreSwitches() throws {
         let session = try EngineSession(projectRoot: try scratchProject())
         defer { session.close() }
         var state = try session.editorState()
         XCTAssertFalse(state.topView)
         XCTAssertTrue(state.snap, "on for a new session")
+        XCTAssertTrue(state.showInterface, "on for a new session")
         try session.setTopView(true)
         try session.setSnap(false)
+        try session.setShowInterface(false)
         state = try session.editorState()
         XCTAssertTrue(state.topView)
         XCTAssertFalse(state.snap)
+        XCTAssertFalse(state.showInterface)
         try session.setTopView(false)
         XCTAssertFalse(try session.editorState().topView)
     }

@@ -121,6 +121,8 @@ pub struct EditorTools {
     pub show_grid: bool,
     /// Moves, sizes and turns stop on round values: see [`snap`].
     pub snap: bool,
+    /// The game interface (UI Texts, crosshairs) is drawn over the scene.
+    pub show_interface: bool,
     /// The accent the user chose in macOS, given by the host. The selection
     /// is drawn in it; macOS's default blue until the host says.
     pub accent: Option<Color>,
@@ -162,6 +164,7 @@ impl EditorTools {
         Self {
             show_grid: true,
             snap: true,
+            show_interface: true,
             ..Self::default()
         }
     }

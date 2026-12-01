@@ -22,6 +22,7 @@ use engine_core::components::{
 };
 use engine_core::{ProjectFile, SceneEditor, Uuid, io};
 use engine_runtime::behaviors::PointerCapture;
+use engine_runtime::behaviors::{InterfaceDrawingPlugin, InterfacePreview};
 use engine_runtime::{
     BehaviorsPlugin, ObjectId, ObjectIndex, SceneDocument, ScenePlugin, SceneState,
     SimulationPlugin, behaviors, respawn_scene,
@@ -87,6 +88,8 @@ pub struct EditorState {
     pub top_view: bool,
     /// Gizmo drags stop on round values.
     pub snap: bool,
+    /// The game interface is drawn over the scene.
+    pub show_interface: bool,
     /// The wall tool's point on the ground, X and Z in meters: the end of
     /// the wall being drawn, or where the next one would start.
     pub wall_cursor: Option<[f32; 2]>,
@@ -141,10 +144,14 @@ impl EditorSession {
         }
 
         let mut app = App::new();
-        app.add_plugins(base_plugins(&project_root, WorldKind::Editing))
+        app.add_plugins(base_plugins(&project_root))
             // No simulation here: in the editor the world shows the document
             // and nothing moves on its own. Physics runs in Play mode.
             .add_plugins(ScenePlugin::from_disk(project_root.clone()))
+            // The interface as it looks when the game starts, never updated
+            // by a game: nothing runs here.
+            .add_plugins(InterfaceDrawingPlugin)
+            .init_resource::<InterfacePreview>()
             .init_resource::<ViewportInputQueue>()
             .insert_resource(EditorTools::with_grid())
             .insert_resource(DirectionalLightShadowMap {
@@ -152,7 +159,8 @@ impl EditorSession {
             })
             .init_gizmo_group::<OverlayGizmos>()
             .add_systems(Startup, (spawn_editor_camera, configure_gizmos))
-            .add_systems(Update, (drive_editor_input, draw_editor_overlay).chain());
+            .add_systems(Update, (drive_editor_input, draw_editor_overlay).chain())
+            .add_systems(Update, preview_interface);
 
         finish_plugins(&mut app);
 
@@ -496,6 +504,7 @@ impl EditorSession {
             }),
             grid: tools.show_grid,
             snap: tools.snap,
+            show_interface: tools.show_interface,
             wall_cursor: tools.wall_cursor().map(|point| [point.x, point.z]),
             wall_length: tools.wall_length(),
             top_view: self.orbit_camera_ref().is_some_and(|orbit| orbit.top),
@@ -531,7 +540,7 @@ impl EditorSession {
         }
 
         let mut app = App::new();
-        app.add_plugins(base_plugins(&self.project_root, WorldKind::Playing))
+        app.add_plugins(base_plugins(&self.project_root))
             .add_plugins((
                 SimulationPlugin,
                 BehaviorsPlugin,
@@ -706,6 +715,11 @@ impl EditorSession {
         self.tools_mut().snap = snap;
     }
 
+    /// Draws the game interface over the scene, or not.
+    pub fn set_show_interface(&mut self, shown: bool) {
+        self.tools_mut().show_interface = shown;
+    }
+
     /// Shows the scene from above without perspective, like a map, or back
     /// to the 3D view. The point looked at stays the same.
     pub fn set_top_view(&mut self, top: bool) {
@@ -846,21 +860,11 @@ impl EditorSession {
     }
 }
 
-/// What a world hosted by Studio is for.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum WorldKind {
-    /// The scene being edited: no game interface.
-    Editing,
-    /// The game running in Play: the game interface is drawn.
-    Playing,
-}
-
 /// Bevy's plugins for a world hosted by Studio: no window system, assets
 /// read from the project. Logging is installed by the first world only.
-/// The editing world leaves out the game interface (text, UI and the sprite
-/// plugins they bring): nothing in it would use them.
-fn base_plugins(project_root: &Path, kind: WorldKind) -> bevy::app::PluginGroupBuilder {
-    let mut plugins = DefaultPlugins
+/// Both worlds draw the game interface: the editing one as a preview.
+fn base_plugins(project_root: &Path) -> bevy::app::PluginGroupBuilder {
+    let plugins = DefaultPlugins
         .set(WindowPlugin {
             primary_window: None,
             exit_condition: ExitCondition::DontExit,
@@ -871,14 +875,6 @@ fn base_plugins(project_root: &Path, kind: WorldKind) -> bevy::app::PluginGroupB
             file_path: project_root.join("assets").to_string_lossy().into_owned(),
             ..default()
         });
-    if kind == WorldKind::Editing {
-        plugins = plugins
-            .disable::<bevy::ui_render::UiRenderPlugin>()
-            .disable::<bevy::ui::UiPlugin>()
-            .disable::<bevy::text::TextPlugin>()
-            .disable::<bevy::sprite_render::SpriteRenderPlugin>()
-            .disable::<bevy::sprite::SpritePlugin>();
-    }
     // Bevy's render thread stays enabled: the host's tick only runs the
     // simulation and hands the frame over (measured in docs/STATUS.md).
     if LOGGING_INSTALLED.swap(true, Ordering::SeqCst) {
@@ -1024,9 +1020,23 @@ fn spawn_editor_camera(mut commands: Commands) {
     commands.spawn((
         Name::new("Editor Camera"),
         Camera3d::default(),
+        // The scene's cameras are silenced: the interface is drawn here.
+        IsDefaultUiCamera,
         orbit.transform(),
         orbit,
     ));
+}
+
+/// The interface switch and the selection, for the interface drawn over
+/// the scene: a text hidden at start shows while selected.
+fn preview_interface(tools: Res<EditorTools>, mut preview: ResMut<InterfacePreview>) {
+    let wanted = InterfacePreview {
+        hidden: !tools.show_interface,
+        revealed: tools.selection().to_vec(),
+    };
+    if *preview != wanted {
+        *preview = wanted;
+    }
 }
 
 /// In the editor the viewport is drawn by the editor camera, not by the

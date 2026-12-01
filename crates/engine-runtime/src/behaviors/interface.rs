@@ -3,8 +3,9 @@
 //! Each one draws with its own bevy_ui nodes, spawned at the top of the UI
 //! tree and not under its scene object: a UI node only lays out under other
 //! UI nodes. The nodes go away with the component, so they never outlive
-//! the object. Only the game runs these systems: the editing view never
-//! shows the interface.
+//! the object. The game runs all of it; the editor's view only draws it,
+//! as it looks when the game starts, through [`InterfaceDrawingPlugin`]
+//! and [`InterfacePreview`].
 
 use bevy::prelude::*;
 use bevy::text::{FontSize, Justify, TextLayout};
@@ -17,7 +18,7 @@ use super::bindings::ActionRequest;
 use super::flow::GameFlowState;
 use super::gameplay::{Interactable, is_hidden, usable_from};
 use super::input::PlayerInput;
-use crate::scene::ObjectIndex;
+use crate::scene::{ObjectId, ObjectIndex};
 use bevy_rapier3d::prelude::ColliderDisabled;
 
 /// What a UI Text shows while the game runs.
@@ -32,7 +33,7 @@ pub struct UiText {
     /// The text as last drawn.
     shown: String,
     /// The root node, then its text node.
-    nodes: Option<(Entity, Entity)>,
+    pub(crate) nodes: Option<(Entity, Entity)>,
 }
 
 impl UiText {
@@ -67,7 +68,7 @@ impl UiText {
 #[derive(Component, Debug, Clone)]
 pub struct Crosshair {
     data: CrosshairData,
-    root: Option<Entity>,
+    pub(crate) root: Option<Entity>,
 }
 
 impl Crosshair {
@@ -83,20 +84,53 @@ pub struct InterfacePlugin;
 
 impl Plugin for InterfacePlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(FixedUpdate, run_ui_text_actions)
+        app.add_plugins(InterfaceDrawingPlugin)
+            .add_systems(FixedUpdate, run_ui_text_actions)
             .init_resource::<InteractionPrompt>()
-            .add_systems(
-                Update,
-                (
-                    spawn_ui_text_nodes,
-                    spawn_crosshair_nodes,
-                    refresh_ui_texts,
-                    show_interaction_prompt,
-                )
-                    .chain(),
+            .add_systems(Update, show_interaction_prompt.after(InterfaceDrawing));
+    }
+}
+
+/// Draws the UI Texts and Crosshairs of the world, nothing else: no
+/// actions, no interaction prompt. The editor's view runs only this.
+pub struct InterfaceDrawingPlugin;
+
+/// The systems of [`InterfaceDrawingPlugin`].
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct InterfaceDrawing;
+
+impl Plugin for InterfaceDrawingPlugin {
+    fn build(&self, app: &mut App) {
+        app.add_systems(
+            Update,
+            (
+                spawn_ui_text_nodes,
+                spawn_crosshair_nodes,
+                refresh_ui_texts,
+                preview_crosshairs,
             )
-            .add_observer(remove_ui_text_nodes)
-            .add_observer(remove_crosshair_nodes);
+                .chain()
+                .in_set(InterfaceDrawing),
+        )
+        .add_observer(remove_ui_text_nodes)
+        .add_observer(remove_crosshair_nodes);
+    }
+}
+
+/// How the editor's view shows the interface. The game never has it.
+#[derive(Resource, Debug, Clone, Default, PartialEq)]
+pub struct InterfacePreview {
+    /// Nothing of the interface is drawn.
+    pub hidden: bool,
+    /// Objects whose UI Text is drawn even when it starts hidden, so that
+    /// it can be placed: the selection.
+    pub revealed: Vec<Uuid>,
+}
+
+impl InterfacePreview {
+    /// Whether a text that is `visible` or not is drawn for `object`.
+    fn shows(&self, object: Option<Uuid>, visible: bool) -> bool {
+        !self.hidden && (visible || object.is_some_and(|id| self.revealed.contains(&id)))
     }
 }
 
@@ -228,6 +262,7 @@ fn spawn_crosshair_nodes(
         let root = commands
             .spawn((
                 Name::new("Crosshair"),
+                Visibility::Inherited,
                 Node {
                     position_type: PositionType::Absolute,
                     width: Val::Percent(100.0),
@@ -257,6 +292,25 @@ fn spawn_crosshair_nodes(
             })
             .id();
         crosshair.root = Some(root);
+    }
+}
+
+/// In the editor's view, crosshairs follow the switch of the interface.
+fn preview_crosshairs(
+    preview: Option<Res<InterfacePreview>>,
+    crosshairs: Query<&Crosshair>,
+    mut roots: Query<&mut Visibility>,
+) {
+    let Some(preview) = preview else {
+        return;
+    };
+    let wanted = visibility(!preview.hidden);
+    for root in crosshairs.iter().filter_map(|crosshair| crosshair.root) {
+        if let Ok(mut current) = roots.get_mut(root)
+            && *current != wanted
+        {
+            *current = wanted;
+        }
     }
 }
 
@@ -317,11 +371,14 @@ fn refresh_ui_texts(world: &mut World, mut texts: Local<Option<QueryState<(Entit
         } else {
             text.data.text.clone()
         };
-        if shown != text.shown {
-            changes.push((entity, label, Some(shown), root, text.visible));
-        } else {
-            changes.push((entity, label, None, root, text.visible));
-        }
+        let visible = match world.get_resource::<InterfacePreview>() {
+            None => text.visible,
+            Some(preview) => {
+                preview.shows(world.get::<ObjectId>(entity).map(|id| id.0), text.visible)
+            }
+        };
+        let shown = (shown != text.shown).then_some(shown);
+        changes.push((entity, label, shown, root, visible));
     }
     for (entity, label, shown, root, visible) in changes {
         if let Some(shown) = shown {

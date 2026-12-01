@@ -84,6 +84,8 @@ public struct EditorState: Equatable, Sendable {
     public var topView: Bool
     /// Gizmo drags stop on round values.
     public var snap: Bool
+    /// The game interface is drawn over the scene.
+    public var showInterface: Bool
     /// The wall tool's point on the ground, X and Z in meters: the end of
     /// the wall being drawn, or where the next one would start.
     public var wallCursor: SIMD2<Float>?
@@ -217,6 +219,7 @@ public final class EngineSession {
             wantsPointer: raw.wants_pointer != 0,
             topView: raw.top_view != 0,
             snap: raw.snap != 0,
+            showInterface: raw.show_interface != 0,
             wallCursor: raw.has_wall_cursor != 0 ? SIMD2(raw.wall_x, raw.wall_z) : nil,
             wallLength: raw.wall_length >= 0 ? raw.wall_length : nil)
     }
@@ -273,6 +276,11 @@ public final class EngineSession {
     /// Gizmo drags stop on quarter meters, quarter scale units and 15 degrees.
     public func setSnap(_ snap: Bool) throws {
         try Self.check(d2o_editor_set_snap(handle, snap ? 1 : 0))
+    }
+
+    /// Draws the game interface over the scene, as it looks when the game starts.
+    public func setShowInterface(_ shown: Bool) throws {
+        try Self.check(d2o_editor_set_show_interface(handle, shown ? 1 : 0))
     }
 
     /// Shows the scene from above without perspective, like a map; false for the 3D view.
