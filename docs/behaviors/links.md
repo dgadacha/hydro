@@ -25,6 +25,7 @@ A link that will not run shows a warning and says why: target deleted, behavior 
 | Death Action | On Executed | Execute |
 | Interactable | On Interact | |
 | Weapon | On Fired, On Hit, On Reloaded | Fire, Reload |
+| Mover | On Opened, On Closed | Open, Close, Toggle |
 | Game Flow | | End Game, Restart (delay) |
 | UI Text | | Show, Hide |
 | Any object (on its Transform) | | Activate, Deactivate |

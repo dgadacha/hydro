@@ -127,5 +127,6 @@ Lets physics move the object. Requires a Collider.
 | --- | --- |
 | [Kill Zone](../../behaviors/kill-zone.md) | A volume that sends back to the last checkpoint, or kills |
 | [Checkpoint](../../behaviors/checkpoint.md) | A respawn point, taken by entering it |
+| [Mover](../../behaviors/mover.md) | Moves an object by an offset and back, smoothly: a sliding door, a bridge |
 
 Links between behaviors are described in [Links: When This Happens, Do That](../gameplay/links.md) and in the [links reference page](../../behaviors/links.md).

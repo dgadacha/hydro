@@ -161,6 +161,7 @@ nav:
       - World:
           - Kill Zone: behaviors/kill-zone.md
           - Checkpoint: behaviors/checkpoint.md
+          - Mover: behaviors/mover.md
       - Links in Detail: behaviors/links.md
   - Help:
       - Keyboard Shortcuts: wiki/help/shortcuts.md

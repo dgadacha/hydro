@@ -137,7 +137,7 @@ final class EngineSessionTests: XCTestCase {
                 "Transform", "MeshRenderer", "Camera", "DirectionalLight", "Collider", "RigidBody", "Health",
                 "CharacterMotor", "PlayerInput", "FirstPersonCamera", "FirstPersonController", "ThirdPersonCamera",
                 "TopDownCamera", "AimController", "Score", "Collectible", "Timer", "FollowTarget", "Weapon",
-                "ContactDamage", "DeathAction", "Interactable", "GameFlow", "UIText", "Crosshair",
+                "ContactDamage", "DeathAction", "Interactable", "Mover", "GameFlow", "UIText", "Crosshair",
                 "KillZone",
                 "Checkpoint",
             ])

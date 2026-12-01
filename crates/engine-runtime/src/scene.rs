@@ -14,8 +14,8 @@ use engine_core::components::{
     CollectibleData, ColliderData, ColliderShape, ContactDamageData, CrosshairData,
     DeathActionData, DirectionalLightData, FirstPersonCameraData, FirstPersonControllerData,
     FollowTargetData, GameFlowData, HealthData, InteractableData, KillZoneData, MeshRendererData,
-    MeshSource, PlayerInputData, PrimitiveShape, RigidBodyData, ScoreData, ThirdPersonCameraData,
-    TimerData, TopDownCameraData, TransformData, UiTextData, WeaponData,
+    MeshSource, MoverData, PlayerInputData, PrimitiveShape, RigidBodyData, ScoreData,
+    ThirdPersonCameraData, TimerData, TopDownCameraData, TransformData, UiTextData, WeaponData,
 };
 use engine_core::scene::describe;
 
@@ -24,8 +24,8 @@ use crate::behaviors::world::trigger_bundle;
 use crate::behaviors::{
     AimController, Bindings, CharacterMotor, Checkpoint, Collectible, ContactDamage, Crosshair,
     DeathAction, FirstPersonCamera, FollowTarget, GameFlow, GameTimer, Health, Interactable,
-    KillZone, Layer, PlayerInput, RespawnPoint, Score, ThirdPersonCamera, TopDownCamera, UiText,
-    Weapon,
+    KillZone, Layer, Mover, PlayerInput, RespawnPoint, Score, ThirdPersonCamera, TopDownCamera,
+    UiText, Weapon,
 };
 use engine_core::{ProjectFile, SceneFile, Uuid, io};
 
@@ -434,6 +434,11 @@ pub fn spawn_scene(world: &mut World, scene: &SceneFile) -> Vec<Entity> {
         }
         if let Some(timer) = object.enabled_component::<TimerData>() {
             world.entity_mut(entity).insert(GameTimer::new(&timer));
+        }
+        if let Some(mover) = object.enabled_component::<MoverData>() {
+            let start =
+                to_transform(&object.component::<TransformData>().unwrap_or_default()).translation;
+            world.entity_mut(entity).insert(Mover::new(&mover, start));
         }
         if object.enabled_component::<GameFlowData>().is_some() {
             world.entity_mut(entity).insert(GameFlow);

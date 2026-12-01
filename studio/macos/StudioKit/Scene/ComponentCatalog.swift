@@ -3,7 +3,7 @@ import Foundation
 /// The engine's description of the built-in components
 /// (crates/engine-core/src/catalog.rs). The inspector is built from it.
 public struct ComponentCatalog: Decodable, Equatable, Sendable {
-    public static let supportedVersion = 11
+    public static let supportedVersion = 12
 
     public let version: Int
     public let components: [ComponentInfo]

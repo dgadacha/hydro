@@ -106,10 +106,11 @@ impl GameTimer {
 }
 
 /// Runtime state of the `Interactable` component.
-#[derive(Component, Debug, Clone, Copy, PartialEq)]
+#[derive(Component, Debug, Clone, PartialEq)]
 pub struct Interactable {
     pub mode: InteractMode,
     pub range: f32,
+    pub prompt: String,
 }
 
 impl Interactable {
@@ -117,8 +118,46 @@ impl Interactable {
         Self {
             mode: data.mode,
             range: data.range,
+            prompt: data.prompt.trim().to_owned(),
         }
     }
+}
+
+/// The entities an Interactable is looked for among: where it is, what it
+/// is, and whether its collider is switched off (a deactivated object).
+pub(crate) type InteractableItem<'a> = (Entity, &'a GlobalTransform, &'a Interactable, bool);
+
+/// True when `entity` or one of its parents is hidden: a deactivated object,
+/// or one the scene made inactive.
+pub(crate) fn is_hidden(entity: Entity, shown: &Query<(&Visibility, Option<&ChildOf>)>) -> bool {
+    let mut current = Some(entity);
+    while let Some(entity) = current {
+        let Ok((visibility, parent)) = shown.get(entity) else {
+            return false;
+        };
+        if *visibility == Visibility::Hidden {
+            return true;
+        }
+        current = parent.map(ChildOf::parent);
+    }
+    false
+}
+
+/// What the interact key would use from `place`: the nearest Interactable
+/// in Press mode within its own range, not hidden nor switched off.
+pub(crate) fn usable_from<'a>(
+    place: Vec3,
+    interactables: impl Iterator<Item = InteractableItem<'a>>,
+    hidden: impl Fn(Entity) -> bool,
+) -> Option<(Entity, &'a Interactable)> {
+    interactables
+        .filter(|(entity, _, item, disabled)| {
+            item.mode == InteractMode::Press && !disabled && !hidden(*entity)
+        })
+        .map(|(entity, at, item, ..)| (entity, item, at.translation().distance(place)))
+        .filter(|(_, item, distance)| *distance <= item.range)
+        .min_by(|a, b| a.2.total_cmp(&b.2))
+        .map(|(entity, item, _)| (entity, item))
 }
 
 pub struct GameplayPlugin;
@@ -262,28 +301,25 @@ fn collect(
 
 /// The player pressed the interact key: the nearest thing within its own
 /// range is used. One press uses one thing.
+#[allow(clippy::type_complexity)]
 fn press_interactables(
     mut players: Query<(&GlobalTransform, &mut MoveIntent), With<PlayerInput>>,
-    interactables: Query<(Entity, &GlobalTransform, &Interactable)>,
+    interactables: Query<(
+        Entity,
+        &GlobalTransform,
+        &Interactable,
+        Has<ColliderDisabled>,
+    )>,
+    shown: Query<(&Visibility, Option<&ChildOf>)>,
     mut events: MessageWriter<BehaviorEvent>,
 ) {
     for (place, mut intent) in &mut players {
         if !std::mem::take(&mut intent.interact_pressed) {
             continue;
         }
-        let nearest = interactables
-            .iter()
-            .filter(|(_, _, item)| item.mode == InteractMode::Press)
-            .map(|(entity, at, item)| {
-                (
-                    entity,
-                    at.translation().distance(place.translation()),
-                    item.range,
-                )
-            })
-            .filter(|(_, distance, range)| distance <= range)
-            .min_by(|a, b| a.1.total_cmp(&b.1));
-        if let Some((entity, ..)) = nearest {
+        // A deactivated object (an opened door) cannot be used any more.
+        let hidden = |entity| is_hidden(entity, &shown);
+        if let Some((entity, _)) = usable_from(place.translation(), interactables.iter(), hidden) {
             events.write(BehaviorEvent {
                 source: entity,
                 component: "Interactable",

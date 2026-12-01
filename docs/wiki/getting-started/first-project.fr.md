@@ -9,7 +9,7 @@ Dans la fenêtre Welcome, ou par **File › New Project…** (⇧⌘N), choisiss
 | Template | Contenu |
 | --- | --- |
 | **Empty 3D** | Une caméra et une lumière. Pour partir de zéro. |
-| **First Person** | Un joueur en vue subjective dans une arène de test : murs, rampe, marches, porte, tunnel. Prêt à jouer. |
+| **First Person** | Un joueur en vue subjective dans une arène de test : murs, rampe, marches, porte, tunnel. Prêt à jouer. L'arène est un seul groupe, **Test Arena** : sélectionnez-le et ⌘⌫ pour commencer votre propre niveau, en gardant le sol, le joueur et la caméra. |
 
 Les autres templates (Third Person, Top Down, Platformer, Isometric) sont affichés « Coming Soon » et ne se choisissent pas encore.
 

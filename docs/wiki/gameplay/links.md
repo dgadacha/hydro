@@ -46,6 +46,7 @@ An event can have as many links as you need. They run **from top to bottom**.
 | Interactable | On Interact | |
 | Kill Zone | On Entered | |
 | Checkpoint | On Reached | |
+| Mover | On Opened, On Closed | Open, Close, Toggle |
 | Game Flow | | End Game, Restart |
 | UI Text | | Show, Hide |
 | Any object (on its Transform) | | Activate, Deactivate |

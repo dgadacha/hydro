@@ -12,13 +12,13 @@ use crate::components::{
     CollectibleData, ColliderData, ColliderShape, ComponentData, ContactDamageData, CrosshairData,
     DeathActionData, DirectionalLightData, ENABLED_KEY, FirstPersonCameraData,
     FirstPersonControllerData, FollowTargetData, GameFlowData, HealthData, InteractableData,
-    KillZoneData, MeshRendererData, MeshSource, PlayerInputData, PrimitiveShape, RigidBodyData,
-    ScoreData, ThirdPersonCameraData, TimerData, TopDownCameraData, TransformData,
-    UI_TEXT_MAX_LENGTH, UiTextData, WeaponData, to_value,
+    KillZoneData, MeshRendererData, MeshSource, MoverData, PROMPT_MAX_LENGTH, PlayerInputData,
+    PrimitiveShape, RigidBodyData, ScoreData, ThirdPersonCameraData, TimerData, TopDownCameraData,
+    TransformData, UI_TEXT_MAX_LENGTH, UiTextData, WeaponData, to_value,
 };
 
 /// Bumped when the shape of the catalog changes.
-pub const CATALOG_VERSION: u32 = 11;
+pub const CATALOG_VERSION: u32 = 12;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -819,6 +819,7 @@ fn build() -> Vec<ComponentInfo> {
         contact_damage(),
         death_action(),
         interactable(),
+        mover(),
         game_flow(),
         ui_text(),
         crosshair(),
@@ -1147,6 +1148,15 @@ fn interactable() -> ComponentInfo {
             field(&["range"], "Range", length(Some(0.001)))
                 .when_equals(&["mode"], "press")
                 .help("How close the player must be to use it."),
+            field(
+                &["prompt"],
+                "Prompt",
+                FieldKind::Text {
+                    max_length: PROMPT_MAX_LENGTH,
+                },
+            )
+            .when_equals(&["mode"], "press")
+            .help("Shown at the bottom of the screen while the player can use it: E  OPEN. Empty: nothing is shown. Letters without accents."),
         ],
         events: vec![signal(
             "interacted",
@@ -1727,6 +1737,75 @@ fn timer() -> ComponentInfo {
     }
 }
 
+fn mover() -> ComponentInfo {
+    ComponentInfo {
+        synonyms: vec![
+            "door", "slide", "move", "animate", "tween", "lift", "elevator", "bridge", "platform",
+            "secret",
+        ],
+        fields: vec![
+            field(&["offset"], "Offset", FieldKind::Vector3 { unit: "m" }).help(
+                "Where the object goes when opened, from where it starts. 0, 4, 0 lifts it by 4 m.",
+            ),
+            field(
+                &["duration"],
+                "Duration",
+                FieldKind::Number {
+                    unit: "s",
+                    min: Some(0.001),
+                },
+            )
+            .help("Seconds a move takes. It starts and ends smoothly."),
+        ],
+        live: vec![
+            LiveInfo {
+                key: "open",
+                label: "Open",
+                unit: "",
+            },
+            LiveInfo {
+                key: "moving",
+                label: "Moving",
+                unit: "",
+            },
+        ],
+        events: vec![
+            signal("opened", "On Opened", "It arrived at its offset."),
+            signal("closed", "On Closed", "It arrived back where it started."),
+        ],
+        actions: vec![
+            SignalInfo {
+                causes: vec!["opened"],
+                ..signal(
+                    "open",
+                    "Open",
+                    "Moves to the offset. Nothing if already there or on its way.",
+                )
+            },
+            SignalInfo {
+                causes: vec!["closed"],
+                ..signal("close", "Close", "Moves back to where it started.")
+            },
+            SignalInfo {
+                causes: vec!["opened", "closed"],
+                ..signal(
+                    "toggle",
+                    "Toggle",
+                    "Opens it if it is closed or closing, closes it otherwise.",
+                )
+            },
+        ],
+        ..behavior(
+            "hydro.mover",
+            MoverData::NAME,
+            "Mover",
+            "World",
+            "Moves the object by an offset and back, smoothly: a door that slides open, a bridge that comes down. Asked by links. It stays solid while it moves.",
+            to_value(&MoverData::default()),
+        )
+    }
+}
+
 fn game_flow() -> ComponentInfo {
     ComponentInfo {
         synonyms: vec![
@@ -2044,6 +2123,7 @@ pub fn normalized(name: &str, value: &Value) -> Value {
         TimerData::NAME => through::<TimerData>(value),
         DeathActionData::NAME => through::<DeathActionData>(value),
         InteractableData::NAME => through::<InteractableData>(value),
+        MoverData::NAME => through::<MoverData>(value),
         WeaponData::NAME => through::<WeaponData>(value),
         ContactDamageData::NAME => through::<ContactDamageData>(value),
         FollowTargetData::NAME => through::<FollowTargetData>(value),

@@ -100,6 +100,9 @@ def first_person():
     objects = [
         obj(t, "Sun", SUN["position"], {"DirectionalLight": {"color": [1, 1, 1], "illuminance": 10000, "shadows": True}}, rotation=SUN["rotation"]),
         box(t, "Floor", [0, -0.1, 0], [24, 0.2, 24], FLOOR),
+        # The test arena in one group: a new game deletes it in one step and
+        # keeps the floor, the player and the camera.
+        obj(t, "Test Arena", [0, 0, 0], {}),
         box(t, "Wall North", [0, 1.5, -12.2], [24.8, 3, 0.4], WALL),
         box(t, "Wall South", [0, 1.5, 12.2], [24.8, 3, 0.4], WALL),
         box(t, "Wall West", [-12.2, 1.5, 0], [0.4, 3, 24], WALL),
@@ -129,6 +132,14 @@ def first_person():
         # is what the editor shows, kept the same.
         obj(t, "Camera", [0, 1.7, 10.5], {"Camera": {"fovY": round(math.radians(65), 6), "near": 0.1, "far": 500}}),
     ]
+    arena = [
+        "Wall North", "Wall South", "Wall West", "Wall East", "Divider West", "Divider East",
+        "Door Lintel", "Ramp", "Platform", "Step", "Low Wall", "Crate", "Crate Tall",
+        "Tunnel Roof", "Tunnel Wall West", "Tunnel Wall East",
+    ]
+    for item in objects:
+        if item["name"] in arena:
+            item["parent"] = oid(t, "Test Arena")
     write(t, objects)
 
 

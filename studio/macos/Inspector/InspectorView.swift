@@ -571,9 +571,15 @@ private struct FieldEditor: View {
 
     private var path: [String] { base + field.path }
 
-    /// Value of the property in each selected object.
+    /// Value of the property in each selected object. A property the file
+    /// leaves out has the default the engine gives it, from the catalog: a
+    /// Transform written without a scale has a scale of 1.
     private func values(at path: [String]) -> [JSONValue?] {
-        objects.map { $0.components[component]?.value(at: path) }
+        let fallback = model.catalog.component(component)?.default.value(at: path)
+        return objects.map { object in
+            guard let data = object.components[component] else { return nil }
+            return data.value(at: path) ?? fallback
+        }
     }
 
     private func shared(_ extra: [String] = []) -> SharedValue<JSONValue> {

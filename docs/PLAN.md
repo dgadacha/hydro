@@ -58,7 +58,26 @@ Limitations already noted in the code, to confirm during this build: only one ki
 - [x] Documentation: `docs/STATUS.md`
 - [x] Validation by the user (2026-12-01). Empty 3D is validated; phase 2 begins.
 
-### Phase 2 — First Person and INFERNO
+### Phase 2 — First Person and LAST STAND
+
+On 2026-12-02 the user replaced INFERNO with **LAST STAND** as the first official FPS demonstration: a solo wave survival game in a bunker (BUNKER 01), and the base of a future commercial Zombie Survival Kit. The engine and every native behavior stay free and MIT; the game is a separate project; the kit (prefabs, tuned settings, licensed assets, documentation) will be a separate, later product with no engine code of its own. The user builds the game in Studio; each blocker becomes a generic improvement, agreed before it is coded. One phase at a time; phase 4 is the first playable delivery.
+
+| Phase | Work | Validation |
+| --- | --- | --- |
+| 1 | Greybox of a room, Modern FPS, collisions | Map made by the user in Studio, saved, played |
+| 2 | Pistol, target, Health, shooting, reloading (ammo reserve to add) | Damage and ammo correct |
+| 3 | Walker: chase and contact attack | A zombie can reach and kill the player |
+| 4 | Prefabs (format to agree on), Spawner, three waves, score, Game Over | Minimal loop, restart, first export |
+| 5 | Points, purchases, paid door, second room, navigation | Transaction and navigation after opening |
+| 6 | Barricade with five planks | Destruction and repair, collision and navigation |
+| 7 | Max Ammo, Double Points | Pickup, expiry, restart without leftovers |
+| 8 | Full map, four weapons, three zombies, ten waves, six power-ups | Complete, balanced game and victory |
+| 9 | Assets, animation, audio, HUD, menus, optimization | Standalone demo, outside test |
+| 10 | Kit extraction and packaging | Import into an empty project, a second map without engine changes |
+
+The INFERNO plan below is kept as a record; its blockers (game interface, game flow) serve LAST STAND.
+
+#### INFERNO (abandoned on 2026-12-02)
 
 Already there: First Person Controller with the Modern preset (Tactical, Arena, Realistic and Retro in "Coming Soon" since 2026-12-01), hitscan Weapon, Health, Death Action, Follow Target, Contact Damage, Collectible, Interactable, Kill Zone, Checkpoint, Score, Timer, event → action links, duplication with reference remapping, standalone export.
 

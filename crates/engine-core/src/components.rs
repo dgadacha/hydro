@@ -843,19 +843,26 @@ pub enum InteractMode {
 
 /// Something the player can use: a button, a lever, a door handle. What
 /// using it does is decided by links.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct InteractableData {
     pub mode: InteractMode,
     /// Press mode: how close the player must be, in meters.
     pub range: f32,
+    /// Press mode: shown at the bottom of the screen while the player can
+    /// use it. Empty: nothing is shown.
+    pub prompt: String,
 }
+
+/// Longest prompt an Interactable accepts, in characters.
+pub const PROMPT_MAX_LENGTH: usize = 60;
 
 impl Default for InteractableData {
     fn default() -> Self {
         Self {
             mode: InteractMode::default(),
             range: 2.0,
+            prompt: "E  USE".into(),
         }
     }
 }
@@ -864,7 +871,42 @@ impl ComponentData for InteractableData {
     const NAME: &'static str = "Interactable";
 
     fn validate(&self) -> Result<(), String> {
+        if self.prompt.chars().count() > PROMPT_MAX_LENGTH {
+            return Err(format!(
+                "prompt must be {PROMPT_MAX_LENGTH} characters or fewer"
+            ));
+        }
         positive("range", self.range)
+    }
+}
+
+/// Moves its object by an offset and back, smoothly: a door that slides
+/// open, a bridge that comes down, a hidden wall. Asked by links.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct MoverData {
+    /// Where the object goes when opened, from where it starts, in meters,
+    /// in the space of its parent.
+    pub offset: [f32; 3],
+    /// Seconds a move takes.
+    pub duration: f32,
+}
+
+impl Default for MoverData {
+    fn default() -> Self {
+        Self {
+            offset: [0.0, 4.0, 0.0],
+            duration: 1.0,
+        }
+    }
+}
+
+impl ComponentData for MoverData {
+    const NAME: &'static str = "Mover";
+
+    fn validate(&self) -> Result<(), String> {
+        finite("offset", &self.offset)?;
+        positive("duration", self.duration)
     }
 }
 
@@ -1083,6 +1125,7 @@ pub fn validate_component(name: &str, value: &serde_json::Value) -> Result<(), S
         TimerData::NAME => check::<TimerData>(value),
         DeathActionData::NAME => check::<DeathActionData>(value),
         InteractableData::NAME => check::<InteractableData>(value),
+        MoverData::NAME => check::<MoverData>(value),
         WeaponData::NAME => check::<WeaponData>(value),
         ContactDamageData::NAME => check::<ContactDamageData>(value),
         FollowTargetData::NAME => check::<FollowTargetData>(value),

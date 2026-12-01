@@ -8,6 +8,7 @@ Quelque chose que le joueur peut utiliser : un bouton, un levier. Ce que cela d�
 | --- | --- | --- | --- |
 | Mode | `mode` | Press | Press ou Trigger |
 | Range | `range` | 2 m | plus grand que 0 ; ne sert qu'en mode Press |
+| Prompt | `prompt` | `E  USE` | 60 caractères au plus ; mode Press ; vide n'affiche rien |
 
 ## Modes
 
@@ -16,8 +17,13 @@ Quelque chose que le joueur peut utiliser : un bouton, un levier. Ce que cela d�
 
 **Événement :** On Interact.
 
+## Invite
+
+En mode Press, tant que le joueur peut l'utiliser (c'est le plus proche à portée), son **Prompt** s'affiche en bas au centre de l'écran, sur un fond sombre : `E  OUVRIR`, `E  PARLER`. Il disparaît quand le joueur s'éloigne. La police par défaut ne contient que les lettres sans accents.
+
+Un objet caché ou désactivé (une porte ouverte, après **Transform › Deactivate**) ne peut plus être utilisé et n'affiche pas d'invite.
+
 ## Limites
 
-- Pas de texte d'invite à l'écran : il n'y a pas encore d'interface de jeu, et le champ « prompt » de la spécification n'existe donc pas.
 - Le joueur n'a pas besoin de regarder l'objet, seulement d'être à portée.
 - La touche E n'est pas réglable.

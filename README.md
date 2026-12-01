@@ -104,6 +104,7 @@ Generic gameplay components, added with **Add Component** and set up in the insp
 | [Interactable](docs/behaviors/interactable.md) | An object the player uses with E, or by walking into it |
 | [Kill Zone](docs/behaviors/kill-zone.md) | A volume that sends a character back to its respawn point, or kills it |
 | [Checkpoint](docs/behaviors/checkpoint.md) | A respawn point, taken by walking into it |
+| [Mover](docs/behaviors/mover.md) | Moves an object by an offset and back, smoothly: a sliding door, a bridge |
 | [Game Flow](docs/behaviors/game-flow.md) | Ends the game and restarts it, through links |
 | [UI Text](docs/behaviors/ui-text.md) | Text on screen that can show a game value: health, ammo, score |
 | [Crosshair](docs/behaviors/crosshair.md) | The aiming mark at the center of the screen |

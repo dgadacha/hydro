@@ -76,9 +76,24 @@
       }
     },
     {
+      "id": "f18cd8ac-edc5-5ecb-a0ad-44c390ed7d81",
+      "name": "Test Arena",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
       "id": "80d358ad-92ba-5af7-b564-b605f811c7bb",
       "name": "Wall North",
-      "parent": null,
+      "parent": "f18cd8ac-edc5-5ecb-a0ad-44c390ed7d81",
       "active": true,
       "components": {
         "Collider": {
@@ -120,7 +135,7 @@
     {
       "id": "faf7d399-8aa8-5516-b1ca-48863fe34edc",
       "name": "Wall South",
-      "parent": null,
+      "parent": "f18cd8ac-edc5-5ecb-a0ad-44c390ed7d81",
       "active": true,
       "components": {
         "Collider": {
@@ -162,7 +177,7 @@
     {
       "id": "b66eea7e-8cc0-54ae-bc9c-51ec4bfc059f",
       "name": "Wall West",
-      "parent": null,
+      "parent": "f18cd8ac-edc5-5ecb-a0ad-44c390ed7d81",
       "active": true,
       "components": {
         "Collider": {
@@ -204,7 +219,7 @@
     {
       "id": "c64168be-bc63-5f70-9e9a-fedf54cc1bb3",
       "name": "Wall East",
-      "parent": null,
+      "parent": "f18cd8ac-edc5-5ecb-a0ad-44c390ed7d81",
       "active": true,
       "components": {
         "Collider": {
@@ -246,7 +261,7 @@
     {
       "id": "73e20787-6177-55f2-9f61-2f3e94c40bf8",
       "name": "Divider West",
-      "parent": null,
+      "parent": "f18cd8ac-edc5-5ecb-a0ad-44c390ed7d81",
       "active": true,
       "components": {
         "Collider": {
@@ -288,7 +303,7 @@
     {
       "id": "9dc4ceab-16cb-53db-b921-1ad2393979e2",
       "name": "Divider East",
-      "parent": null,
+      "parent": "f18cd8ac-edc5-5ecb-a0ad-44c390ed7d81",
       "active": true,
       "components": {
         "Collider": {
@@ -330,7 +345,7 @@
     {
       "id": "88e70526-ff36-56de-a264-4071bcaa20a9",
       "name": "Door Lintel",
-      "parent": null,
+      "parent": "f18cd8ac-edc5-5ecb-a0ad-44c390ed7d81",
       "active": true,
       "components": {
         "Collider": {
@@ -372,7 +387,7 @@
     {
       "id": "447af5f6-0884-52ea-a946-975f0fb8cb6a",
       "name": "Ramp",
-      "parent": null,
+      "parent": "f18cd8ac-edc5-5ecb-a0ad-44c390ed7d81",
       "active": true,
       "components": {
         "Collider": {
@@ -420,7 +435,7 @@
     {
       "id": "287f1351-2847-56a6-8639-3875df502916",
       "name": "Platform",
-      "parent": null,
+      "parent": "f18cd8ac-edc5-5ecb-a0ad-44c390ed7d81",
       "active": true,
       "components": {
         "Collider": {
@@ -462,7 +477,7 @@
     {
       "id": "f17391ca-20cf-559c-9a50-036345214fa6",
       "name": "Step",
-      "parent": null,
+      "parent": "f18cd8ac-edc5-5ecb-a0ad-44c390ed7d81",
       "active": true,
       "components": {
         "Collider": {
@@ -504,7 +519,7 @@
     {
       "id": "343b9d0e-fc0d-50f4-bc56-29f074b96090",
       "name": "Low Wall",
-      "parent": null,
+      "parent": "f18cd8ac-edc5-5ecb-a0ad-44c390ed7d81",
       "active": true,
       "components": {
         "Collider": {
@@ -546,7 +561,7 @@
     {
       "id": "551fbb17-33b6-57b2-901e-7658dc0f8837",
       "name": "Crate",
-      "parent": null,
+      "parent": "f18cd8ac-edc5-5ecb-a0ad-44c390ed7d81",
       "active": true,
       "components": {
         "Collider": {
@@ -588,7 +603,7 @@
     {
       "id": "1927607c-b34f-50ee-aeae-985df427ea2e",
       "name": "Crate Tall",
-      "parent": null,
+      "parent": "f18cd8ac-edc5-5ecb-a0ad-44c390ed7d81",
       "active": true,
       "components": {
         "Collider": {
@@ -630,7 +645,7 @@
     {
       "id": "9ddf6763-8a22-54bb-b387-8b0155eb20b6",
       "name": "Tunnel Roof",
-      "parent": null,
+      "parent": "f18cd8ac-edc5-5ecb-a0ad-44c390ed7d81",
       "active": true,
       "components": {
         "Collider": {
@@ -672,7 +687,7 @@
     {
       "id": "0c731db1-60b4-5c8e-b89c-8e7c6aa8cf40",
       "name": "Tunnel Wall West",
-      "parent": null,
+      "parent": "f18cd8ac-edc5-5ecb-a0ad-44c390ed7d81",
       "active": true,
       "components": {
         "Collider": {
@@ -714,7 +729,7 @@
     {
       "id": "b346aa14-3f19-5271-9c3f-79e6bfc01b3f",
       "name": "Tunnel Wall East",
-      "parent": null,
+      "parent": "f18cd8ac-edc5-5ecb-a0ad-44c390ed7d81",
       "active": true,
       "components": {
         "Collider": {

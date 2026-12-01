@@ -14,7 +14,11 @@ use engine_core::components::{ComponentData as _, CrosshairData, UiAnchor, UiTex
 use serde_json::Value;
 
 use super::bindings::ActionRequest;
+use super::flow::GameFlowState;
+use super::gameplay::{Interactable, is_hidden, usable_from};
+use super::input::PlayerInput;
 use crate::scene::ObjectIndex;
+use bevy_rapier3d::prelude::ColliderDisabled;
 
 /// What a UI Text shows while the game runs.
 #[derive(Component, Debug, Clone)]
@@ -75,9 +79,16 @@ pub struct InterfacePlugin;
 impl Plugin for InterfacePlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(FixedUpdate, run_ui_text_actions)
+            .init_resource::<InteractionPrompt>()
             .add_systems(
                 Update,
-                (spawn_ui_text_nodes, spawn_crosshair_nodes, refresh_ui_texts).chain(),
+                (
+                    spawn_ui_text_nodes,
+                    spawn_crosshair_nodes,
+                    refresh_ui_texts,
+                    show_interaction_prompt,
+                )
+                    .chain(),
             )
             .add_observer(remove_ui_text_nodes)
             .add_observer(remove_crosshair_nodes);
@@ -346,6 +357,105 @@ pub fn format_value(value: Option<&Value>, decimals: u32) -> String {
             .join(", "),
         Some(Value::Object(_)) => "-".into(),
     }
+}
+
+/// The prompt of the Interactable the player can use, at the bottom of the
+/// screen: "E  OPEN". Its nodes are made the first time one is shown.
+#[derive(Resource, Debug, Default)]
+pub struct InteractionPrompt {
+    nodes: Option<(Entity, Entity)>,
+    shown: Option<String>,
+}
+
+impl InteractionPrompt {
+    /// The prompt on screen now, if any.
+    pub fn shown(&self) -> Option<&str> {
+        self.shown.as_deref()
+    }
+}
+
+#[allow(clippy::type_complexity)]
+fn show_interaction_prompt(
+    mut prompt: ResMut<InteractionPrompt>,
+    players: Query<&GlobalTransform, With<PlayerInput>>,
+    interactables: Query<(
+        Entity,
+        &GlobalTransform,
+        &Interactable,
+        Has<ColliderDisabled>,
+    )>,
+    // Reading every visibility, then writing the prompt's own.
+    mut visibilities: ParamSet<(
+        Query<(&Visibility, Option<&ChildOf>)>,
+        Query<&mut Visibility>,
+    )>,
+    flow: Option<Res<GameFlowState>>,
+    mut texts: Query<&mut Text>,
+    mut commands: Commands,
+) {
+    let ended = flow.is_some_and(|flow| flow.is_ended());
+    let wanted = {
+        let shown = visibilities.p0();
+        players
+            .iter()
+            .find_map(|place| {
+                usable_from(place.translation(), interactables.iter(), |entity| {
+                    is_hidden(entity, &shown)
+                })
+            })
+            .map(|(_, item)| item.prompt.clone())
+            .filter(|text| !text.is_empty() && !ended)
+    };
+    if wanted == prompt.shown {
+        return;
+    }
+    let (root, label) = *prompt.nodes.get_or_insert_with(|| {
+        let label = commands
+            .spawn((
+                Text::new(String::new()),
+                TextFont {
+                    font_size: FontSize::Px(22.0),
+                    ..default()
+                },
+                TextColor(Color::WHITE),
+                Node {
+                    padding: UiRect::axes(Val::Px(12.0), Val::Px(6.0)),
+                    margin: UiRect::bottom(Val::Px(110.0)),
+                    ..default()
+                },
+                BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.55)),
+            ))
+            .id();
+        let root = commands
+            .spawn((
+                Name::new("Interaction Prompt"),
+                screen_root(UiAnchor::Bottom),
+                Visibility::Hidden,
+            ))
+            .add_child(label)
+            .id();
+        (root, label)
+    });
+    match &wanted {
+        Some(text) => {
+            if let Ok(mut node) = texts.get_mut(label) {
+                node.0.clone_from(text);
+            } else {
+                commands.entity(label).insert(Text::new(text.clone()));
+            }
+            if let Ok(mut visibility) = visibilities.p1().get_mut(root) {
+                *visibility = Visibility::Inherited;
+            } else {
+                commands.entity(root).insert(Visibility::Inherited);
+            }
+        }
+        None => {
+            if let Ok(mut visibility) = visibilities.p1().get_mut(root) {
+                *visibility = Visibility::Hidden;
+            }
+        }
+    }
+    prompt.shown = wanted;
 }
 
 #[cfg(test)]

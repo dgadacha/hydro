@@ -164,6 +164,7 @@ public struct SceneObject: Decodable, Equatable, Identifiable, Sendable {
             ("Checkpoint", "flag", "Checkpoint"),
             ("Collectible", "star", "Collectible"),
             ("Interactable", "hand.tap", "Interactable"),
+            ("Mover", "arrow.up.and.down.square", "Moving object"),
             ("ContactDamage", "flame", "Damage Zone"),
             ("Health", "heart", "Object with health"),
             ("MeshRenderer", "cube", "Mesh"),

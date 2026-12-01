@@ -9,7 +9,7 @@ In the Welcome window, or with **File › New Project…** (⇧⌘N), choose a *
 | Template | Contents |
 | --- | --- |
 | **Empty 3D** | A camera and a light. To start from scratch. |
-| **First Person** | A first-person player in a test arena: walls, ramp, steps, door, tunnel. Ready to play. |
+| **First Person** | A first-person player in a test arena: walls, ramp, steps, door, tunnel. Ready to play. The arena is one group, **Test Arena**: select it and press ⌘⌫ to start your own level, keeping the floor, the player and the camera. |
 
 The other templates (Third Person, Top Down, Platformer, Isometric) are shown as "Coming Soon" and cannot be chosen yet.
 

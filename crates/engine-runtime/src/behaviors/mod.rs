@@ -18,6 +18,7 @@ pub mod health;
 pub mod input;
 pub mod interface;
 pub mod motor;
+pub mod mover;
 pub mod world;
 
 #[cfg(test)]
@@ -36,6 +37,8 @@ mod flow_tests;
 mod follow_tests;
 #[cfg(test)]
 mod interface_tests;
+#[cfg(test)]
+mod mover_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -58,6 +61,7 @@ pub use health::{DamageApplied, DamageRequest, Died, HealRequest, Healed, Health
 pub use input::{ActionMap, LookInput, MoveIntent, PlayerInput, PointerCapture};
 pub use interface::{Crosshair, UiText};
 pub use motor::{CharacterMotor, MotorSettings, PhysicsPose};
+pub use mover::Mover;
 pub use world::{
     Checkpoint, EnteredKillZone, KillZone, Layer, ReachedCheckpoint, RespawnPoint, Respawned,
 };
@@ -83,8 +87,9 @@ impl Plugin for BehaviorsPlugin {
             world::WorldPlugin,
             interface::InterfacePlugin,
             flow::GameFlowPlugin,
-            activation::ActivationPlugin,
         ))
+        // Bevy takes at most 15 plugins in one call.
+        .add_plugins((activation::ActivationPlugin, mover::MoverPlugin))
         .add_systems(Update, cameras::want_pointer);
     }
 }
@@ -167,6 +172,12 @@ pub fn object_live(world: &World, entity: Entity) -> Map<String, Value> {
     }
     if let Some(aim) = world_aim(object.get::<AimController>()) {
         components.insert("AimController".into(), aim);
+    }
+    if let Some(mover) = object.get::<Mover>() {
+        components.insert(
+            "Mover".into(),
+            json!({"open": mover.is_open(), "moving": mover.is_moving()}),
+        );
     }
     if object.contains::<GameFlow>() {
         let state = world
