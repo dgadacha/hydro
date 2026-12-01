@@ -233,3 +233,31 @@ fn the_inspector_shows_whether_it_chases() {
     );
     let _ = motor(&app);
 }
+
+/// A zombie bites through a child volume that moves with it: the player
+/// it reaches loses health once per interval. Both characters are
+/// kinematic bodies, a pair the physics engine leaves out by default.
+#[test]
+fn a_bite_carried_by_a_walking_zombie_hurts_the_player_it_reaches() {
+    const BITE: u128 = 51;
+    // The player of these tests is not on the Player layer: Anything.
+    let bite = object(
+        BITE,
+        "Bite",
+        [0.0, 0.0, 0.0],
+        r#","Collider":{"shape":{"box":{"size":[1.2,1.8,1.2]}}},"ContactDamage":{"damage":20}"#,
+    )
+    .replace(r#""parent":null"#, &format!(r#""parent":"{}""#, id(ZOMBIE)));
+    let mut app = world(
+        60.0,
+        r#"{},"Health":{}"#,
+        &[zombie(ZOMBIE, [0.0, 0.95, -6.0], "{}", "{}"), bite],
+    );
+    // About 2 s to walk the 5 m, then bites at once and every second.
+    run(&mut app, 4.0, 60.0);
+    let health = app.world().get::<Health>(player(&app)).unwrap().current();
+    assert!(
+        (40.0..=80.0).contains(&health),
+        "the bite never reached the player, or too often: {health}"
+    );
+}

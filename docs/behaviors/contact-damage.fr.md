@@ -17,6 +17,7 @@ Blesse ce qui reste dans son volume : des pics, de la lave. Son collider devient
 - Tout ce qui a un Health est concerné, sur l'objet touché ou l'un de ses parents, si sa couche est dans Affects.
 - Même nombre de coups à 30, 60, 120 et 144 images par seconde.
 - L'invulnérabilité du Health de la cible s'applique en plus.
+- Le volume peut bouger : sur un enfant d'un personnage, comme la morsure d'un zombie, il blesse les personnages qu'il atteint.
 
 ## Limites
 

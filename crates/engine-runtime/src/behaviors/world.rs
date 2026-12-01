@@ -48,9 +48,15 @@ pub fn concerns(affects: Affects, layer: Option<&Layer>) -> bool {
 }
 
 /// What a zone or a checkpoint needs from the physics engine: to be crossed,
-/// and to report who enters.
+/// and to report who enters, whatever moves it. A trigger carried by a
+/// character (a zombie's bite) is kinematic like the player, and the physics
+/// engine leaves kinematic pairs out unless one of the two asks for them.
 pub fn trigger_bundle() -> impl Bundle {
-    (Sensor, ActiveEvents::COLLISION_EVENTS)
+    (
+        Sensor,
+        ActiveEvents::COLLISION_EVENTS,
+        ActiveCollisionTypes::all(),
+    )
 }
 
 /// A character entered a Kill Zone.

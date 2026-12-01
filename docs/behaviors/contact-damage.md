@@ -17,6 +17,7 @@ Damages whatever stays in its volume: spikes, lava. Its collider becomes a trigg
 - Anything with a Health is affected, on the touched object or one of its parents, if its layer is in Affects.
 - Same number of hits at 30, 60, 120 and 144 frames per second.
 - The target's Health invulnerability also applies.
+- The volume can move: on a child of a character, such as a zombie's bite, it hurts the characters it reaches.
 
 ## Limitations
 
