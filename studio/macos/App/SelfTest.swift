@@ -625,6 +625,17 @@ final class SelfTest {
         controller.openProject(at: project)
         _ = await waitUntil(5) { model.viewport?.isAttached == true }
         await pause(0.5)
+        // Generate 3D Asset opens without a key and sends nothing on its own.
+        commands.perform("file.generateAsset")
+        await pause(0.5)
+        let generator = NSApp.windows.first { $0.title == "Generate 3D Asset" && $0.isVisible }
+        savePicture(of: generator, named: "studio-generate-asset.png")
+        check(
+            "Generate 3D Asset opens its window, idle, with no key in the self-test",
+            generator != nil && controller.generation.state == .idle && (try? controller.apiKeyStore.read()) == nil)
+        generator?.close()
+        controller.workspace?.window?.makeKeyAndOrderFront(nil)
+        await pause(0.3)
         if let restored = controller.workspace?.split {
             check(
                 "panel layout is restored when the project reopens",

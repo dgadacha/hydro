@@ -43,7 +43,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if !copied.isEmpty { NSLog("Hydro Studio: settings taken over from D2O Studio: %@", copied.joined(separator: ", ")) }
         }
 
-        let controller = StudioController(defaults: defaults, templatesDirectory: Self.templatesDirectory())
+        // The self-test never touches the Keychain of the user.
+        let keyStore: APIKeyStore = options.selfTestReport != nil ? InMemoryKeyStore() : KeychainKeyStore.meshy
+        let controller = StudioController(
+            defaults: defaults, templatesDirectory: Self.templatesDirectory(), apiKeyStore: keyStore)
         self.controller = controller
         controller.installMenu()
 

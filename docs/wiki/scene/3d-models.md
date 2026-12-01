@@ -20,6 +20,7 @@ You can also change the shape of an existing object: in its Mesh Renderer, the *
 ## Good to Know
 
 - A model keeps its own materials: the Mesh Renderer's **Color** is grayed out.
+- Hydro shows PNG textures only, for now. A model whose textures are JPEG or WebP, or that uses Draco or meshopt compression, stays invisible in the game. [Generate 3D Asset](generate-3d-models.md) checks this before importing.
 - A model is not solid by itself. Add a **Collider** (a box, a sphere or a capsule) of the size you need.
 - If a model file is deleted from the folder, the Mesh Renderer reports it.
 - Remember licenses: if the model comes from somewhere else, keep its license in the project's `LICENSES/` folder.

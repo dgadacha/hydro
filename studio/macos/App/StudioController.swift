@@ -25,8 +25,14 @@ final class StudioController {
     private var menuBuilder: MainMenuBuilder?
     private var isClosingProject = false
 
-    init(defaults: UserDefaults, templatesDirectory: URL?) {
+    /// The Meshy API key: the login Keychain, or memory during the self-test.
+    let apiKeyStore: APIKeyStore
+    private(set) lazy var generation = MeshyGeneration(keyStore: apiKeyStore, folder: MeshyGeneration.defaultFolder)
+    private lazy var generator = GenerateAssetWindowController(controller: self)
+
+    init(defaults: UserDefaults, templatesDirectory: URL?, apiKeyStore: APIKeyStore = KeychainKeyStore.meshy) {
         self.defaults = defaults
+        self.apiKeyStore = apiKeyStore
         recentsStore = RecentProjectsStore(defaults: defaults)
         layoutStore = WorkspaceLayoutStore(defaults: defaults)
         preferences = PreferencesStore(defaults: defaults)
@@ -370,6 +376,10 @@ final class StudioController {
                 id: "file.importModel", category: .file, title: { "Import Model…" },
                 systemImage: "square.and.arrow.down", shortcut: KeyShortcut("i", [.command, .shift]),
                 isEnabled: { [unowned self] in hasProject }, perform: { [unowned self] in chooseModelToImport() }))
+        commands.register(
+            StudioCommand(
+                id: "file.generateAsset", category: .file, title: { "Generate 3D Asset…" }, systemImage: "sparkles",
+                isEnabled: { [unowned self] in hasProject }, perform: { [unowned self] in generator.show() }))
 
         commands.register(
             StudioCommand(
@@ -598,6 +608,10 @@ final class StudioController {
             report(error, title: "The game could not be exported.")
             return false
         }
+    }
+
+    func showSettings() {
+        settings.show()
     }
 
     func chooseModelToImport() {

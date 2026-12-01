@@ -35,6 +35,12 @@ struct AssetsView: View {
                 } label: {
                     Label("Import Model…", systemImage: "square.and.arrow.down")
                 }
+                Button {
+                    commands.perform("file.generateAsset")
+                } label: {
+                    Label("Generate…", systemImage: "sparkles")
+                }
+                .help("Generate a 3D model with Meshy, from a text prompt")
             }
             .padding(.horizontal, DS.Space.m)
             .padding(.vertical, DS.Space.s)

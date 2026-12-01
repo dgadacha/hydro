@@ -77,6 +77,17 @@ To confirm during the creation: sound (`bevy_audio` is not compiled); an ammo re
 - [ ] Documentation
 - [ ] Validation of the First Person template by the user
 
+### Meshy integration in Hydro Studio — plan validated on 2026-12-01
+
+Generate 3D models with Meshy from Studio, with the user's own key and credits (bring your own key). Studio only: the engine, the player and exported games have no dependency on Meshy. Order: after the two Phase 2 blockers, before the creation of INFERNO.
+
+- [x] Free trial: a GLB with a JPEG texture, given to the player, is not drawn at all and nothing tells the user (log only: `feature "jpeg" is not enabled`). A GLB must be checked before import.
+- [x] Increment 1: Settings › Integrations › Meshy (key in the Keychain, show or hide, Test Connection through the free balance request, Replace, Remove), File › Generate 3D Asset… and Generate… in the Assets drawer, Text to 3D (preview then textures, meshy-6-lite), followed without blocking Studio, GLB downloaded and inspected (triangles, size, texture formats, extensions Hydro cannot read), Import to Assets through the existing import. Manual page `docs/wiki/scene/generate-3d-models.md`.
+- [ ] The user runs one real generation (15 credits with textures); the real file decides whether the engine needs JPEG or WebP decoding (separate agreement, sizes measured).
+- [ ] Increment 2: complete window (Image to 3D, real Meshy settings, tasks resumed after a relaunch, every documented error).
+- [ ] Increment 3: preview, rename, provenance file (excluded from export), collider on Add to Scene.
+- [ ] Increment 4, generic: drag and drop from the Assets drawer into the scene (separate agreement).
+
 ### Suspended
 
 - Third Person, Top Down, Platformer and Isometric templates.

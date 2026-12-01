@@ -34,7 +34,7 @@ let package = Package(
             exclude: ["EngineBridge", "StudioKit", "Tests", "Resources"],
             sources: [
                 "App", "Viewport", "Workspace", "Welcome", "Inspector", "SceneNavigator", "Palette",
-                "Settings",
+                "Settings", "Generation",
             ]
         ),
         .testTarget(

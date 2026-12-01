@@ -78,6 +78,7 @@ final class MainMenuBuilder: NSObject, NSMenuDelegate {
         file.addItem(.separator())
         file.addItem(item("file.save"))
         file.addItem(item("file.importModel"))
+        file.addItem(item("file.generateAsset"))
         file.addItem(item("file.export"))
         file.addItem(.separator())
         file.addItem(item("file.closeProject"))

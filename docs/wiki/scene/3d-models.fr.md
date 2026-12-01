@@ -20,6 +20,7 @@ On peut aussi changer la forme d'un objet existant : dans son Mesh Renderer, le 
 ## Ce qu'il faut savoir
 
 - Un modèle garde ses propres matières : la **Color** du Mesh Renderer est grisée.
+- Hydro n'affiche pour l'instant que les textures PNG. Un modèle dont les textures sont en JPEG ou en WebP, ou qui utilise la compression Draco ou meshopt, reste invisible dans le jeu. [Generate 3D Asset](generate-3d-models.md) le vérifie avant l'import.
 - Un modèle n'est pas solide par lui-même. Ajoutez un **Collider** (une boîte, une sphère ou une capsule) de la taille voulue.
 - Un fichier de modèle supprimé du dossier est signalé dans le Mesh Renderer.
 - Pensez aux licences : si le modèle vient d'ailleurs, gardez sa licence dans le dossier `LICENSES/` du projet.
