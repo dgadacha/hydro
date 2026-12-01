@@ -1,0 +1,324 @@
+{
+  "schemaVersion": 1,
+  "id": "scene-main",
+  "name": "Main",
+  "objects": [
+    {
+      "id": "78a5e9bc-652e-4fdb-aa10-f8cad9037d34",
+      "name": "Camera",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Camera": {
+          "far": 1000,
+          "fovY": 0.785398,
+          "near": 0.1
+        },
+        "Transform": {
+          "position": [
+            4.5,
+            3.5,
+            7.5
+          ],
+          "rotation": [
+            -0.129076,
+            0.287137,
+            0.039081,
+            0.948348
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "id": "fb10b6f9-3c9b-4e7b-a112-d73ddf7e948a",
+      "name": "Sun",
+      "parent": null,
+      "active": true,
+      "components": {
+        "DirectionalLight": {
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "illuminance": 10000,
+          "shadows": true
+        },
+        "Transform": {
+          "position": [
+            4,
+            8,
+            3
+          ],
+          "rotation": [
+            -0.43359,
+            0.391152,
+            0.216795,
+            0.782304
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "id": "1e166e0a-97f6-43bf-9d13-6d4d20da7738",
+      "name": "Ground",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "MeshRenderer": {
+          "color": [
+            0.35,
+            0.55,
+            0.35,
+            1
+          ],
+          "mesh": {
+            "primitive": "cube"
+          }
+        },
+        "Transform": {
+          "position": [
+            0,
+            -0.1,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            20,
+            0.2,
+            20
+          ]
+        }
+      }
+    },
+    {
+      "id": "f0bdf80e-1636-4aa3-a1e1-60efdf78e513",
+      "name": "Cube",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "MeshRenderer": {
+          "color": [
+            0.9,
+            0.45,
+            0.2,
+            1
+          ],
+          "mesh": {
+            "primitive": "cube"
+          }
+        },
+        "RigidBody": {
+          "type": "dynamic"
+        },
+        "Transform": {
+          "position": [
+            0,
+            4,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "id": "01d86ccd-a9ee-40e9-b9bb-a41ac0df9dd1",
+      "name": "Ball",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Collider": {
+          "shape": {
+            "sphere": {
+              "radius": 0.5
+            }
+          }
+        },
+        "MeshRenderer": {
+          "color": [
+            0.95,
+            0.8,
+            0.25,
+            1
+          ],
+          "mesh": {
+            "primitive": "sphere"
+          }
+        },
+        "RigidBody": {
+          "type": "dynamic"
+        },
+        "Transform": {
+          "position": [
+            1.6,
+            6,
+            0.4
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.8,
+            0.8,
+            0.8
+          ]
+        }
+      }
+    },
+    {
+      "id": "08f4e1ce-81a7-464f-91e3-0f81fee98a79",
+      "name": "Pedestal",
+      "parent": null,
+      "active": true,
+      "components": {
+        "MeshRenderer": {
+          "color": [
+            0.85,
+            0.82,
+            0.72,
+            1
+          ],
+          "mesh": {
+            "primitive": "cylinder"
+          }
+        },
+        "Transform": {
+          "position": [
+            -2.5,
+            0.25,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1.2,
+            0.5,
+            1.2
+          ]
+        }
+      }
+    },
+    {
+      "id": "6ade0e49-a0a7-44eb-96fa-cf38cf7fba8c",
+      "name": "Gem",
+      "parent": "08f4e1ce-81a7-464f-91e3-0f81fee98a79",
+      "active": true,
+      "components": {
+        "MeshRenderer": {
+          "mesh": {
+            "model": "models/gem.glb"
+          }
+        },
+        "Transform": {
+          "position": [
+            0,
+            2.4,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.8333,
+            2,
+            0.8333
+          ]
+        }
+      }
+    },
+    {
+      "id": "5b3b4983-7cab-4d10-9e94-fdcc8601479b",
+      "name": "Hidden marker",
+      "parent": null,
+      "active": false,
+      "components": {
+        "MeshRenderer": {
+          "color": [
+            1,
+            0,
+            1,
+            1
+          ],
+          "mesh": {
+            "primitive": "capsule"
+          }
+        },
+        "Transform": {
+          "position": [
+            2.5,
+            0.5,
+            -2
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    }
+  ]
+}

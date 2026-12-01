@@ -1,0 +1,13 @@
+[package]
+name = "engine-editor-api"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+bevy = { workspace = true }
+engine-core = { workspace = true }
+engine-runtime = { workspace = true }
+raw-window-handle = { workspace = true }
+serde_json = { workspace = true }

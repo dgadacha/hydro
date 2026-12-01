@@ -1,0 +1,372 @@
+//! The game interface: UI Text and Crosshair.
+//!
+//! Each one draws with its own bevy_ui nodes, spawned at the top of the UI
+//! tree and not under its scene object: a UI node only lays out under other
+//! UI nodes. The nodes go away with the component, so they never outlive
+//! the object. Only the game runs these systems: the editing view never
+//! shows the interface.
+
+use bevy::prelude::*;
+use bevy::text::{FontSize, Justify, TextLayout};
+use bevy::ui::{PositionType, Val};
+use engine_core::Uuid;
+use engine_core::components::{ComponentData as _, CrosshairData, UiAnchor, UiTextData};
+use serde_json::Value;
+
+use super::bindings::ActionRequest;
+use crate::scene::ObjectIndex;
+
+/// What a UI Text shows while the game runs.
+#[derive(Component, Debug, Clone)]
+pub struct UiText {
+    data: UiTextData,
+    /// Component and key of the value followed, split once.
+    followed: Option<(String, String)>,
+    visible: bool,
+    /// The text as last drawn.
+    shown: String,
+    /// The root node, then its text node.
+    nodes: Option<(Entity, Entity)>,
+}
+
+impl UiText {
+    pub fn new(data: &UiTextData) -> Self {
+        let followed = data
+            .value
+            .split_once('.')
+            .map(|(component, key)| (component.to_owned(), key.to_owned()));
+        Self {
+            visible: data.visible,
+            data: data.clone(),
+            followed,
+            shown: String::new(),
+            nodes: None,
+        }
+    }
+
+    /// The text as last drawn, `{value}` replaced.
+    pub fn shown(&self) -> &str {
+        &self.shown
+    }
+
+    pub fn is_visible(&self) -> bool {
+        self.visible
+    }
+}
+
+/// The aiming mark at the center of the screen.
+#[derive(Component, Debug, Clone)]
+pub struct Crosshair {
+    data: CrosshairData,
+    root: Option<Entity>,
+}
+
+impl Crosshair {
+    pub fn new(data: &CrosshairData) -> Self {
+        Self {
+            data: *data,
+            root: None,
+        }
+    }
+}
+
+pub struct InterfacePlugin;
+
+impl Plugin for InterfacePlugin {
+    fn build(&self, app: &mut App) {
+        app.add_systems(FixedUpdate, run_ui_text_actions)
+            .add_systems(
+                Update,
+                (spawn_ui_text_nodes, spawn_crosshair_nodes, refresh_ui_texts).chain(),
+            )
+            .add_observer(remove_ui_text_nodes)
+            .add_observer(remove_crosshair_nodes);
+    }
+}
+
+fn color(rgba: [f32; 4]) -> Color {
+    Color::srgba(rgba[0], rgba[1], rgba[2], rgba[3])
+}
+
+/// A full screen node that keeps its child at `anchor`.
+fn screen_root(anchor: UiAnchor) -> Node {
+    use UiAnchor::*;
+    let horizontal = match anchor {
+        TopLeft | Left | BottomLeft => JustifyContent::FlexStart,
+        Top | Center | Bottom => JustifyContent::Center,
+        TopRight | Right | BottomRight => JustifyContent::FlexEnd,
+    };
+    let vertical = match anchor {
+        TopLeft | Top | TopRight => AlignItems::FlexStart,
+        Left | Center | Right => AlignItems::Center,
+        BottomLeft | Bottom | BottomRight => AlignItems::FlexEnd,
+    };
+    Node {
+        position_type: PositionType::Absolute,
+        width: Val::Percent(100.0),
+        height: Val::Percent(100.0),
+        justify_content: horizontal,
+        align_items: vertical,
+        ..default()
+    }
+}
+
+/// How far the text moves from its anchor, in points: toward the inside of
+/// the screen, or right and down from the center.
+fn shift(anchor: UiAnchor, x: f32, y: f32) -> (f32, f32) {
+    use UiAnchor::*;
+    let x = match anchor {
+        TopRight | Right | BottomRight => -x,
+        _ => x,
+    };
+    let y = match anchor {
+        BottomLeft | Bottom | BottomRight => -y,
+        _ => y,
+    };
+    (x, y)
+}
+
+fn justify(anchor: UiAnchor) -> Justify {
+    use UiAnchor::*;
+    match anchor {
+        TopLeft | Left | BottomLeft => Justify::Left,
+        Top | Center | Bottom => Justify::Center,
+        TopRight | Right | BottomRight => Justify::Right,
+    }
+}
+
+fn visibility(visible: bool) -> Visibility {
+    if visible {
+        Visibility::Inherited
+    } else {
+        Visibility::Hidden
+    }
+}
+
+fn spawn_ui_text_nodes(mut commands: Commands, mut texts: Query<&mut UiText, Added<UiText>>) {
+    for mut text in &mut texts {
+        let data = &text.data;
+        let (x, y) = shift(data.anchor, data.offset_x, data.offset_y);
+        let label = commands
+            .spawn((
+                Text::new(String::new()),
+                TextFont {
+                    font_size: FontSize::Px(data.size),
+                    ..default()
+                },
+                TextColor(color(data.color)),
+                TextLayout {
+                    justify: justify(data.anchor),
+                    ..default()
+                },
+                Node {
+                    position_type: PositionType::Relative,
+                    left: Val::Px(x),
+                    top: Val::Px(y),
+                    ..default()
+                },
+            ))
+            .id();
+        let root = commands
+            .spawn((
+                Name::new("UI Text"),
+                screen_root(data.anchor),
+                visibility(text.visible),
+            ))
+            .add_child(label)
+            .id();
+        text.nodes = Some((root, label));
+    }
+}
+
+fn remove_ui_text_nodes(
+    removed: On<Remove<UiText>>,
+    texts: Query<&UiText>,
+    mut commands: Commands,
+) {
+    if let Some((root, _)) = texts.get(removed.entity).ok().and_then(|text| text.nodes) {
+        commands.entity(root).try_despawn();
+    }
+}
+
+fn spawn_crosshair_nodes(
+    mut commands: Commands,
+    mut crosshairs: Query<&mut Crosshair, Added<Crosshair>>,
+) {
+    for mut crosshair in &mut crosshairs {
+        let CrosshairData {
+            size,
+            thickness,
+            gap,
+            color: rgba,
+        } = crosshair.data;
+        let half = thickness / 2.0;
+        // Each bar starts at the center of the screen and is moved by its
+        // margins: (left, top, width, height).
+        let bars = [
+            (-half, -(gap + size), thickness, size),
+            (-half, gap, thickness, size),
+            (-(gap + size), -half, size, thickness),
+            (gap, -half, size, thickness),
+        ];
+        let root = commands
+            .spawn((
+                Name::new("Crosshair"),
+                Node {
+                    position_type: PositionType::Absolute,
+                    width: Val::Percent(100.0),
+                    height: Val::Percent(100.0),
+                    ..default()
+                },
+            ))
+            .with_children(|parent| {
+                for (left, top, width, height) in bars {
+                    parent.spawn((
+                        Node {
+                            position_type: PositionType::Absolute,
+                            left: Val::Percent(50.0),
+                            top: Val::Percent(50.0),
+                            width: Val::Px(width),
+                            height: Val::Px(height),
+                            margin: UiRect {
+                                left: Val::Px(left),
+                                top: Val::Px(top),
+                                ..default()
+                            },
+                            ..default()
+                        },
+                        BackgroundColor(color(rgba)),
+                    ));
+                }
+            })
+            .id();
+        crosshair.root = Some(root);
+    }
+}
+
+fn remove_crosshair_nodes(
+    removed: On<Remove<Crosshair>>,
+    crosshairs: Query<&Crosshair>,
+    mut commands: Commands,
+) {
+    if let Some(root) = crosshairs
+        .get(removed.entity)
+        .ok()
+        .and_then(|cross| cross.root)
+    {
+        commands.entity(root).try_despawn();
+    }
+}
+
+/// Show and Hide.
+fn run_ui_text_actions(mut requests: MessageReader<ActionRequest>, mut texts: Query<&mut UiText>) {
+    for request in requests.read() {
+        if request.component != UiTextData::NAME {
+            continue;
+        }
+        let Ok(mut text) = texts.get_mut(request.target) else {
+            continue;
+        };
+        match request.action.as_str() {
+            "show" => text.visible = true,
+            "hide" => text.visible = false,
+            _ => {}
+        }
+    }
+}
+
+/// Writes the value followed into each text, and applies Show and Hide.
+/// Exclusive: it reads the live values of any object.
+fn refresh_ui_texts(world: &mut World, mut texts: Local<Option<QueryState<(Entity, &UiText)>>>) {
+    let query = texts.get_or_insert_with(|| world.query::<(Entity, &UiText)>());
+    let mut changes = Vec::new();
+    for (entity, text) in query.iter(world) {
+        let Some((root, label)) = text.nodes else {
+            continue;
+        };
+        let shown = match &text.followed {
+            None => text.data.text.clone(),
+            Some((component, key)) => {
+                let source = match text.data.source {
+                    None => Some(entity),
+                    Some(id) => object_entity(world, id),
+                };
+                let value = source.and_then(|source| {
+                    super::object_live(world, source)
+                        .get(component.as_str())
+                        .and_then(|values| values.get(key.as_str()))
+                        .cloned()
+                });
+                let value = format_value(value.as_ref(), text.data.decimals);
+                text.data.text.replace("{value}", &value)
+            }
+        };
+        if shown != text.shown {
+            changes.push((entity, label, Some(shown), root, text.visible));
+        } else {
+            changes.push((entity, label, None, root, text.visible));
+        }
+    }
+    for (entity, label, shown, root, visible) in changes {
+        if let Some(shown) = shown {
+            if let Some(mut node) = world.get_mut::<Text>(label) {
+                node.0.clone_from(&shown);
+            }
+            if let Some(mut text) = world.get_mut::<UiText>(entity) {
+                text.shown = shown;
+            }
+        }
+        let wanted = visibility(visible);
+        if let Some(mut current) = world.get_mut::<Visibility>(root)
+            && *current != wanted
+        {
+            *current = wanted;
+        }
+    }
+}
+
+fn object_entity(world: &World, id: Uuid) -> Option<Entity> {
+    world.get_resource::<ObjectIndex>()?.get(id)
+}
+
+/// A live value as text: a number with `decimals` digits, a list of
+/// numbers separated by commas. A missing value is a dash.
+pub fn format_value(value: Option<&Value>, decimals: u32) -> String {
+    let number = |value: f64| format!("{value:.*}", decimals as usize);
+    match value {
+        None | Some(Value::Null) => "-".into(),
+        Some(Value::Number(value)) => value.as_f64().map_or_else(|| "-".into(), number),
+        Some(Value::Bool(true)) => "Yes".into(),
+        Some(Value::Bool(false)) => "No".into(),
+        Some(Value::String(text)) => text.clone(),
+        Some(Value::Array(items)) => items
+            .iter()
+            .map(|item| format_value(Some(item), decimals))
+            .collect::<Vec<_>>()
+            .join(", "),
+        Some(Value::Object(_)) => "-".into(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn values_are_written_with_their_decimals() {
+        assert_eq!(format_value(Some(&json!(80.0)), 0), "80");
+        assert_eq!(format_value(Some(&json!(7.26)), 1), "7.3");
+        assert_eq!(format_value(Some(&json!(12)), 2), "12.00");
+        assert_eq!(format_value(Some(&json!(true)), 0), "Yes");
+        assert_eq!(format_value(Some(&json!([1.0, 2.5])), 1), "1.0, 2.5");
+        assert_eq!(format_value(None, 0), "-");
+    }
+
+    #[test]
+    fn offsets_point_inside_the_screen() {
+        assert_eq!(shift(UiAnchor::TopLeft, 10.0, 20.0), (10.0, 20.0));
+        assert_eq!(shift(UiAnchor::BottomRight, 10.0, 20.0), (-10.0, -20.0));
+        assert_eq!(shift(UiAnchor::Center, 10.0, 20.0), (10.0, 20.0));
+    }
+}

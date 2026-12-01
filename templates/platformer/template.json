@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "platformer",
+  "name": "Platformer",
+  "description": "Jumps, moving platforms and checkpoints.",
+  "category": "Gameplay",
+  "version": "1.0.0",
+  "availability": "comingSoon",
+  "order": 4,
+  "symbol": "figure.run"
+}

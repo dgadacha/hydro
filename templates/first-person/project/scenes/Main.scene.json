@@ -1,0 +1,901 @@
+{
+  "schemaVersion": 1,
+  "id": "scene-main",
+  "name": "Main",
+  "objects": [
+    {
+      "id": "419e90ad-956a-55ff-8386-1bcc59b6bfa3",
+      "name": "Sun",
+      "parent": null,
+      "active": true,
+      "components": {
+        "DirectionalLight": {
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "illuminance": 10000,
+          "shadows": true
+        },
+        "Transform": {
+          "position": [
+            4,
+            8,
+            3
+          ],
+          "rotation": [
+            -0.43359,
+            0.391152,
+            0.216795,
+            0.782304
+          ]
+        }
+      }
+    },
+    {
+      "id": "436ed615-ea24-5015-95a2-ad85f469ba13",
+      "name": "Floor",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "MeshRenderer": {
+          "color": [
+            0.4,
+            0.43,
+            0.48,
+            1
+          ],
+          "mesh": {
+            "primitive": "cube"
+          }
+        },
+        "Transform": {
+          "position": [
+            0,
+            -0.1,
+            0
+          ],
+          "scale": [
+            24,
+            0.2,
+            24
+          ]
+        }
+      }
+    },
+    {
+      "id": "80d358ad-92ba-5af7-b564-b605f811c7bb",
+      "name": "Wall North",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "MeshRenderer": {
+          "color": [
+            0.84,
+            0.85,
+            0.86,
+            1
+          ],
+          "mesh": {
+            "primitive": "cube"
+          }
+        },
+        "Transform": {
+          "position": [
+            0,
+            1.5,
+            -12.2
+          ],
+          "scale": [
+            24.8,
+            3,
+            0.4
+          ]
+        }
+      }
+    },
+    {
+      "id": "faf7d399-8aa8-5516-b1ca-48863fe34edc",
+      "name": "Wall South",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "MeshRenderer": {
+          "color": [
+            0.84,
+            0.85,
+            0.86,
+            1
+          ],
+          "mesh": {
+            "primitive": "cube"
+          }
+        },
+        "Transform": {
+          "position": [
+            0,
+            1.5,
+            12.2
+          ],
+          "scale": [
+            24.8,
+            3,
+            0.4
+          ]
+        }
+      }
+    },
+    {
+      "id": "b66eea7e-8cc0-54ae-bc9c-51ec4bfc059f",
+      "name": "Wall West",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "MeshRenderer": {
+          "color": [
+            0.84,
+            0.85,
+            0.86,
+            1
+          ],
+          "mesh": {
+            "primitive": "cube"
+          }
+        },
+        "Transform": {
+          "position": [
+            -12.2,
+            1.5,
+            0
+          ],
+          "scale": [
+            0.4,
+            3,
+            24
+          ]
+        }
+      }
+    },
+    {
+      "id": "c64168be-bc63-5f70-9e9a-fedf54cc1bb3",
+      "name": "Wall East",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "MeshRenderer": {
+          "color": [
+            0.84,
+            0.85,
+            0.86,
+            1
+          ],
+          "mesh": {
+            "primitive": "cube"
+          }
+        },
+        "Transform": {
+          "position": [
+            12.2,
+            1.5,
+            0
+          ],
+          "scale": [
+            0.4,
+            3,
+            24
+          ]
+        }
+      }
+    },
+    {
+      "id": "73e20787-6177-55f2-9f61-2f3e94c40bf8",
+      "name": "Divider West",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "MeshRenderer": {
+          "color": [
+            0.84,
+            0.85,
+            0.86,
+            1
+          ],
+          "mesh": {
+            "primitive": "cube"
+          }
+        },
+        "Transform": {
+          "position": [
+            -6.5,
+            1.5,
+            -2
+          ],
+          "scale": [
+            11,
+            3,
+            0.4
+          ]
+        }
+      }
+    },
+    {
+      "id": "9dc4ceab-16cb-53db-b921-1ad2393979e2",
+      "name": "Divider East",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "MeshRenderer": {
+          "color": [
+            0.84,
+            0.85,
+            0.86,
+            1
+          ],
+          "mesh": {
+            "primitive": "cube"
+          }
+        },
+        "Transform": {
+          "position": [
+            6.5,
+            1.5,
+            -2
+          ],
+          "scale": [
+            11,
+            3,
+            0.4
+          ]
+        }
+      }
+    },
+    {
+      "id": "88e70526-ff36-56de-a264-4071bcaa20a9",
+      "name": "Door Lintel",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "MeshRenderer": {
+          "color": [
+            0.84,
+            0.85,
+            0.86,
+            1
+          ],
+          "mesh": {
+            "primitive": "cube"
+          }
+        },
+        "Transform": {
+          "position": [
+            0,
+            2.6,
+            -2
+          ],
+          "scale": [
+            2,
+            0.8,
+            0.4
+          ]
+        }
+      }
+    },
+    {
+      "id": "447af5f6-0884-52ea-a946-975f0fb8cb6a",
+      "name": "Ramp",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "MeshRenderer": {
+          "color": [
+            1,
+            0.4,
+            0.2,
+            1
+          ],
+          "mesh": {
+            "primitive": "cube"
+          }
+        },
+        "Transform": {
+          "position": [
+            4.125,
+            0.6532,
+            4
+          ],
+          "rotation": [
+            0,
+            0,
+            0.1262004,
+            0.9920048
+          ],
+          "scale": [
+            5.9908,
+            0.2,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "id": "287f1351-2847-56a6-8639-3875df502916",
+      "name": "Platform",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "MeshRenderer": {
+          "color": [
+            1,
+            0.4,
+            0.2,
+            1
+          ],
+          "mesh": {
+            "primitive": "cube"
+          }
+        },
+        "Transform": {
+          "position": [
+            9.5,
+            0.75,
+            4
+          ],
+          "scale": [
+            5,
+            1.5,
+            5
+          ]
+        }
+      }
+    },
+    {
+      "id": "f17391ca-20cf-559c-9a50-036345214fa6",
+      "name": "Step",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "MeshRenderer": {
+          "color": [
+            1,
+            0.4,
+            0.2,
+            1
+          ],
+          "mesh": {
+            "primitive": "cube"
+          }
+        },
+        "Transform": {
+          "position": [
+            -6,
+            0.1,
+            6
+          ],
+          "scale": [
+            3,
+            0.2,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "id": "343b9d0e-fc0d-50f4-bc56-29f074b96090",
+      "name": "Low Wall",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "MeshRenderer": {
+          "color": [
+            1,
+            0.4,
+            0.2,
+            1
+          ],
+          "mesh": {
+            "primitive": "cube"
+          }
+        },
+        "Transform": {
+          "position": [
+            -5,
+            0.3,
+            1.5
+          ],
+          "scale": [
+            4,
+            0.6,
+            0.5
+          ]
+        }
+      }
+    },
+    {
+      "id": "551fbb17-33b6-57b2-901e-7658dc0f8837",
+      "name": "Crate",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "MeshRenderer": {
+          "color": [
+            1,
+            0.4,
+            0.2,
+            1
+          ],
+          "mesh": {
+            "primitive": "cube"
+          }
+        },
+        "Transform": {
+          "position": [
+            -3,
+            0.5,
+            -7
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "id": "1927607c-b34f-50ee-aeae-985df427ea2e",
+      "name": "Crate Tall",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "MeshRenderer": {
+          "color": [
+            1,
+            0.4,
+            0.2,
+            1
+          ],
+          "mesh": {
+            "primitive": "cube"
+          }
+        },
+        "Transform": {
+          "position": [
+            4,
+            1,
+            -8
+          ],
+          "scale": [
+            1.5,
+            2,
+            1.5
+          ]
+        }
+      }
+    },
+    {
+      "id": "9ddf6763-8a22-54bb-b387-8b0155eb20b6",
+      "name": "Tunnel Roof",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "MeshRenderer": {
+          "color": [
+            1,
+            0.4,
+            0.2,
+            1
+          ],
+          "mesh": {
+            "primitive": "cube"
+          }
+        },
+        "Transform": {
+          "position": [
+            -10,
+            1.55,
+            7
+          ],
+          "scale": [
+            3.4,
+            0.3,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "id": "0c731db1-60b4-5c8e-b89c-8e7c6aa8cf40",
+      "name": "Tunnel Wall West",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "MeshRenderer": {
+          "color": [
+            1,
+            0.4,
+            0.2,
+            1
+          ],
+          "mesh": {
+            "primitive": "cube"
+          }
+        },
+        "Transform": {
+          "position": [
+            -11.6,
+            0.7,
+            7
+          ],
+          "scale": [
+            0.2,
+            1.4,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "id": "b346aa14-3f19-5271-9c3f-79e6bfc01b3f",
+      "name": "Tunnel Wall East",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "MeshRenderer": {
+          "color": [
+            1,
+            0.4,
+            0.2,
+            1
+          ],
+          "mesh": {
+            "primitive": "cube"
+          }
+        },
+        "Transform": {
+          "position": [
+            -8.4,
+            0.7,
+            7
+          ],
+          "scale": [
+            0.2,
+            1.4,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "id": "5f2805d9-0e60-50b6-af58-38c63d379e74",
+      "name": "Kill Zone",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                200,
+                4,
+                200
+              ]
+            }
+          }
+        },
+        "KillZone": {
+          "mode": "respawn"
+        },
+        "Transform": {
+          "position": [
+            0,
+            -12,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "id": "70e64f71-2c48-5555-b542-8bb12a7db64b",
+      "name": "Player",
+      "parent": null,
+      "active": true,
+      "components": {
+        "FirstPersonController": {
+          "basedOn": "modern",
+          "camera": "b0dbee56-d651-5dd9-b87a-02e1a647058f",
+          "collision": {
+            "crouchHeight": 1.1,
+            "height": 1.8,
+            "radius": 0.3,
+            "slopeLimit": 0.7853982,
+            "stepHeight": 0.35
+          },
+          "jump": {
+            "autoBunnyHop": false,
+            "buffer": 0.1,
+            "coyoteTime": 0.08,
+            "enabled": true,
+            "gravity": 20.0,
+            "maxFallSpeed": 50.0,
+            "velocity": 5.5
+          },
+          "movement": {
+            "airAcceleration": 8.0,
+            "airSpeedLimit": 10.0,
+            "backwardMultiplier": 0.8,
+            "crouch": true,
+            "crouchSpeed": 2.0,
+            "groundAcceleration": 35.0,
+            "groundDeceleration": 45.0,
+            "model": "standard",
+            "sprint": true,
+            "sprintSpeed": 7.5,
+            "strafeMultiplier": 0.9,
+            "walkSpeed": 5.0
+          },
+          "pitchLimit": 1.4835298,
+          "preset": "modern",
+          "sensitivity": 1.0,
+          "view": {
+            "eyeHeight": 1.65,
+            "fovEffects": true,
+            "fovY": 1.134464,
+            "headBob": true,
+            "headBobAmplitude": 0.025,
+            "headBobFrequency": 2.0,
+            "landingDip": 0.05,
+            "sprintFovBoost": 0.13962634,
+            "tilt": true,
+            "tiltAngle": 0.02617994
+          }
+        },
+        "Transform": {
+          "position": [
+            0,
+            0.95,
+            10.5
+          ]
+        }
+      }
+    },
+    {
+      "id": "49144320-7c4e-55e0-b2dc-17f09c0ec706",
+      "name": "Body",
+      "parent": "70e64f71-2c48-5555-b542-8bb12a7db64b",
+      "active": true,
+      "components": {
+        "MeshRenderer": {
+          "color": [
+            0.2,
+            0.45,
+            0.9,
+            1
+          ],
+          "mesh": {
+            "primitive": "capsule"
+          }
+        },
+        "Transform": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.2,
+            1.8,
+            1.2
+          ]
+        }
+      }
+    },
+    {
+      "id": "b0dbee56-d651-5dd9-b87a-02e1a647058f",
+      "name": "Camera",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Camera": {
+          "far": 500,
+          "fovY": 1.134464,
+          "near": 0.1
+        },
+        "Transform": {
+          "position": [
+            0,
+            1.7,
+            10.5
+          ]
+        }
+      }
+    }
+  ]
+}

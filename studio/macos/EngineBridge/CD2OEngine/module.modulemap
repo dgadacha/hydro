@@ -1,0 +1,5 @@
+module CD2OEngine {
+    header "../../../../crates/engine-ffi/include/d2o_engine.h"
+    link "engine_ffi"
+    export *
+}

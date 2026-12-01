@@ -1,0 +1,918 @@
+import StudioKit
+import SwiftUI
+
+/// Right panel: the selected objects, edited property by property. Every
+/// change is one command, so the values the user did not touch keep their
+/// full precision. With several objects selected, a property they do not
+/// share is shown as mixed and an edit applies to all of them.
+struct InspectorView: View {
+    @ObservedObject var model: StudioModel
+
+    var body: some View {
+        VStack(spacing: 0) {
+            PanelHeader("Inspector")
+            Divider()
+            let objects = model.selectedObjects
+            if objects.isEmpty {
+                EmptyState(
+                    "No Selection", message: "Select an object in the scene navigator or in the viewport.",
+                    systemImage: "cursorarrow.rays")
+            } else {
+                if model.edit.isPlaying {
+                    StatusIndicator(.warning, "The game is running. Stop it to edit the scene.")
+                        .padding(DS.Space.m)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Divider()
+                }
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        InspectorHeader(model: model, objects: objects)
+                        Divider()
+                        ForEach(sharedComponents(of: objects), id: \.self) { name in
+                            ComponentEditor(model: model, live: model.live, objects: objects, name: name)
+                            Divider()
+                        }
+                        AddComponentButton(model: model, objects: objects)
+                            .disabled(model.edit.isPlaying)
+                        if objects.count == 1, let object = objects.first {
+                            Divider()
+                            AdvancedSection(object: object)
+                        }
+                    }
+                }
+                // A new selection starts with its own field and section states.
+                .id(model.selection)
+            }
+        }
+        .background(DS.Color.panel.color)
+    }
+
+    /// Components every selected object has, Transform first.
+    private func sharedComponents(of objects: [SceneObject]) -> [String] {
+        guard let first = objects.first else { return [] }
+        return first.componentNames.filter { name in
+            // The links are shown under the behavior that announces each event.
+            name != model.catalog.bindingsComponent && objects.allSatisfy { $0.components[name] != nil }
+        }
+    }
+}
+
+private struct InspectorHeader: View {
+    @ObservedObject var model: StudioModel
+    let objects: [SceneObject]
+
+    private func hasChildren(_ object: SceneObject) -> Bool {
+        model.snapshot?.scene.objects.contains { $0.parent == object.id } ?? false
+    }
+
+    var body: some View {
+        HStack(spacing: DS.Space.s) {
+            Image(systemName: objects.count == 1 ? objects[0].systemImage(hasChildren: hasChildren(objects[0])) : "square.stack.3d.up")
+                .font(.system(size: 18))
+                .frame(width: 28, height: 28)
+                .foregroundStyle(DS.Color.textSecondary.color)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: DS.Space.xs) {
+                if objects.count == 1, let object = objects.first {
+                    CommitTextField("Name", value: object.name) { model.rename(object.id, to: $0) }
+                    Text(object.kind(hasChildren: hasChildren(object))).font(DS.Font.secondary).foregroundStyle(DS.Color.textSecondary.color)
+                } else {
+                    Text("\(objects.count) Objects").font(DS.Font.sectionTitle)
+                    Text("Changes apply to all of them.")
+                        .font(DS.Font.secondary)
+                        .foregroundStyle(DS.Color.textSecondary.color)
+                }
+            }
+            Spacer(minLength: 0)
+            let active = SharedValue(objects.map { Optional($0.active) })
+            Toggle(
+                "Active",
+                isOn: Binding(get: { active.value ?? false }, set: { model.setActive($0, on: objects.map(\.id)) })
+            )
+            .toggleStyle(.checkbox)
+            .help(active.isMixed ? "Some of the objects are inactive" : "An inactive object is neither drawn nor simulated")
+        }
+        .padding(DS.Space.m)
+    }
+}
+
+/// One component of the selection, with a field per property of the catalog.
+private struct ComponentEditor: View {
+    @ObservedObject var model: StudioModel
+    @ObservedObject var live: LiveValuesModel
+    let objects: [SceneObject]
+    let name: String
+    @State private var isExpanded = true
+
+    private var info: ComponentInfo? { model.catalog.component(name) }
+    private var title: String { info?.title ?? ComponentPresentation.title(name) }
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $isExpanded) {
+            VStack(alignment: .leading, spacing: 2) {
+                if let info {
+                    // What the game is doing with this behavior right now.
+                    if model.edit.isPlaying, objects.count == 1, let values = live.values[objects[0].id]?[name] {
+                        ForEach(info.live) { item in
+                            PropertyRow(item.label) {
+                                Text((values.value(at: [item.key])?.display ?? "—") + item.unit)
+                                    .monospacedDigit()
+                                    .foregroundStyle(DS.Color.textPrimary.color)
+                            }
+                            .help("Value in the running game")
+                        }
+                    }
+                    Group {
+                        ForEach(info.groups) { group in
+                            if let section = group.section {
+                                // The first section is open: the others wait folded.
+                                FieldSection(title: section, startsOpen: section == info.groups.compactMap(\.section).first) {
+                                    fields(group.fields)
+                                    ForEach(info.readouts.filter { $0.section == section }) { readout in
+                                        ReadoutRow(readout: readout, objects: objects, component: name)
+                                    }
+                                }
+                            } else {
+                                fields(group.fields)
+                            }
+                        }
+                    }
+                    .disabled(model.edit.isPlaying)
+                    // Links are made on one object at a time.
+                    if !info.events.isEmpty, objects.count == 1, let container = model.catalog.bindingsComponent {
+                        EventsSection(model: model, object: objects[0], info: info, container: container)
+                            .disabled(model.edit.isPlaying)
+                    }
+                } else if objects.count == 1, let value = objects[0].components[name] {
+                    // A component the engine does not describe: shown, never lost.
+                    ForEach(ComponentPresentation.lines(component: name, value: value)) { line in
+                        PropertyRow(line.label) { ReadOnlyValue(value: line.value) }
+                    }
+                }
+            }
+            .padding(.top, DS.Space.xs)
+        } label: {
+            HStack {
+                Label(title, systemImage: ComponentPresentation.systemImage(name))
+                    .font(DS.Font.sectionTitle)
+                    .togglesDisclosure($isExpanded)
+                if info?.behavior == true {
+                    // Off: the behavior keeps its settings and is absent from the game.
+                    let enabled = SharedValue(objects.map { Optional($0.isEnabled(name)) })
+                    Toggle(
+                        "Enabled",
+                        isOn: Binding(
+                            get: { enabled.value ?? false },
+                            set: {
+                                model.setProperty(
+                                    component: name, path: ["enabled"], value: .bool($0),
+                                    label: $0 ? "Enable \(title)" : "Disable \(title)", on: objects.map(\.id))
+                            })
+                    )
+                    .toggleStyle(.checkbox)
+                    .labelsHidden()
+                    .disabled(model.edit.isPlaying)
+                    .help(enabled.isMixed ? "Enabled on some of the objects" : "Turn this behavior on or off")
+                    .accessibilityLabel("\(title) enabled")
+                }
+                Menu {
+                    if let presets = info?.presets,
+                        let base = SharedValue(objects.map { $0.components[name]?.value(at: [presets.baseField])?.string }).value
+                    {
+                        // Back to the values of the preset the settings started from.
+                        let current = SharedValue(objects.map { $0.components[name]?.value(at: [presets.field])?.string }).value
+                        Button("Reset to \(presets.label(base))") {
+                            model.setProperty(
+                                component: name, path: [presets.field], value: .string(base),
+                                label: "Reset to \(presets.label(base))", on: objects.map(\.id))
+                        }
+                        // A preset announced as coming soon cannot be chosen again.
+                        .disabled(current == base || info?.choiceOption(at: [presets.field], value: base)?.comingSoon == true)
+                    }
+                    if info != nil {
+                        Button("Reset to Defaults") { model.resetComponent(name, on: objects.map(\.id)) }
+                    }
+                    Button("Remove Component") { model.removeComponent(name, on: objects.map(\.id)) }
+                        .disabled(info?.removable == false)
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .disabled(model.edit.isPlaying)
+                .accessibilityLabel("\(title) options")
+            }
+        }
+        .padding(.horizontal, DS.Space.m)
+        .padding(.vertical, DS.Space.s)
+        .help(info?.description ?? "")
+    }
+}
+
+extension ComponentEditor {
+    @ViewBuilder
+    fileprivate func fields(_ fields: [FieldInfo]) -> some View {
+        ForEach(fields) { field in
+            // A property of a feature that is off is dimmed and keeps its value.
+            let matters = field.enabledBy.map { rule in objects.contains { rule.isMet(in: $0.components[name]) } } ?? true
+            FieldEditor(model: model, objects: objects, component: name, field: field, base: [])
+                .disabled(!matters)
+                .opacity(matters ? 1 : 0.45)
+        }
+    }
+}
+
+/// A named group of properties inside a component, folded or not.
+private struct FieldSection<Content: View>: View {
+    let title: String
+    @State private var isExpanded: Bool
+    private let content: Content
+
+    init(title: String, startsOpen: Bool, @ViewBuilder content: () -> Content) {
+        self.title = title
+        _isExpanded = State(initialValue: startsOpen)
+        self.content = content()
+    }
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $isExpanded) {
+            VStack(alignment: .leading, spacing: 2) { content }
+                .padding(.top, DS.Space.xs)
+        } label: {
+            Text(title)
+                .font(DS.Font.body.weight(.semibold))
+                .foregroundStyle(DS.Color.textSecondary.color)
+                .togglesDisclosure($isExpanded)
+        }
+        .padding(.top, DS.Space.xs)
+        .accessibilityLabel("\(title) section")
+    }
+}
+
+/// The events of a behavior, each with the actions linked to it: "when
+/// this is collected, add 1 to the score of Game".
+private struct EventsSection: View {
+    @ObservedObject var model: StudioModel
+    let object: SceneObject
+    let info: ComponentInfo
+    /// Name of the component that holds the links.
+    let container: String
+
+    var body: some View {
+        let links = object.bindings(in: container).filter { $0.binding.component == info.name }
+        FieldSection(title: "Events", startsOpen: !links.isEmpty) {
+            ForEach(info.events) { event in
+                HStack(spacing: DS.Space.xs) {
+                    Text(event.label).font(DS.Font.body)
+                    Spacer(minLength: 0)
+                    AddLinkMenu(model: model, object: object, source: info, event: event)
+                }
+                .frame(minHeight: DS.Size.row)
+                .help(event.description)
+                let sameEvent = links.filter { $0.binding.event == event.id }
+                ForEach(Array(sameEvent.enumerated()), id: \.element.id) { position, link in
+                    LinkRow(
+                        model: model, object: object, link: link, container: container,
+                        previous: position > 0 ? sameEvent[position - 1] : nil,
+                        next: position + 1 < sameEvent.count ? sameEvent[position + 1] : nil)
+                }
+            }
+        }
+    }
+}
+
+/// Chooses an object, then one of the actions of its behaviors.
+private struct ActionPicker<Label: View>: View {
+    @ObservedObject var model: StudioModel
+    /// The object that holds the link, marked in the list.
+    let object: SceneObject
+    let onPick: (SceneObject, ComponentInfo, SignalInfo) -> Void
+    @ViewBuilder let label: () -> Label
+
+    var body: some View {
+        // Only the objects that can be asked to do something.
+        let targets = (model.snapshot?.scene.objects ?? []).filter { !model.catalog.actions(of: $0).isEmpty }
+        Menu {
+            if targets.isEmpty {
+                Text("No object has an action yet. Add a Health, Score or Timer to one.")
+            }
+            ForEach(targets) { target in
+                Menu(target.id == object.id ? "\(target.name) (this object)" : target.name) {
+                    ForEach(model.catalog.actions(of: target), id: \.action.id) { item in
+                        Button("\(item.component.title): \(item.action.label)") {
+                            onPick(target, item.component, item.action)
+                        }
+                        .help(item.action.description)
+                    }
+                }
+            }
+        } label: {
+            label()
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+    }
+}
+
+/// The "+" of an event: adds a link to an action.
+private struct AddLinkMenu: View {
+    @ObservedObject var model: StudioModel
+    let object: SceneObject
+    let source: ComponentInfo
+    let event: SignalInfo
+
+    var body: some View {
+        ActionPicker(model: model, object: object) { target, component, action in
+            model.perform(
+                "Link \(event.label)",
+                [.addBinding(object.id, .new(from: source.name, event: event.id, to: target.id, component: component, action: action))])
+        } label: {
+            Image(systemName: "plus.circle")
+        }
+        .fixedSize()
+        .help("Add an action to run when this happens")
+        .accessibilityLabel("Add an action to \(event.label)")
+    }
+}
+
+/// One link: what it asks, its parameters, what is wrong with it if
+/// anything, and a button to remove it.
+private struct LinkRow: View {
+    @ObservedObject var model: StudioModel
+    let object: SceneObject
+    let link: IndexedLink
+    let container: String
+    /// The links of the same event just before and after, which run
+    /// before and after this one.
+    var previous: IndexedLink? = nil
+    var next: IndexedLink? = nil
+
+    @State private var hovered = false
+
+    private func move(with other: IndexedLink, _ label: String) {
+        model.perform(label, IndexedLink.swap(link, other, of: object.id, in: container))
+    }
+
+    var body: some View {
+        let binding = link.binding
+        let problem = model.snapshot?.bindingProblem(of: object.id, at: link.index)
+        let action = model.catalog.component(binding.targetComponent)?.actions.first { $0.id == binding.action }
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: DS.Space.xs) {
+                // Said with an icon and words, not with color alone.
+                Image(systemName: problem == nil ? "arrow.turn.down.right" : "exclamationmark.triangle.fill")
+                    .foregroundStyle(problem == nil ? DS.Color.textSecondary.color : DS.Color.warning.color)
+                    .accessibilityLabel(problem == nil ? "Runs" : "Will not run")
+                // The link itself is a menu: choosing another action replaces
+                // this one in place, in one step.
+                ActionPicker(model: model, object: object) { target, component, action in
+                    model.setProperty(
+                        component: container, path: ["links", "\(link.index)"],
+                        value: binding.retargeted(to: target.id, component: component, action: action).json,
+                        label: "Change Link", on: [object.id])
+                } label: {
+                    Text(model.catalog.describe(binding, in: model.snapshot))
+                        .font(DS.Font.body)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+                .accessibilityLabel("Change what \(model.catalog.describe(binding, in: model.snapshot)) asks")
+                Spacer(minLength: 0)
+                // Order: links of one event run from top to bottom.
+                if hovered && (previous != nil || next != nil) {
+                    Button { if let previous { move(with: previous, "Move Link Up") } } label: {
+                        Image(systemName: "chevron.up")
+                    }
+                    .buttonStyle(.borderless)
+                    .disabled(previous == nil)
+                    .help("Run this action earlier")
+                    .accessibilityLabel("Move up")
+                    Button { if let next { move(with: next, "Move Link Down") } } label: {
+                        Image(systemName: "chevron.down")
+                    }
+                    .buttonStyle(.borderless)
+                    .disabled(next == nil)
+                    .help("Run this action later")
+                    .accessibilityLabel("Move down")
+                }
+                Button {
+                    model.perform("Remove Link", [.removeBinding(object.id, index: link.index)])
+                } label: {
+                    Image(systemName: "minus.circle")
+                }
+                .buttonStyle(.borderless)
+                .help("Remove this link")
+                .accessibilityLabel("Remove the link to \(model.catalog.describe(binding, in: model.snapshot))")
+            }
+            .frame(minHeight: DS.Size.row)
+            .help(problem ?? action?.description ?? "")
+            .contentShape(Rectangle())
+            .onHover { hovered = $0 }
+            .contextMenu {
+                Button("Move Up") { if let previous { move(with: previous, "Move Link Up") } }
+                    .disabled(previous == nil)
+                Button("Move Down") { if let next { move(with: next, "Move Link Down") } }
+                    .disabled(next == nil)
+                Divider()
+                Button("Remove Link") { model.perform("Remove Link", [.removeBinding(object.id, index: link.index)]) }
+            }
+            ForEach(action?.parameters ?? [], id: \.name) { parameter in
+                PropertyRow(parameter.label) {
+                    NumericField(
+                        parameter.label, value: binding.parameters[parameter.name]?.number, unit: "", rule: NumberRule(minimum: nil)
+                    ) { value in
+                        model.setProperty(
+                            component: container, path: ["links", "\(link.index)", "parameters", parameter.name],
+                            value: .number(value), label: "Change \(parameter.label)", on: [object.id])
+                    }
+                }
+                .padding(.leading, DS.Space.l)
+            }
+            if let problem {
+                Text(problem)
+                    .font(DS.Font.secondary)
+                    .foregroundStyle(DS.Color.textSecondary.color)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, DS.Space.l)
+            }
+        }
+    }
+}
+
+/// A value computed from the properties above it, read-only.
+private struct ReadoutRow: View {
+    let readout: ReadoutInfo
+    let objects: [SceneObject]
+    let component: String
+
+    var body: some View {
+        let value = SharedValue(objects.map { readout.value(in: $0.components[component]) })
+        PropertyRow(readout.label, help: readout.help) {
+            Text(value.value.map { "\(DS.formatNumber(($0 * 100).rounded() / 100)) \(readout.unit)" } ?? "—")
+                .monospacedDigit()
+                .foregroundStyle(DS.Color.textSecondary.color)
+        }
+    }
+}
+
+/// The control for one property, chosen from its kind in the catalog.
+private struct FieldEditor: View {
+    @ObservedObject var model: StudioModel
+    let objects: [SceneObject]
+    let component: String
+    let field: FieldInfo
+    /// Path of the enclosing value, for the properties of a variant.
+    let base: [String]
+
+    private var path: [String] { base + field.path }
+
+    /// Value of the property in each selected object.
+    private func values(at path: [String]) -> [JSONValue?] {
+        objects.map { $0.components[component]?.value(at: path) }
+    }
+
+    private func shared(_ extra: [String] = []) -> SharedValue<JSONValue> {
+        SharedValue(values(at: path + extra))
+    }
+
+    private func set(_ extra: [String] = [], _ value: JSONValue) {
+        model.setProperty(
+            component: component, path: path + extra, value: value, label: "Change \(field.label)",
+            on: objects.map(\.id))
+    }
+
+    var body: some View {
+        switch field.kind {
+        case .number(let unit, let minimum):
+            PropertyRow(field.label, help: field.help) {
+                NumericField(field.label, value: shared().value?.number, unit: unit, rule: NumberRule(minimum: minimum)) {
+                    set([], .number($0))
+                }
+            }
+        case .angle(let minimum):
+            PropertyRow(field.label, help: field.help) {
+                NumericField(
+                    field.label, value: shared().value?.number.map { rounded($0 * 180 / .pi) }, unit: "°",
+                    rule: NumberRule(minimum: minimum ?? 0.001)
+                ) { set([], .number($0 * .pi / 180)) }
+            }
+        case .vector3(let unit):
+            PropertyRow(field.label, help: field.help) {
+                Vector3Field(
+                    field.label, values: (0..<3).map { shared(["\($0)"]).value?.number }, unit: unit
+                ) { axis, value in set(["\(axis)"], .number(value)) }
+            }
+        case .rotationDegrees:
+            // The file stores a quaternion: the angles shown are computed from
+            // it, and the engine applies a change of one angle to it.
+            let angles = objects.map { $0.transform.rotationDegrees }
+            PropertyRow(field.label, help: field.help) {
+                Vector3Field(
+                    field.label, values: (0..<3).map { axis in SharedValue(angles.map { Optional(rounded($0[axis])) }).value },
+                    unit: "°"
+                ) { axis, value in set(["\(axis)"], .number(value)) }
+            }
+        case .color(let alpha):
+            PropertyRow(field.label, help: field.help) {
+                ColorField(label: field.label, components: shared().value?.numbers, alpha: alpha) { components in
+                    set([], .array(components.map { .number($0) }))
+                }
+            }
+        case .bool:
+            let value = shared()
+            PropertyRow(field.label, help: field.help) {
+                Toggle(field.label, isOn: Binding(get: { value.value?.bool ?? false }, set: { set([], .bool($0)) }))
+                    .labelsHidden()
+                    .toggleStyle(.checkbox)
+                    .help(value.isMixed ? "Mixed values" : field.label)
+            }
+        case .choice(let options):
+            let current = shared().value?.string
+            PropertyRow(field.label, help: field.help) {
+                Picker(
+                    field.label,
+                    selection: Binding(
+                        get: { current ?? "" },
+                        set: { chosen in
+                            // An option announced as coming soon is listed, never chosen.
+                            guard options.first(where: { $0.value == chosen })?.comingSoon != true else { return }
+                            set([], .string(chosen))
+                        })
+                ) {
+                    if current == nil { Text("—").tag("") }
+                    ForEach(options, id: \.value) { option in
+                        Text(option.menuTitle).tag(option.value).disabled(option.comingSoon)
+                    }
+                }
+                .labelsHidden()
+            }
+        case .mesh(let primitives):
+            MeshField(model: model, label: field.label, value: shared().value, primitives: primitives) { set([], $0) }
+        case .variant(let options):
+            let key = SharedValue(values(at: path).map { $0?.object?.keys.first }).value
+            PropertyRow(field.label, help: field.help) {
+                Picker(
+                    field.label,
+                    selection: Binding(
+                        get: { key ?? "" },
+                        set: { chosen in
+                            if let option = options.first(where: { $0.key == chosen }) {
+                                set([], .object([option.key: option.default]))
+                            }
+                        })
+                ) {
+                    if key == nil { Text("—").tag("") }
+                    ForEach(options, id: \.key) { Text($0.label).tag($0.key) }
+                }
+                .labelsHidden()
+            }
+            if let key, let option = options.first(where: { $0.key == key }) {
+                ForEach(option.fields) { inner in
+                    FieldEditor(model: model, objects: objects, component: component, field: inner, base: path + [key])
+                }
+            }
+        case .object(let required):
+            ObjectField(
+                model: model, label: field.label, value: shared(), required: required,
+                // An object cannot be its own target.
+                excluded: Set(objects.map(\.id))
+            ) { set([], $0) }
+        case .text(let maxLength):
+            let value = shared()
+            PropertyRow(field.label, help: field.help) {
+                CommitTextField(
+                    field.label, value: value.value?.string ?? "", placeholder: value.isMixed ? "Mixed" : "",
+                    font: DS.Font.body, maxLength: maxLength
+                ) { set([], .string($0)) }
+            }
+        case .liveValue(let objectField):
+            LiveValueField(
+                model: model, label: field.label, help: field.help, value: shared(),
+                sources: objects.map { object in
+                    // The object chosen in `objectField`, or the object itself.
+                    let chosen = object.components[component]?.value(at: base + [objectField])?.string
+                        .flatMap(UUID.init(uuidString:))
+                    return chosen.flatMap { model.snapshot?.object($0) } ?? object
+                }
+            ) { set([], .string($0)) }
+        case .unknown:
+            PropertyRow(field.label, help: field.help) { Text(shared().value?.display ?? "—").textSelection(.enabled) }
+        }
+    }
+
+    /// Angles are compared as shown, so that 90 and 90.00001 are not "mixed".
+    private func rounded(_ value: Double) -> Double {
+        (value * 1000).rounded() / 1000
+    }
+}
+
+/// A value of the running game, chosen among those the behaviors of the
+/// source objects offer. A value they no longer offer stays listed, marked.
+private struct LiveValueField: View {
+    @ObservedObject var model: StudioModel
+    let label: String
+    let help: String?
+    let value: SharedValue<JSONValue>
+    let sources: [SceneObject]
+    let onCommit: (String) -> Void
+
+    private static let mixed = "\u{1}mixed"
+
+    var body: some View {
+        // Only what every source offers can be shown for all of them.
+        let offered = sources.map { model.catalog.liveChoices(for: $0.components) }
+        let choices = (offered.first ?? []).filter { choice in offered.allSatisfy { $0.contains(choice) } }
+        let current = value.value?.string ?? ""
+        let isUnknown = !current.isEmpty && !choices.contains { $0.value == current }
+        PropertyRow(label, help: help) {
+            HStack(spacing: DS.Space.xs) {
+                Picker(
+                    label,
+                    selection: Binding(
+                        get: { value.isMixed ? Self.mixed : current },
+                        set: { chosen in if chosen != Self.mixed { onCommit(chosen) } })
+                ) {
+                    if value.isMixed { Text("—").tag(Self.mixed) }
+                    Text("None").tag("")
+                    if isUnknown { Text(current).tag(current) }
+                    Divider()
+                    ForEach(choices, id: \.value) { Text($0.label).tag($0.value) }
+                }
+                .labelsHidden()
+                if isUnknown {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(DS.Color.warning.color)
+                        .help("The source has no behavior that gives this value. The text shows a dash.")
+                        .accessibilityLabel("Value not found on the source")
+                }
+            }
+        }
+    }
+}
+
+/// A reference to another object of the scene, chosen from a list. A target
+/// that was deleted stays visible, marked as missing.
+private struct ObjectField: View {
+    @ObservedObject var model: StudioModel
+    let label: String
+    let value: SharedValue<JSONValue>
+    let required: Bool
+    let excluded: Set<UUID>
+    let onCommit: (JSONValue) -> Void
+
+    private static let none = "none"
+    private static let mixed = "mixed"
+
+    var body: some View {
+        let objects = (model.snapshot?.scene.objects ?? []).filter { !excluded.contains($0.id) }
+        let currentID = value.value?.string.flatMap(UUID.init(uuidString:))
+        let isMissing = currentID.map { id in model.snapshot?.object(id) == nil } ?? false
+        let tag = value.isMixed ? Self.mixed : currentID?.uuidString ?? Self.none
+        PropertyRow(label) {
+            HStack(spacing: DS.Space.xs) {
+                Picker(
+                    label,
+                    selection: Binding(
+                        get: { tag },
+                        set: { chosen in
+                            if chosen == Self.none {
+                                onCommit(.null)
+                            } else if let id = UUID(uuidString: chosen) {
+                                onCommit(.string(id.uuidString.lowercased()))
+                            }
+                        })
+                ) {
+                    if value.isMixed { Text("—").tag(Self.mixed) }
+                    Text("None").tag(Self.none)
+                    if isMissing, let currentID { Text("Missing object").tag(currentID.uuidString) }
+                    Divider()
+                    ForEach(objects) { object in
+                        Label(object.name, systemImage: object.systemImage).tag(object.id.uuidString)
+                    }
+                }
+                .labelsHidden()
+                // Said with an icon and words, not with color alone.
+                if isMissing || (required && currentID == nil && !value.isMixed) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(DS.Color.warning.color)
+                        .help(isMissing ? "This object was deleted. Choose another one." : "Choose an object: the game cannot start without it.")
+                        .accessibilityLabel(isMissing ? "Missing object" : "Required")
+                }
+            }
+        }
+    }
+}
+
+/// A color swatch that opens the system color picker. Dragging in the picker
+/// sends one command when the color settles, not one per movement.
+private struct ColorField: View {
+    let label: String
+    let components: [Double]?
+    let alpha: Bool
+    let onCommit: ([Double]) -> Void
+
+    @State private var color = Color.white
+    @State private var pending: Task<Void, Never>?
+
+    var body: some View {
+        HStack(spacing: DS.Space.s) {
+            ColorPicker(label, selection: $color, supportsOpacity: alpha)
+                .labelsHidden()
+            Text(components.map(hex) ?? "Mixed")
+                .monospacedDigit()
+                .foregroundStyle(DS.Color.textSecondary.color)
+                .textSelection(.enabled)
+        }
+        .onAppear { color = shown }
+        .onChange(of: components) { color = shown }
+        .onChange(of: color) {
+            guard let picked = NSColor(color).usingColorSpace(.sRGB) else { return }
+            var next = [picked.redComponent, picked.greenComponent, picked.blueComponent].map { rounded(Double($0)) }
+            if alpha { next.append(rounded(Double(picked.alphaComponent))) }
+            guard next != components?.map(rounded) else { return }
+            pending?.cancel()
+            pending = Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 250_000_000)
+                if !Task.isCancelled { onCommit(next) }
+            }
+        }
+    }
+
+    private var shown: Color {
+        guard let c = components, c.count >= 3 else { return .white }
+        return Color(.sRGB, red: c[0], green: c[1], blue: c[2], opacity: c.count > 3 && alpha ? c[3] : 1)
+    }
+
+    private func rounded(_ value: Double) -> Double {
+        (min(max(value, 0), 1) * 1000).rounded() / 1000
+    }
+
+    private func hex(_ components: [Double]) -> String {
+        "#" + components.prefix(3).map { String(format: "%02X", Int((min(max($0, 0), 1) * 255).rounded())) }.joined()
+    }
+}
+
+/// A primitive shape or one of the project's models.
+private struct MeshField: View {
+    @ObservedObject var model: StudioModel
+    let label: String
+    let value: JSONValue?
+    let primitives: [ChoiceOption]
+    let onCommit: (JSONValue) -> Void
+
+    private var tag: String {
+        if let primitive = value?.value(at: ["primitive"])?.string { return "primitive:\(primitive)" }
+        if let path = value?.value(at: ["model"])?.string { return "model:\(path)" }
+        return ""
+    }
+
+    var body: some View {
+        let models = model.assets.filter { $0.kind == .model }
+        let current = tag
+        PropertyRow(label) {
+            Picker(
+                label,
+                selection: Binding(
+                    get: { current },
+                    set: { chosen in
+                        if chosen.hasPrefix("primitive:") {
+                            onCommit(.object(["primitive": .string(String(chosen.dropFirst(10)))]))
+                        } else if chosen.hasPrefix("model:") {
+                            onCommit(.object(["model": .string(String(chosen.dropFirst(6)))]))
+                        }
+                    })
+            ) {
+                if current.isEmpty { Text("—").tag("") }
+                Section("Shapes") {
+                    ForEach(primitives, id: \.value) { Text($0.label).tag("primitive:\($0.value)") }
+                }
+                if !models.isEmpty || current.hasPrefix("model:") {
+                    Section("Models") {
+                        ForEach(models) { Text($0.name).tag("model:\($0.path)") }
+                        // A model the project no longer has stays selectable, and visible as missing.
+                        if current.hasPrefix("model:"), !models.contains(where: { "model:\($0.path)" == current }) {
+                            Text("\(String(current.dropFirst(6))) (missing)").tag(current)
+                        }
+                    }
+                }
+            }
+            .labelsHidden()
+        }
+    }
+}
+
+private struct ReadOnlyValue: View {
+    let value: PropertyValue
+
+    var body: some View {
+        switch value {
+        case .text(let text): Text(text).textSelection(.enabled)
+        case .vector(let numbers): Vector3Value(numbers)
+        case .color(let components):
+            Text(components.map { DS.formatNumber($0) }.joined(separator: ", ")).textSelection(.enabled)
+        }
+    }
+}
+
+/// Opens the list of components the selection does not have yet.
+private struct AddComponentButton: View {
+    @ObservedObject var model: StudioModel
+    let objects: [SceneObject]
+    @State private var isOpen = false
+    @State private var search = ""
+
+    var body: some View {
+        Button {
+            search = ""
+            isOpen = true
+        } label: {
+            Label("Add Component", systemImage: "plus").frame(maxWidth: .infinity)
+        }
+        .controlSize(.large)
+        .padding(DS.Space.m)
+        .popover(isPresented: $isOpen, arrowEdge: .leading) {
+            let present = Set(objects.flatMap { $0.components.keys })
+            let groups = model.catalog.addable(to: present, matching: search)
+            VStack(alignment: .leading, spacing: 0) {
+                SearchField("Search components", text: $search).padding(DS.Space.s)
+                Divider()
+                if groups.isEmpty {
+                    EmptyState(
+                        "Nothing to Add",
+                        message: search.isEmpty ? "The selection already has every component." : "No component matches “\(search)”.",
+                        systemImage: "puzzlepiece.extension")
+                } else {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: DS.Space.s) {
+                            ForEach(groups, id: \.category) { group in
+                                Text(group.category)
+                                    .font(DS.Font.panelTitle)
+                                    .foregroundStyle(DS.Color.textSecondary.color)
+                                    .padding(.horizontal, DS.Space.s)
+                                ForEach(group.items) { info in
+                                    Button {
+                                        isOpen = false
+                                        model.addComponent(info.name, on: objects.map(\.id))
+                                    } label: {
+                                        ComponentChoice(info: info, catalog: model.catalog)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+                        .padding(DS.Space.s)
+                    }
+                }
+            }
+            .frame(width: 300, height: 320)
+        }
+    }
+}
+
+private struct ComponentChoice: View {
+    let info: ComponentInfo
+    let catalog: ComponentCatalog
+
+    var body: some View {
+        HStack(alignment: .top, spacing: DS.Space.s) {
+            Image(systemName: ComponentPresentation.systemImage(info.name)).frame(width: 20)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(info.title).font(DS.Font.body)
+                Text(detail)
+                    .font(DS.Font.secondary)
+                    .foregroundStyle(DS.Color.textSecondary.color)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(DS.Space.s)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+    }
+
+    private var detail: String {
+        let needs = info.requires.map { catalog.component($0)?.title ?? $0 }
+        return needs.isEmpty ? info.description : "\(info.description) Adds \(needs.joined(separator: ", ")) too."
+    }
+}
+
+/// Identifiers most users never need, folded by default.
+private struct AdvancedSection: View {
+    let object: SceneObject
+    @State private var isExpanded = false
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $isExpanded) {
+            PropertyRow("UUID") {
+                Text(object.id.uuidString.lowercased()).font(DS.Font.mono).textSelection(.enabled)
+            }
+            .padding(.top, DS.Space.xs)
+        } label: {
+            Text("Advanced").font(DS.Font.sectionTitle).togglesDisclosure($isExpanded)
+        }
+        .padding(.horizontal, DS.Space.m)
+        .padding(.vertical, DS.Space.s)
+    }
+}

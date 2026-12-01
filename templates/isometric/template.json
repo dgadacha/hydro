@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "isometric",
+  "name": "Isometric",
+  "description": "A grid seen at an angle, to select and place objects.",
+  "category": "Strategy",
+  "version": "1.0.0",
+  "availability": "comingSoon",
+  "order": 5,
+  "symbol": "square.grid.3x3"
+}

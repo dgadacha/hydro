@@ -1,0 +1,25 @@
+# Importer des modèles 3D
+
+[Accueil](../../index.md) › Construire une scène
+
+Hydro affiche des modèles au format **glTF binaire (`.glb`)**. Un `.gltf` en plusieurs fichiers est refusé : exportez-le en `.glb` depuis votre logiciel 3D (Blender : **File › Export › glTF 2.0**, format *glTF Binary*).
+
+## Importer
+
+- **File › Import Model…** (⇧⌘I), ou **Import Model…** dans le tiroir **Assets** ;
+- ou glissez un fichier `.glb` depuis le Finder dans le tiroir Assets.
+
+Le fichier est copié dans le dossier `assets/models/` du projet. S'il existe déjà un fichier du même nom, la copie est renommée (« gem 2.glb ») : rien n'est jamais écrasé.
+
+## Placer un modèle dans la scène
+
+Sélectionnez le modèle dans le tiroir **Assets** puis **Add to Scene**. Studio crée un objet avec un **Mesh Renderer** qui montre ce modèle.
+
+On peut aussi changer la forme d'un objet existant : dans son Mesh Renderer, le menu **Mesh** liste les formes simples et les modèles du projet.
+
+## Ce qu'il faut savoir
+
+- Un modèle garde ses propres matières : la **Color** du Mesh Renderer est grisée.
+- Un modèle n'est pas solide par lui-même. Ajoutez un **Collider** (une boîte, une sphère ou une capsule) de la taille voulue.
+- Un fichier de modèle supprimé du dossier est signalé dans le Mesh Renderer.
+- Pensez aux licences : si le modèle vient d'ailleurs, gardez sa licence dans le dossier `LICENSES/` du projet.

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "top-down",
+  "name": "Top Down",
+  "description": "A character seen from above, aiming at the pointer.",
+  "category": "Gameplay",
+  "version": "1.0.0",
+  "availability": "comingSoon",
+  "order": 3,
+  "symbol": "scope",
+  "requires": {
+    "sceneSchemaVersion": 1
+  },
+  "startScene": "scenes/Main.scene.json",
+  "licenses": [
+    {
+      "name": "MIT",
+      "file": "LICENSES/MIT.txt",
+      "covers": "Scene and project files"
+    }
+  ],
+  "preview": "preview.png"
+}

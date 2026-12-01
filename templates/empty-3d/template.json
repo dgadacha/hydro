@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "empty-3d",
+  "name": "Empty 3D",
+  "description": "A camera and a light. Nothing else.",
+  "category": "Blank",
+  "version": "1.0.0",
+  "availability": "available",
+  "order": 0,
+  "symbol": "cube.transparent",
+  "requires": {
+    "sceneSchemaVersion": 1
+  },
+  "startScene": "scenes/Main.scene.json",
+  "licenses": [
+    {
+      "name": "MIT",
+      "file": "LICENSES/MIT.txt",
+      "covers": "Scene and project files"
+    }
+  ]
+}

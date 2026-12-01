@@ -1,0 +1,166 @@
+# The Hydro manual, published with GitHub Pages (.github/workflows/docs.yml).
+# The pages are docs/index.md and the Markdown files of docs/wiki and docs/behaviors: they are
+# written there, with the code they describe. Internal documents of docs/
+# (plans, specs, decisions) are left out of the site.
+#
+# English is the default language. A page `name.md` is in English; its French
+# version is `name.fr.md`, next to it. A new page or behavior sheet is added to
+# `nav` below, and its title to the French `nav_translations`.
+site_name: Hydro Manual
+site_description: Learn to make a game with Hydro Studio
+site_url: https://dgadacha.github.io/hydro/
+repo_url: https://github.com/dgadacha/hydro
+repo_name: dgadacha/hydro
+edit_uri: edit/main/docs/
+copyright: Deedoo Labs — MIT License
+
+docs_dir: docs
+exclude_docs: |
+  /PLAN.md
+  /STATUS.md
+  /REQUIREMENTS.md
+  /NATIVE_BEHAVIORS.md
+  /STUDIO_MAC_FIRST_UI_UX.md
+  /STUDIO_NATIVE_TEMPLATES.md
+  /FPS_CONTROLLER_PRESETS.md
+  /HYDRO_REBRANDING.md
+  /HYDRO_STUDIO_COLOR_PALETTE.md
+  /adr/
+  /assets/brand/source/
+
+theme:
+  name: material
+  language: en
+  logo: assets/brand/hydro-symbol-mono-white.png
+  favicon: assets/brand/hydro-symbol.png
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  features:
+    - navigation.sections
+    - navigation.expand
+    - navigation.footer
+    - navigation.top
+    - search.highlight
+    - content.action.edit
+
+extra_css:
+  - wiki/hydro.css
+
+plugins:
+  - search
+  - i18n:
+      docs_structure: suffix
+      fallback_to_default: true
+      reconfigure_material: true
+      reconfigure_search: true
+      languages:
+        - locale: en
+          default: true
+          name: English
+          build: true
+        - locale: fr
+          name: Français
+          build: true
+          site_name: Manuel de Hydro
+          site_description: Apprendre à créer un jeu avec Hydro Studio
+          nav_translations:
+            Home: Accueil
+            Getting Started: Prise en main
+            Install and Launch Studio: Installer et lancer Studio
+            Your First Project: Créer son premier projet
+            The Studio Window: La fenêtre de Studio
+            Building a Scene: Construire une scène
+            Objects: Les objets
+            The Viewport: Le viewport
+            Components: Les composants
+            3D Models: Les modèles 3D
+            Bringing the Game to Life: Donner vie au jeu
+            Links: Les liaisons
+            Game Interface: L'interface de jeu
+            Win, Lose and Restart: Gagner, perdre et recommencer
+            Play and Export: Tester et publier
+            Playing in Studio: Jouer dans Studio
+            Exporting a Game: Exporter son jeu
+            Tutorials: Tutoriels
+            A Small FPS: Un petit FPS
+            Component Reference: Référence des composants
+            Overview: Vue d'ensemble
+            Links in Detail: Les liaisons en détail
+            Help: Aide
+            Keyboard Shortcuts: Raccourcis clavier
+            Troubleshooting: Problèmes fréquents
+            Glossary: Glossaire
+
+markdown_extensions:
+  - tables
+  - admonition
+  - toc:
+      permalink: true
+
+nav:
+  - Home: index.md
+  - Getting Started:
+      - Install and Launch Studio: wiki/getting-started/install.md
+      - Your First Project: wiki/getting-started/first-project.md
+      - The Studio Window: wiki/getting-started/studio-window.md
+  - Building a Scene:
+      - Objects: wiki/scene/objects.md
+      - The Viewport: wiki/scene/viewport.md
+      - Components: wiki/scene/components.md
+      - 3D Models: wiki/scene/3d-models.md
+  - Bringing the Game to Life:
+      - Links: wiki/gameplay/links.md
+      - Game Interface: wiki/gameplay/game-interface.md
+      - Win, Lose and Restart: wiki/gameplay/game-flow.md
+  - Play and Export:
+      - Playing in Studio: wiki/play-and-export/play.md
+      - Exporting a Game: wiki/play-and-export/export.md
+  - Tutorials:
+      - A Small FPS: wiki/tutorials/first-fps.md
+  - Component Reference:
+      - Overview: wiki/reference/components.md
+      - Movement:
+          - First Person Controller: behaviors/first-person-controller.md
+          - Character Motor: behaviors/character-motor.md
+          - Player Input: behaviors/player-input.md
+          - Follow Target: behaviors/follow-target.md
+          - Aim Controller: behaviors/aim-controller.md
+      - Camera:
+          - First Person Camera: behaviors/first-person-camera.md
+          - Third Person Camera: behaviors/third-person-camera.md
+          - Top Down Camera: behaviors/top-down-camera.md
+      - Combat:
+          - Health: behaviors/health.md
+          - Weapon: behaviors/weapon.md
+          - Contact Damage: behaviors/contact-damage.md
+          - Death Action: behaviors/death-action.md
+      - Gameplay:
+          - Score: behaviors/score.md
+          - Collectible: behaviors/collectible.md
+          - Timer: behaviors/timer.md
+          - Interactable: behaviors/interactable.md
+          - Game Flow: behaviors/game-flow.md
+      - Interface:
+          - UI Text: behaviors/ui-text.md
+          - Crosshair: behaviors/crosshair.md
+      - World:
+          - Kill Zone: behaviors/kill-zone.md
+          - Checkpoint: behaviors/checkpoint.md
+      - Links in Detail: behaviors/links.md
+  - Help:
+      - Keyboard Shortcuts: wiki/help/shortcuts.md
+      - Troubleshooting: wiki/help/troubleshooting.md
+      - Glossary: wiki/help/glossary.md

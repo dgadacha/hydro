@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "first-person",
+  "name": "First Person",
+  "description": "Walk, sprint and jump, seen through the player's eyes.",
+  "category": "Gameplay",
+  "version": "1.0.0",
+  "availability": "available",
+  "order": 1,
+  "symbol": "eye",
+  "requires": {
+    "sceneSchemaVersion": 1
+  },
+  "startScene": "scenes/Main.scene.json",
+  "licenses": [
+    {
+      "name": "MIT",
+      "file": "LICENSES/MIT.txt",
+      "covers": "Scene and project files"
+    }
+  ],
+  "preview": "preview.png"
+}

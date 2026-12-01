@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "id": "scene-main",
+  "name": "Main",
+  "objects": [
+    {
+      "id": "6638f47e-232e-4ffb-8c83-6186e500c24a",
+      "name": "Camera",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Camera": {
+          "far": 1000,
+          "fovY": 0.785398,
+          "near": 0.1
+        },
+        "Transform": {
+          "position": [
+            4.5,
+            3.5,
+            7.5
+          ],
+          "rotation": [
+            -0.158493,
+            0.263299,
+            0.0439,
+            0.950593
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "id": "4eb4cc32-588c-4baa-a6aa-8f5db6331a95",
+      "name": "Sun",
+      "parent": null,
+      "active": true,
+      "components": {
+        "DirectionalLight": {
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "illuminance": 10000,
+          "shadows": true
+        },
+        "Transform": {
+          "position": [
+            4,
+            8,
+            3
+          ],
+          "rotation": [
+            -0.43359,
+            0.391152,
+            0.216795,
+            0.782304
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    }
+  ]
+}

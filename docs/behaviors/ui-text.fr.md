@@ -1,0 +1,29 @@
+# UI Text
+
+Identifiant : `hydro.ui_text`, version 1. Catégorie : Interface.
+
+Une ligne de texte par-dessus le jeu : un score, une santé, un message. Elle peut montrer une valeur du jeu en cours. Elle n'apparaît qu'en Play et dans le jeu exporté, jamais dans la vue d'édition.
+
+| Propriété | Clé | Défaut | Règle |
+| --- | --- | --- | --- |
+| Text | `text` | `{value}` | 200 caractères au plus ; `{value}` est remplacé par la valeur suivie |
+| Source | `source` | vide | l'objet dont la valeur est montrée ; vide : cet objet |
+| Value | `value` | vide | `Composant.clé`, par exemple `Health.current` ; vide : le texte tel quel |
+| Decimals | `decimals` | 0 | de 0 à 3 |
+| Anchor | `anchor` | Top Left | un coin, un bord ou le centre de l'écran |
+| Offset X, Offset Y | `offsetX`, `offsetY` | 24 pt | distance à l'ancre, vers l'intérieur de l'écran ; au centre, vers la droite et le bas |
+| Size | `size` | 24 pt | hauteur des lettres, de 1 à 400 |
+| Color | `color` | blanc | |
+| Visible at Start | `visible` | oui | |
+
+- **Actions :** Show et Hide.
+- L'inspecteur propose dans Value les valeurs en direct des comportements de la source : Health › Current, Score › Value, Timer › Time, Weapon › Ammo, etc.
+- Une valeur absente (source supprimée, comportement retiré) s'écrit `-`. Un nombre s'écrit avec Decimals chiffres après la virgule, un oui/non en `Yes`/`No`, une position en trois nombres séparés par des virgules.
+- Pendant Play, l'inspecteur affiche « Shown » (le texte tel qu'il est dessiné) et « Visible ».
+- Les tailles sont en points : le texte garde la même taille sur un écran Retina.
+
+Limites :
+
+- La police par défaut ne contient que les caractères ASCII : pas d'accents. L'import d'une police viendra plus tard.
+- Un seul texte par objet : pour plusieurs textes, plusieurs objets.
+- Un objet désactivé par une Death Action garde son texte : le cacher par un lien vers Hide.

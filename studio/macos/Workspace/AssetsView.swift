@@ -1,0 +1,151 @@
+import AppKit
+import StudioKit
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// Bottom panel, Assets tab: the files of the project's `assets` folder.
+/// Models can be imported and placed in the scene. Images and audio files
+/// are listed; nothing uses them yet.
+struct AssetsView: View {
+    @ObservedObject var model: StudioModel
+    let commands: CommandRegistry
+    @State private var selection: AssetItem.ID?
+    @State private var search = ""
+    @State private var isTargeted = false
+
+    private var items: [AssetItem] {
+        let needle = search.trimmingCharacters(in: .whitespaces).lowercased()
+        return needle.isEmpty ? model.assets : model.assets.filter { $0.path.lowercased().contains(needle) }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: DS.Space.s) {
+                SearchField("Filter assets", text: $search).frame(maxWidth: 240)
+                Spacer(minLength: 0)
+                Button {
+                    if let item = selected { model.addModelToScene(path: item.path) }
+                } label: {
+                    Label("Add to Scene", systemImage: "plus.viewfinder")
+                }
+                .disabled(selected?.kind != .model)
+                .help("Create an object that shows the selected model")
+                Button {
+                    commands.perform("file.importModel")
+                } label: {
+                    Label("Import Model…", systemImage: "square.and.arrow.down")
+                }
+            }
+            .padding(.horizontal, DS.Space.m)
+            .padding(.vertical, DS.Space.s)
+            Divider()
+            if model.assets.isEmpty {
+                EmptyState(
+                    "No Assets", message: "Import a .glb model, or drop one here from the Finder.",
+                    systemImage: "shippingbox")
+            } else if items.isEmpty {
+                EmptyState("No Results", message: "No asset path contains “\(search)”.", systemImage: "magnifyingglass")
+            } else {
+                List(items, selection: $selection) { item in
+                    HStack(spacing: DS.Space.s) {
+                        Image(systemName: icon(item.kind))
+                            .frame(width: DS.Size.icon)
+                            .foregroundStyle(DS.Color.textSecondary.color)
+                            .accessibilityHidden(true)
+                        Text(item.name).font(DS.Font.body).lineLimit(1)
+                        Spacer(minLength: DS.Space.s)
+                        Text(item.path)
+                            .font(DS.Font.secondary)
+                            .foregroundStyle(DS.Color.textSecondary.color)
+                            .lineLimit(1)
+                            .truncationMode(.head)
+                    }
+                    .tag(item.id)
+                    .accessibilityElement(children: .combine)
+                }
+                .listStyle(.inset)
+                .scrollContentBackground(.hidden)
+                .contextMenu(forSelectionType: AssetItem.ID.self) { ids in
+                    if let item = model.assets.first(where: { ids.contains($0.id) }) {
+                        Button("Add to Scene") { model.addModelToScene(path: item.path) }
+                            .disabled(item.kind != .model)
+                        Button("Show in Finder") { reveal(item) }
+                    }
+                } primaryAction: { ids in
+                    if let item = model.assets.first(where: { ids.contains($0.id) }), item.kind == .model {
+                        model.addModelToScene(path: item.path)
+                    }
+                }
+                .accessibilityLabel("Project assets")
+            }
+        }
+        .background(DS.Color.panel.color)
+        .overlay {
+            if isTargeted {
+                RoundedRectangle(cornerRadius: DS.Radius.popover)
+                    .strokeBorder(DS.Color.accent.color, lineWidth: 2)
+                    .padding(DS.Space.xs)
+            }
+        }
+        // Files dropped from the Finder are copied into the project.
+        .dropDestination(for: URL.self) { urls, _ in
+            let imported = urls.filter(\.isFileURL).compactMap { model.importModel(from: $0) }
+            selection = imported.last
+            return !imported.isEmpty
+        } isTargeted: {
+            isTargeted = $0
+        }
+    }
+
+    private var selected: AssetItem? {
+        model.assets.first { $0.id == selection }
+    }
+
+    private func icon(_ kind: AssetItem.Kind) -> String {
+        switch kind {
+        case .model: "cube.transparent"
+        case .image: "photo"
+        case .audio: "waveform"
+        case .other: "doc"
+        }
+    }
+
+    private func reveal(_ item: AssetItem) {
+        guard let root = model.projectURL else { return }
+        NSWorkspace.shared.activateFileViewerSelecting([
+            root.appendingPathComponent(AssetLibrary.folderName).appendingPathComponent(item.path)
+        ])
+    }
+}
+
+/// Bottom panel: Assets and Diagnostics.
+struct BottomPanelView: View {
+    enum Tab: String, CaseIterable, Identifiable {
+        case assets = "Assets"
+        case diagnostics = "Diagnostics"
+        var id: String { rawValue }
+    }
+
+    @ObservedObject var model: StudioModel
+    let commands: CommandRegistry
+    @AppStorage("bottomPanelTab") private var tab = Tab.assets.rawValue
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Picker("Panel", selection: $tab) {
+                ForEach(Tab.allCases) { Text($0.rawValue).tag($0.rawValue) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+            .padding(.vertical, DS.Space.xs)
+            Divider()
+            if tab == Tab.diagnostics.rawValue {
+                DiagnosticsView(diagnostics: model.diagnostics, model: model)
+            } else {
+                AssetsView(model: model, commands: commands)
+            }
+        }
+        .background(DS.Color.panel.color)
+    }
+}

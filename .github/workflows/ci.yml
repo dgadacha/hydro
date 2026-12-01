@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  # macOS is the platform D2O is built and validated on (ADR 0003).
+  macos:
+    name: macOS ARM64
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      # Installs the toolchain pinned in rust-toolchain.toml, with its components.
+      - name: Install toolchain
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Tests
+        run: cargo test --workspace --locked
+      - name: Player has no editor dependency
+        run: |
+          if cargo tree -p player --locked --edges normal | grep -E '(egui|engine-editor|engine-ffi)'; then
+            echo "player must not depend on the editor"; exit 1
+          fi
+      - name: Engine library for Studio has no window system of its own
+        run: |
+          if cargo tree -p engine-ffi --locked --edges normal | grep -E '(winit|egui)'; then
+            echo "engine-ffi must not depend on winit or egui"; exit 1
+          fi
+      - name: Studio tests
+        run: scripts/build-studio.sh test
+      - name: Release build
+        run: cargo build --release --locked -p player
+      - uses: actions/upload-artifact@v4
+        with:
+          name: d2o-macos-arm64
+          path: target/release/player
+          if-no-files-found: error
+
+  # Windows is a future target of the runtime, not of the MVP. This job only
+  # keeps the Rust code compiling and its tests passing there, so that the
+  # port does not rot. A failure here is shown but does not fail the run.
+  windows:
+    name: Windows x64 (informative)
+    runs-on: windows-2025
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Tests
+        run: cargo test --workspace --locked

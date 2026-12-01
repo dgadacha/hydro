@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "third-person",
+  "name": "Third Person",
+  "description": "Walk, sprint and jump, followed by an orbit camera.",
+  "category": "Gameplay",
+  "version": "1.0.0",
+  "availability": "comingSoon",
+  "order": 2,
+  "symbol": "figure.walk",
+  "requires": {
+    "sceneSchemaVersion": 1
+  },
+  "startScene": "scenes/Main.scene.json",
+  "licenses": [
+    {
+      "name": "MIT",
+      "file": "LICENSES/MIT.txt",
+      "covers": "Scene and project files"
+    }
+  ],
+  "preview": "preview.png"
+}

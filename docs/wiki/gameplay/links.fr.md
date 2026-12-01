@@ -1,0 +1,61 @@
+# Les liaisons : quand ceci arrive, faire cela
+
+[Accueil](../../index.md) › Donner vie au jeu
+
+Les comportements se parlent par des **liaisons**. Une liaison relie un **événement** d'un objet à une **action** d'un autre objet :
+
+> Quand la **caisse** meurt (Health › On Died), **Game** termine la partie (Game Flow › End Game).
+
+Pas de code, pas de graphe : chaque liaison est une ligne dans l'inspecteur.
+
+![Trois liaisons sur la mort d'une caisse](../images/crate-links.png)
+
+## Créer une liaison
+
+1. Sélectionnez l'objet dont l'événement vous intéresse (la caisse).
+2. Dans l'inspecteur, sous le comportement qui annonce l'événement (Health), ouvrez **Events**.
+3. Cliquez sur **+** à droite de l'événement (On Died).
+4. Choisissez l'objet cible, puis l'action (Game › Game Flow › End Game).
+
+La liaison s'affiche sous l'événement : « Game ▸ Game Flow ▸ End Game ».
+
+## Les paramètres
+
+Certaines actions ont un nombre à régler : la quantité de points d'un **Add**, les dégâts d'un **Damage**, le délai d'un **Restart**. Il s'affiche sous la liaison. Il vaut 1 au départ.
+
+## Plusieurs actions pour un événement
+
+Un événement peut avoir autant de liaisons que nécessaire. Elles tournent **de haut en bas**.
+
+- Pour changer l'ordre : survolez une liaison, puis les flèches ↑ ↓ ; ou clic droit › **Move Up** / **Move Down**.
+- Pour remplacer l'action : cliquez sur le texte de la liaison et choisissez-en une autre.
+- Pour la retirer : le bouton **−**, ou clic droit › **Remove Link**.
+
+## Ce qui peut être relié
+
+| Comportement | Événements | Actions |
+| --- | --- | --- |
+| Health | On Damaged, On Healed, On Died | Damage, Heal, Kill, Revive |
+| Score | On Changed | Add, Reset |
+| Timer | On Finished | Start, Stop, Reset |
+| Weapon | On Fired, On Hit, On Reloaded | Fire, Reload |
+| Death Action | On Executed | Execute |
+| Collectible | On Collected | |
+| Interactable | On Interact | |
+| Kill Zone | On Entered | |
+| Checkpoint | On Reached | |
+| Game Flow | | End Game, Restart |
+| UI Text | | Show, Hide |
+
+## Quand une liaison ne marche pas
+
+Une liaison qui ne pourra pas tourner porte un **triangle d'avertissement** ; le pointeur posé dessus dit pourquoi : cible supprimée, comportement retiré ou éteint, boucle de liaisons… Elle n'est jamais effacée à votre place et elle n'empêche pas de jouer : elle est simplement ignorée.
+
+## Bon à savoir
+
+- Une action se fait une seule fois par événement, quelle que soit la vitesse d'affichage.
+- Une boucle (A déclenche B qui déclenche A) ne bloque pas le jeu : elle fait un tour par pas de simulation.
+- Dupliquer un objet duplique ses liaisons.
+- Retirer un comportement retire ses liaisons.
+
+Pour le détail : la [fiche des liaisons](../../behaviors/links.md).

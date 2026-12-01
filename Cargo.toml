@@ -1,0 +1,59 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/engine-core",
+    "crates/engine-scripting",
+    "crates/engine-runtime",
+    "crates/engine-editor-api",
+    "crates/engine-ffi",
+    "crates/player",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+rust-version = "1.97.1"
+
+[workspace.dependencies]
+# Feature list kept explicit: no 2D, no gamepad, no web backends.
+# `bevy_winit` is not here: only the binaries that own a window enable it.
+# D2O Studio hosts the engine in an AppKit view and must not start winit.
+bevy = { version = "=0.20.1", default-features = false, features = [
+    "default_app",
+    "std",
+    "multi_threaded",
+    "3d_bevy_render",
+    "scene",
+    # Game interface (UI Text, Crosshair): the Play world and the player only;
+    # the editing world turns these plugins off (engine-editor-api).
+    "bevy_ui",
+    "bevy_ui_render",
+    "bevy_text",
+    "default_font",
+] }
+bevy_rapier3d = { version = "=0.37.0", default-features = false, features = ["dim3"] }
+rquickjs = { version = "=0.15.0", default-features = false, features = ["std"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+uuid = { version = "1.29.3", features = ["v4", "serde"] }
+# Same glam as Bevy 0.20.1, so that the math agrees on both sides.
+glam = "=0.33.12"
+engine-core = { path = "crates/engine-core" }
+engine-scripting = { path = "crates/engine-scripting" }
+engine-runtime = { path = "crates/engine-runtime" }
+engine-editor-api = { path = "crates/engine-editor-api" }
+raw-window-handle = "0.6.2"
+
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 3
+debug = false
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

@@ -1,0 +1,7 @@
+# Scenes and project files are compared byte for byte by a test, and written
+# with LF by the engine on every platform.
+*.json text eol=lf
+*.md text eol=lf
+*.rs text eol=lf
+*.glb binary
+*.png binary

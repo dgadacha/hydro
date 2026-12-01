@@ -1,0 +1,9 @@
+/target
+.engine/cache/
+.DS_Store
+/artifacts
+/dist
+/studio/macos/.build
+
+# Manual site built by mkdocs
+/site

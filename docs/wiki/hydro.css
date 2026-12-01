@@ -1,0 +1,14 @@
+/* Hydro colors for the manual site (mkdocs.yml). */
+:root {
+  --md-primary-fg-color: #0b1220;
+  --md-primary-fg-color--light: #1c2638;
+  --md-primary-fg-color--dark: #05080f;
+  --md-accent-fg-color: #38bdf8;
+}
+[data-md-color-scheme="slate"] {
+  --md-default-bg-color: #11151c;
+  --md-typeset-a-color: #7dd3fc;
+}
+[data-md-color-scheme="default"] {
+  --md-typeset-a-color: #0369a1;
+}

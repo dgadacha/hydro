@@ -1,0 +1,228 @@
+# Verification status
+
+This file lists only what has actually been run. What could not be run is stated as such.
+
+Machine: MacBook Pro Apple M3 Pro, macOS 26.6.2, built-in Retina 120 Hz display, Metal backend. Tools: rustc 1.100.1, Xcode 26.2, Swift 6.2.3. Date: 2026-11-30.
+
+## Commands
+
+From the repository root:
+
+| Purpose | Command |
+| --- | --- |
+| Build D2O Studio (debug) | `scripts/build-studio.sh` |
+| Build D2O Studio (release) | `scripts/build-studio.sh release` |
+| Launch Studio | `open "dist/Hydro Studio.app"` |
+| Open Studio on the example | `"dist/Hydro Studio.app/Contents/MacOS/HydroStudio" --project examples/basic-scene` |
+| Studio self-test | `"dist/Hydro Studio.app/Contents/MacOS/HydroStudio" --project examples/basic-scene --self-test "$PWD/artifacts/studio-selftest.json"` |
+| Swift tests | `scripts/build-studio.sh test` |
+| Rust tests | `cargo test --workspace` |
+| Studio memory by category | `scripts/measure-memory.sh [project]` |
+| Runtime alone | `cargo run -p player` |
+| Runtime smoke test | `cargo run -p player -- --smoke-frames 240 --screenshot artifacts/player.png` |
+
+## Run on macOS ARM64
+
+| Check | Result |
+| --- | --- |
+| `cargo fmt --all --check` | OK |
+| `cargo clippy --workspace --all-targets --locked -- -D warnings` | OK, no warnings |
+| `cargo test --workspace --locked` | 215 tests, 215 passed (2026-12-01, after the refocus) |
+| Swift tests (`scripts/build-studio.sh test`) | 85 tests, 85 passed (2026-12-01, after the refocus) |
+| CI of commit `1d674eb` (B5a) | macOS ARM64 and Windows x64: success |
+| Studio self-test, release, `examples/basic-scene` | 134 checks out of 134 (2026-12-01, after the refocus: the 13 Third Person and Top Down checks are turned off). Reference run just before, same code minus the refocus: 145 out of 147, both failures with Studio not in the foreground at the start (window hidden, palette not opened). Runs made while the Mac is in use fail this way, which the test itself reports. |
+| Studio self-test, release, `benchmarks/cubes-1000` | 60 out of 61: the palette did not open, since Studio was no longer the active application (see the limitations). The editing checks specific to the example are skipped there. |
+| `git status` on `examples/`, `benchmarks/`, `templates/` after the runs | clean: the self-test only edits temporary copies |
+| Shipped scenes in the exact form Save writes (test `shipped_scenes_are_stored_as_save_writes_them`) | OK after rewrite: opening then saving no longer reorders anything |
+| Player smoke test on `examples/basic-scene` and on `templates/empty-3d/project` | 4 checks out of 4 each |
+| Phase 1, room built by hand by the user from Empty 3D (2026-12-01) | Passed. New Project window: only Empty 3D and First Person selectable, the four others in Coming Soon. Floor and four walls as cubes (input in the inspector, ⌘D, Rename), camera and sun set up, `.glb` gem imported then added to the scene, Play and Stop, save, close and reopen identical, export then launch of `Salle.app` by double-click in the Finder: no macOS warning, same image, ⌘Q quits. The user reported no friction. |
+| Color grayed out for a model (2026-12-01) | Catalog rule `enabledBy` with `present` (catalog version 7). Tests: 216 Rust, 86 Swift, including the rule alone and the engine's real catalog. Checked on screen by the user: Color grayed out on the gem with its explanation, active on a wall. CI of `a6d1d63` green (macOS and Windows). Reference self-test on `a6d1d63`, two runs: 131 then 133 out of 134. All failures with Studio not in the foreground (window hidden: black viewport image; keys released on loss of focus during sprint and crouch), the Mac being in use during the runs. |
+| Feedback from the P2b trial (2026-12-01, not committed) | Fixed: a text shown by the same event as End Game stayed hidden at 120 Hz (End Game moves to the fixed step, test that reproduced the case); a field typed without Enter was lost on Play or Save (Play and Save first commit the field being edited). Tried again by the user, everything works. Requested additions: links of an event reordered (arrows on hover, right-click, one Undo); titles of collapsible blocks clickable; Group (⌘G, Object menu and right-click) which puts the selection under an empty object without moving anything, renamed right away in the list; one icon per role in the list (character, text, crosshair, Game Flow, health, zones…, folder for an empty object that has children). Tests: 229 Rust, 91 Swift. Self-test: 138 out of 138. |
+| End of game and restart, P2b (2026-12-01, not committed) | Game Flow (catalog version 10): End Game stops the fixed loop and the mouse, the frame and the interface continue; Restart recreates the scene from the document during Update, before Rapier forgets the old bodies in PostUpdate. Tests: 228 Rust (including 4 on Game Flow: freeze with frames that continue, restart with the same identifiers and as many colliders as at the start, second request ignored and delay held by Pause, carrier destroyed), 87 Swift. Self-test: 138 out of 138; the dummy's death freezes the game through a link, then Restart (2 s) brings it back to life, "HP 100" displayed. Play at 247 ms. |
+| Game interface, P2a (2026-12-01, not committed) | UI Text and Crosshair (catalog version 9), Bevy features `bevy_ui`, `bevy_ui_render`, `bevy_text`, `default_font`, turned off in the editing world. Tests: 224 Rust (including 6 on the interface: followed value, Show and Hide, absent value, inactive object, nodes removed with the object), 87 Swift (Text and Value fields, suggested values). Player on a copy of the First Person template: text and crosshair drawn, sharp on Retina. Self-test: 136 out of 136, including "a UI Text shows the health of the dummy as it changes" (HP 75 after a shot); engine screenshot in Studio (`artifacts/studio-combat-game.png`): text bottom left at 24 pt, crosshair at the exact center of the viewport. First run at 130 out of 136 with the window hidden (Play at 1055 ms): A/B the same day, Mac idle, with and without the interface in the game world: Play 326 versus 248 ms, memory before the cycles 723 versus 705 MiB, a difference of the same order as the noise between two runs. Without the sprite plugins, Play crashes: `bevy_ui` needs them. Tried by the user in Studio the same day (Test FPS project: Crosshair, UI Text "AMMO {value}" on Weapon › Ammo bottom left): everything works. |
+| Presets reduced to Modern (2026-12-01) | Choice option `comingSoon` (catalog version 8), refused by the engine. Tests: 218 Rust, 86 Swift. Self-test: 129 out of 135, the three preset checks passed (Arena refused with its reason, Custom, back to Modern with Undo); the six failures with the window invisible from launch (screen locked or window covered). Menu checked on screen by the user: four presets grayed out "Coming Soon", Modern selectable. |
+
+Rust tests per crate: `engine-core` 48 (scene format, commands, history, catalog, atomic write, behavior enabling), `engine-runtime` 43 (Health; the character in a real physics world: walk, sprint, diagonal, jump, steps, slopes, walls, sensors, display rate from 20 to 240 Hz; first-person camera), `engine-scripting` 7, `engine-editor-api` 12 (camera, picking and gizmo geometry), `engine-ffi` 6.
+
+Swift tests of the bridge, against the real Rust library: catalog, edit then undo and redo, refused transaction without effect, save then identical reopen, numbers written without noise (`0.1` stays `0.1`), selection and tools, 50 edits then 50 undos with no extra object.
+
+### What the Studio self-test covers
+
+The application drives its real windows through the same commands as the user, then quits with an error code if a check fails. It uses its own settings (`com.deedoolabs.d2o.studio.selftest`) and does not touch the user's recents.
+
+Viewport (M0): Metal layer, geometry after each resize, continuous resize, mouse and scroll wheel, frame presented, 20 detach/attach cycles, minimize, full screen, per-frame cost.
+
+Shell (M1):
+
+1. Studio is the active application;
+2. the navigator lists the objects that the engine announces, at the same scene revision;
+3. selecting an object feeds the inspector; the window carries the name of the project and the scene;
+4. at 1024 × 640, each panel keeps its minimum size, without overlap, and the viewport stays at least 320 × 240;
+5. each panel hides and comes back to its size through its command, whose title switches from "Hide" to "Show";
+6. hiding panels never recreates the viewport surface;
+7. each command of the registry has a menu item and vice versa; no duplicate shortcut; menu enabling follows the command;
+8. the palette finds and runs a command, selects a scene object, shows nothing for a nonsense search;
+9. dark, light, system appearance;
+10. Tab leaves the viewport (filter, object list) and comes back to it;
+11. closing the project shows Welcome with the project at the top of the recents; the layout (hidden panel, width) is restored on reopening;
+12. New Project opens its sheet, Settings opens its window;
+13. a folder without `project.json` is refused with a message, the open project stays open;
+14. a project is created from the embedded template and opens; recreating at the same place is refused;
+15. a recent whose folder has disappeared stays listed, marked unavailable;
+16. a project whose scene is refused by the engine, opened while another is open: message, back to Welcome, never zero windows;
+17. closing the project window like the user (`performClose`) closes the project and shows Welcome;
+18. creating a project with the New Project sheet open closes the sheet and Welcome.
+
+Editing (M2), in a temporary copy of the project:
+
+19. an edit (command, world rebuild, new snapshot) takes less than 100 ms; undoing each step makes the scene unmodified;
+20. New Cube creates and selects the object; the window marks the scene modified and the menu shows "Undo New Cube";
+21. rename, change a single position axis and a single rotation angle, without touching the other values;
+22. an invalid value is refused with its reason, the scene does not change;
+23. Add Component also adds what the component needs; removing a needed component is refused;
+24. duplicate, delete, undo, redo;
+25. reparent, refusal of a cycle, Move to Root, Move Up;
+26. an edit on two selected objects forms a single undo step;
+27. a click in the viewport selects the object under the pointer; a click in empty space deselects;
+28. dragging a move handle moves the object on that axis only, in one step; Escape cancels the drag; the camera does not turn meanwhile;
+29. Q, W, E, R change tool in the viewport and stay text in a field; ⌘Z undoes the text there;
+30. a `.glb` model is copied into the project and placed in the scene; another format is refused with an explanation;
+31. Save writes the file and removes the modification mark;
+32. closing with changes asks the question; Cancel keeps everything, Don't Save discards the change, Save saves before closing;
+33. **M2 gate**: the reopened scene is exactly the one that was saved, with the hierarchy, the GLB model and a component unknown to Studio;
+34. the embedded templates are all valid; exactly Empty 3D and First Person are available, the four others announced without being selectable; the created project keeps a record of its template and does not contain `template.json`;
+35. **Play**: the game starts in under one second in the same viewport; the window shows it, the editing commands are turned off;
+36. the game simulates (a body falls) and runs Health with the value set in the editor, unsaved; the edited scene does not move;
+37. the game image comes from the scene's camera; an edit attempted during the game is refused with its reason;
+38. Pause freezes the simulation and keeps drawing; Resume resumes; Stop gives back the viewport and the scene is identical, history included;
+39. Play without an active camera is refused with what to do; 20 Play/Stop cycles without error, stable memory; closing the project during the game stops the game;
+40. **Export**: `Export Game` saves the scene, builds an application; moved elsewhere and launched, it loads the scene, simulates, and carries Health with the value set;
+41. **First Person**: a project created from the template opens with its player selected; in Play the game takes the keyboard and requests the pointer;
+42. through real events sent to the viewport, on the First Person Controller in the Modern preset: W moves forward at 5 m/s, Shift sprints at 7.5 m/s, C crouches at 2 m/s and releasing it stands back up, Space jumps 0.74 m (0.76 expected, read every 20 ms) and the player falls back;
+43. a click captures the pointer and the mouse turns the view (a quarter turn, then W goes in the new direction); Escape gives back the pointer and releases the keys; Stop gives it back too;
+44. choosing a preset announced as "Coming Soon" (Arena) is refused without changing anything; going back to Modern writes its values and keeps the camera, a single Undo gives back the old ones; a value changed by hand switches the preset to Custom; this speed is the game's speed at the next Play; Play is refused if the controller's camera has been deleted.
+
+Last run: 134 checks out of 134, release build, 2026-12-01. This numbered list dates from B2a; the checks added since are described with each batch in the limitations below.
+
+Images produced in `artifacts/` and looked at: viewport (lit scene with shadows), viewport with grid, selection outline and move handles, workspace in dark and in light, editable inspector and Assets tab, Welcome with the icon, New Project sheet, Settings, palette.
+
+## Measurements (release)
+
+| Measurement | Value | Target |
+| --- | --- | --- |
+| Cost of `tick` on the main thread, median | 0.9 ms (8 objects), 0.9 to 1.1 ms (1000 cubes) | — |
+| Cost of `tick`, p95 | 1.4 to 1.9 ms | half a frame: 4.2 ms |
+| Cost of `tick` at the last run (B2a) | median 2.5 ms, p95 2.9 ms: higher than the usual 0.9 ms, not explained, to be measured again with the Mac idle | — |
+| Cost of `tick`, worst of the last 240 frames | 1.6 to 6.0 ms | 8.33 ms at 120 Hz |
+| Rate | 114 to 122 ticks/s on a 120 Hz display | — |
+| One edit end to end, 9 objects | median 0.6 ms, worst 1.8 ms | < 100 ms |
+| One edit end to end, 1002 objects | median 60 to 64 ms, worst 73 to 79 ms | < 100 ms |
+| Opening a project (session creation) | 38 to 52 ms | — |
+| Create a project from Empty 3D and open it | 420 ms | < 10 s |
+| First frame after attaching the viewport | 118 to 135 ms | — |
+| Play: from the click to the first game frame | 200 to 310 ms; 254 to 326 ms with the game interface (P2a), about 80 ms more | < 1 s |
+| Exporting a game | 240 to 260 ms | — |
+| Exported game (example scene) | 53 MiB; 62 MiB with the game interface (P2a) | empty runtime < 30 MB |
+| `D2O Studio.app` | 134 MiB, of which 53 is runtime; `Hydro Studio.app` 159 MB with the game interface (P2a), binary 100.5 MB instead of 85.3, player 65.6 MB instead of 56.4 | < 100 MB |
+| Idle memory footprint, Studio open on the example | 348 MB | < 300 MB |
+
+**An edit on 1000 objects is close to the limit.** After each command, the world is rebuilt in full from the document and Studio reads the whole scene again. It is simple and safe; at 1000 objects it costs 60 ms. We will have to rebuild only what changed before aiming at larger scenes.
+
+**Main thread.** The viewport presents without vertical sync (`PresentMode::AutoNoVsync`): the rate is that of the display link that calls `tick`. Before this setting, the p95 was around 7 ms.
+
+**Memory over 60 Play/Stop cycles** (self-test, release): 787 MiB before, 815 after 20 cycles, 778 after 40, 805 after 60. A plateau with noise of about 20 MiB, not a slope: no leak from the game world. The check's 5 % threshold is close to this noise and failed once (754.6 → 796.9).
+
+**Memory.** Idle, Studio open on the example: 348 MB at the end of B1, as after M1 (343 to 349). During Play, the self-test records a peak of 110 to 200 MiB above the editor alone: two worlds coexist.
+
+**Two memory regimes, cause unknown.** During M2, the same measurement gave 535 to 595 MB, and the rebuilt M1 build then gave 523 to 621 MB: M2 was not the cause. I had assumed that two external displays were the reason. That is contradicted: the 348 MB at the end of B1 were measured with these two displays still plugged in. So there are two regimes, around 350 and 550 MB, and I do not know what makes it switch from one to the other.
+
+M1 memory trials, built-in display only: editor shadows at 1024 instead of 2048, from 395 to 337 MB (reproducible, kept). The MSAA and render scale trials are inconclusive: I did not check that these settings were applied, and two results contradict each other. About 195 MB of graphics memory remain of unidentified origin.
+
+## Not run
+
+- **Real clicks in the interface.** The self-test goes through the commands and the models. Nobody has clicked a toolbar button, a menu item, a recents row or the Create button. Keyboard shortcuts are not typed: only their presence and uniqueness in the menus are checked.
+- **VoiceOver, Full Keyboard Access, Increase Contrast, Reduce Motion**: labels and settings written, no trial.
+- **Trackpad** (pinch, two-finger scroll): code present, no real event.
+- **Second display** and display change.
+- **Moving the dividers with the mouse**: the positions are set by the test, not dragged.
+- **Toolbar**: in the window images, its buttons appear as white pills (the system material is not rendered off screen). Their icons and position have not been seen.
+- **Screen tearing**: presentation without vertical sync is validated by numbers only.
+- **Look of the viewport next to the panels**: the window images do not contain the Metal rendering; it is checked separately.
+- **Play/Stop**: does not exist yet (M3).
+- **Windows**: no local run. CI compiles and tests the Rust code there, in a reduced and non-blocking job since 2026-11-30 (ADR 0003): a Windows failure no longer turns `main` red, so this job must be looked at from time to time.
+- **M2 CI**: nothing from M2 has run in CI yet, nor the fix for the M1 failure.
+- **Drag and drop** in the navigator (reparenting) and from the Finder to Assets: the code exists, only the commands it triggers are tested.
+- **Inline renaming** in the navigator, color picker, Add Component popover, context menus: written, never handled.
+- **Rotate and scale handles**: the geometry is tested and they share the move code, but only move has been dragged end to end.
+- **M2 memory with the built-in display only.**
+- **Real click on a navigator row.** The rows are also drag-and-drop sources; I have not checked that a simple click always selects.
+- **Frame that follows an edit.** The world is recreated: I have not looked at whether a GLB model disappears for one frame while it reloads, or whether the handles jump.
+- **History memory** after many edits on a large scene: bounded by calculation (128 MB estimated), not measured.
+
+### To check by hand
+
+0. Run `scripts/measure-memory.sh` at several times of the day and note what differs when the measurement goes from 350 to 550 MB.
+1. `open "dist/Hydro Studio.app"`: Welcome appears with the icon. Create a project with New Project…, then reopen it from the recents by double-click.
+2. Look at the toolbar: three buttons with readable icons. Click each one, then each item of the File and View menus.
+3. ⌘K, type a few letters, up and down arrows, Enter, Escape.
+4. ⌘0, ⌥⌘0, ⇧⌘Y, ⇧⌘N, ⌘O, ⇧⌘W, ⌘,.
+5. Drag the dividers to their stops; shrink the window to the minimum.
+6. Drag in the viewport, right-click drag, scroll wheel, pinch. Look for tearing during orbit, resize and in full screen.
+7. VoiceOver on the navigator and the inspector; Full Keyboard Access with Tab.
+8. Light and dark appearance from Settings.
+9. Move the window to another display.
+10. Editing: drag an object onto another in the navigator, rename with Rename, change a color, Add Component, context menu.
+11. Tools: W, E, R then drag each handle; Escape during a drag; F to frame; click an object, then empty space.
+12. Drop a `.glb` from the Finder onto the Assets tab, then double-click it.
+13. Play (⌘R), Pause, Resume, Stop (⌘.); add Health to an object, uncheck it, check it again; watch the "Current" value during Play.
+14. ~~File > Export Game…, then double-click the exported application.~~ Done by the user on 2026-12-01 (phase 1): launched from the Finder without a warning, ⌘Q quits.
+15. Leave the Mac idle during a full self-test run.
+16. Done by the user on 2026-12-01 (guided trial, Modern preset): movement, vertical mouse direction, ramp, step, low wall, door, crouch tunnel; weapon in Aim Camera on a crate with Health and Death Action (damage, disappearance, continuous fire, R, crate given back on Stop): everything works. Rest of the original list: **First Person**: create a First Person project, ⌘R, click in the viewport to capture the mouse. Check: the vertical mouse direction (only horizontal is tested), smoothness at 120 Hz, ZQSD on a French keyboard, the ramp, the step, the low wall to jump over, the door, the low tunnel to pass while crouched (C), then the four other presets from the inspector. Escape must give back the cursor.
+17. Export this project and launch it by double-click: mouse capture on click, Escape, then ⌘Q to quit.
+
+## Known anomalies and limitations
+
+- **Memory over budget**, and M2 measurement to be redone without an external display. See the measurements.
+- **An edit on 1000 objects costs 60 to 80 ms**: full world rebuild and full scene re-read.
+- **The self-test requires Studio to stay the active application.** Otherwise the palette and the screenshot fail: this is what made a palette check fail on a 1000-cube run.
+- **The editing viewport no longer simulates anything** (ADR 0005): a dynamic body stays where the document puts it. Simulation runs in Play mode.
+- **Picking by bounding box**, not by triangle: a click near a sphere, inside its box, selects it. Cameras, lights and empty objects can only be selected in the navigator.
+- **Gizmos**: per-axis handles only. No plane, no uniform scale, no snapping, no orthographic view, no fly mode.
+- **Reparenting keeps the place in the world**, except under a parent with non-uniform scale that is rotated, where the shear is lost.
+- **History**: 200 steps at most, each keeping a copy of the scene, within an estimated budget of 128 MB. A scene of 1000 objects therefore keeps about forty steps.
+- **Numeric fields**: keyboard input only, no dragging to adjust, no per-property reset (reset is per component).
+- **Assets**: only `.glb` models import and are used. Images and sounds are listed if they are in the folder, nothing uses them. No thumbnails, no asset identifier: a scene designates a model by its path, so renaming the file breaks the reference.
+- **Materials**: one color per object. No textures or shared material.
+- **Console**: absent. The bottom panel has Assets and Diagnostics.
+- **No automatic recovery save** and no restore after a crash.
+- **Play on a large scene**: not measured. The Play checks only run on the example.
+- **Health**: the behavior's documentation is in `docs/behaviors/health.md`. Component versions are declared, no migration code exists yet.
+- **Input**: keyboard and mouse only. The key table cannot be edited in Studio. No gamepad. The input path through the ABI is covered only by the local self-test, not by CI.
+- **Character**: no moving platforms. Crouch exists in the First Person Controller only.
+- **First Person Controller** (`docs/behaviors/first-person-controller.md`): five presets and Custom. Tested in the engine by 27 tests (speeds of each preset, jumps, coyote time, buffer, bunny hop, Arena momentum, crouch under a low ceiling, Kill Zone, steps, slopes, 30 to 144 frames per second, camera effects). In Studio, the self-test only plays the Modern preset. The camera effects (bob, tilt, landing dip, sprint FOV) and the feel of the five presets have never been looked at while playing. The inspector was looked at on a screenshot: Preset menu, Camera, Movement section open, four sections collapsed; long labels are truncated there ("Backward Mult…") and the full name appears only in a tooltip. Stamina, slide, fall damage and prefabs do not exist. The First Person template preview predates the low tunnel.
+- **Character stutter, fixed.** Two self-test runs had read abnormal speeds (3.10 m/s when sprinting, 0.81 m/s when walking). Cause found: on the ground, the motor pushed slightly downward at each step, and the physics controller then lost a whole movement step, two to four times in five seconds. The push is removed; a test checks five seconds of walking without a single lost step, at four display rates. The jump read at 0.76 m in a debug run is not explained by this defect and has not been reproduced.
+- **Behaviors**: Health, First Person Controller, Character Motor, Player Input, First Person Camera, Third Person Camera, Top Down Camera, Aim Controller, Score, Collectible, Timer, Death Action, Interactable, Weapon, Contact Damage, Kill Zone, Checkpoint. Sheets in `docs/behaviors/`.
+- **B5a: Follow Target** (2026-12-01). Engine: 9 tests in a real physics world (speed and stop, detection radius, named target, nearest player, dead target then brought back to life, vanished target, speed capped by the motor, display rate, live value). Horde measurements in release (`--example horde`): see the sheet; 100 tightly packed pursuers cost 9 to 11 ms per step. No Studio self-test check for this behavior.
+- **CI red on `db0a65a`.** The Rust accent test opened a real editor session, and on CI the macOS event loop cannot be created off the main thread (panic in winit, macOS and Windows). Rewritten at the level of the editor tools; local fix.
+- **Hydro and native palette** (2026-12-01). Public name Hydro (app, executable, identifier, menus, welcome, logos), public identifiers `hydro.*` with reading of the old `d2o.*`, carry-over of D2O Studio settings, exported games with the new identifier and the old marker recognized. Interface in macOS semantic colors, accent chosen in macOS, viewport selection outline in that accent (ABI 6). Tests: 205 Rust, 85 Swift, including the contrast of the resolved tokens in light, dark and increased contrast. Self-test: 147 out of 147 on the built-in display, after a run at 144 out of 147 where keyboard and mouse events had been lost (the detail of these three checks does not give the state of the window). Before and after screenshots looked at, including in increased contrast forced in the app. Not checked: a system accent other than the default blue, the Mac's real accessibility settings, the app launched normally (the settings carry-over does not run during the self-test). Deviations noted on the screenshots: the welcome window no longer has two distinct backgrounds, and the selection outline is almost the same blue as the Z axis. Runs on a 60 Hz external display make the rate checks fail: same result with the old B4, due to the display.
+- **B4: Weapon, Contact Damage** (2026-12-01). Engine: 11 tests in a real physics world (4 hits per second at 30, 60, 120 and 144 frames per second, damage category and source, magazine emptied then reloaded automatically, R, range, wall, layers, Health of a parent, turret fired through a link, click that takes the pointer without firing, camera aiming that follows the view, Contact Damage on entry then once per second at the four rates, spared layer, live values). Studio self-test: 3 checks with real clicks, in a Top Down project until 2026-12-01, then in an Empty 3D project where the self-test builds the player (one hit, 100 → 75 and 11 ammo, pointer free; button held until the dummy dies; scene intact after Stop). Two runs in release: 139 then 143 out of 143; the first with Studio not in the foreground ("Studio active: false"), which makes the keyboard checks fail. A defect found by a test added afterwards: a click pressed and released in the same frame did not fire; the press is now kept until the next step, tested at the four rates. The self-test also clicks in First Person with a weapon in Aim Camera (the capture click does not fire, the next one does). The weapon has not been tried by hand. In the exported game, firing is not checked.
+- **First Person jump read at 0.43 and 0.44 m** (two runs out of five). Cause found by calculation, not observed: since the crouch step was added, W stays pressed about 2.6 s in the self-test and the player stops around z = −2.25, under the door lintel (bottom at 2.2 m). The head then has only 0.4 m to rise. The self-test now moves the player back into the room before jumping, and the check's detail gives the position: 0.76 m at z = 0.56 in the next run.
+- **B3b: Death Action, Interactable, layers** (2026-11-30). Engine: 10 tests in a real physics world (character killed by a zone and brought back to life at its start, disabling after its delay, destruction after the links of its last event, Execute without death, E key once per press at 30, 60, 120 and 144 frames per second, the nearest thing only, volume crossed counted at each entry, six combinations of layer and filter, checkpoint of another layer ignored). Swift: a link replaced in place by the real engine, with its Undo. Studio self-test, three runs in release: 138, 139, then 138 out of 139. First failure: the First Person jump read at 0.43 m instead of 0.76, not reproduced in the next two runs (0.72 and 0.75) and not explained; the engine tests on this jump pass. Second failure: the 5 % memory check described above as noisy (757.1 → 796.7 MiB). Nothing from this batch is played by the self-test or has been tried by hand in Studio: not the E key, not Death Action, not the link replacement menu.
+- **Links, Score, Collectible, Timer** (2026-11-30). Engine: 8 format tests (add, remove, undo, target deleted then restored, duplication, loop reported, unknown identifiers kept) and 11 tests in a real physics world (an action run exactly once per event at 30, 60, 120 and 144 frames per second, several links in order, chain of links, loop that runs without growing, 300 actions requested of which 44 dropped and counted, absent target ignored). One test compares the catalog and the game in both directions. Swift: a link created by the real engine, modified, broken, restored. Studio self-test: 139 checks out of 139 in release, full run, including a Timer → Score link played in Studio. The inspector was looked at on two screenshots (valid link, link whose target is deleted). The menu to add a link was tried by hand by the user on 2026-11-30 (Third Person, Collectible on the crate, On Collected to the floor's Score ▸ Add, value read during Play): it works. In the standalone game links are not checked, only scene loading is.
+- **Third Person and Top Down** (2026-11-30, set aside on 2026-12-01: their 13 self-test checks are turned off by `setAsideTemplateChecks`, the engine tests stay active). A full self-test run then passed (139 out of 139), with their 12 checks. Engine: 9 tests in a real physics world (camera 4 m behind the target, orbit with the mouse and limits, wall behind that brings the camera closer without ever going through it, follow from above, orthographic view, aiming by movement and by the camera) and 5 unit tests. The standalone game loads both scenes. Studio self-test: three runs, 129, 129 then 128 out of 135, all with Studio not in the foreground from the first check ("window visible: false"), which makes the keyboard checks fail. The 12 checks of the two templates passed in at least one of the three runs, including pointer aiming (right -90°, up 0°, left 90°) and mouse orbit; no fully green run was obtained with these templates. Pointer aiming is tested only in Studio, not in the engine alone. During its self-check (`--smoke-frames`), the standalone game no longer takes the mouse.
+- **Kill Zone and Checkpoint** are tested in the engine (respawn at the start, at the checkpoint, Kill mode with Health, disabled zone). They are not played in Studio by the self-test: the First Person arena is closed, you cannot fall there.
+- **Health** is linked through links: a Kill Zone or a Collectible can damage or heal it. So can a Weapon or a Contact Damage volume.
+- **Only one instance of a behavior per object.**
+- **Export**: ad hoc signing, valid on this Mac only. No Developer ID, no notarization, no icon or window settings for the game.
+- **Size**: Studio weighs 134 MiB and an exported game 53 MiB, above the targets.
+- **Black screenshot when the window is hidden.** If Studio goes to the background during the self-test, macOS no longer presents a frame and the viewport screenshots are black. Checked on seven screenshots: all the black ones were taken with the window hidden and Studio inactive, all the good ones with the window visible. It is not a rendering regression, but the self-test can only be validated on a Mac left idle.
+- **Non-localizable texts**: hard-coded strings, in English.
+- **Templates**: since 2026-12-01, only Empty 3D and First Person are available. Third Person and Top Down are set back to "Coming Soon" with Platformer and Isometric; their projects and previews stay embedded, without being offered. The three gameplay templates have their preview, rendered from their scene by the standalone game; Empty 3D has none and shows an icon. The New Project window presents the six cards in a grid, then asks for the name and location; arrows and double-click are written there but never handled by hand.
+- **No LICENSE file at the repository root**, while `Cargo.toml` declares MIT. Each template embeds its license.
+- **A fully hidden window is not drawn**, and a screenshot requested at that moment is black.
+- The script VM is not linked to any object. It is not a security sandbox.
+- Missing models do not have a magenta placeholder yet.
+
+## Next task
+
+Empty 3D validated by the user on 2026-12-01. Phase 2 (`docs/PLAN.md`): game interface (P2a) done and tried by the user; end of game and restart (P2b) done and tried by the user; then INFERNO.
