@@ -735,6 +735,12 @@ pub struct WeaponData {
     pub reload_time: f32,
     /// Which characters it hurts. Anything solid stops a shot either way.
     pub affects: Affects,
+    /// Reloads take from a reserve of ammo instead of an endless supply.
+    pub limited_reserve: bool,
+    /// Ammo in the reserve when the game starts, outside the magazine.
+    pub reserve: u32,
+    /// Most ammo the reserve holds.
+    pub max_reserve: u32,
 }
 
 impl Default for WeaponData {
@@ -747,6 +753,9 @@ impl Default for WeaponData {
             magazine: 12,
             reload_time: 1.2,
             affects: Affects::default(),
+            limited_reserve: false,
+            reserve: 48,
+            max_reserve: 96,
         }
     }
 }
@@ -760,6 +769,9 @@ impl ComponentData for WeaponData {
         positive("range", self.range)?;
         if !(self.reload_time.is_finite() && self.reload_time >= 0.0) {
             return Err("reloadTime must be 0 or more".into());
+        }
+        if self.reserve > self.max_reserve {
+            return Err("reserve must be maxReserve or less".into());
         }
         Ok(())
     }

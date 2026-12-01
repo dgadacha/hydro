@@ -38,6 +38,16 @@ During Play, select the text object: the inspector shows **Shown**, the text as 
 
 If the value no longer exists (source deleted), the text shows a dash: `AMMO -`.
 
+### Several Values on One Line
+
+Write each value as `{Component.key}` in **Text**. For the ammo and the reserve of the player's weapon:
+
+1. **Text**: `AMMO {Weapon.ammo} / {Weapon.reserve}`.
+2. **Source**: the player.
+3. **Value** can stay empty.
+
+In Play, the line reads `AMMO 12 / 24`. The keys are written as Value stores them: `Health.current`, `Score.value`, `Timer.time`. **Decimals** applies to every number of the line, and `{value}` still works next to them.
+
 ## Show or Hide a Text During the Game
 
 Uncheck **Visible at Start** for a text hidden at the start, such as a "YOU WIN". Then make it appear with a [link](links.md) to its **Show** action (or **Hide** to hide it).

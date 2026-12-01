@@ -28,6 +28,9 @@ pub struct Weapon {
     pub reload_time: f32,
     pub affects: Affects,
     ammo: u32,
+    /// Ammo outside the magazine; `None` for an endless supply.
+    reserve: Option<u32>,
+    max_reserve: u32,
     /// Seconds before the next shot is possible.
     cooldown: f32,
     /// Seconds left in the reload in progress.
@@ -46,6 +49,10 @@ impl Weapon {
             reload_time: data.reload_time,
             affects: data.affects,
             ammo: data.magazine,
+            reserve: data
+                .limited_reserve
+                .then_some(data.reserve.min(data.max_reserve)),
+            max_reserve: data.max_reserve,
             cooldown: 0.0,
             reloading: None,
             shots: 0,
@@ -70,9 +77,50 @@ impl Weapon {
         self.reloading.is_none() && self.cooldown <= 1e-4 && (self.magazine == 0 || self.ammo > 0)
     }
 
-    /// Starts a reload, unless there is nothing to reload or one is going on.
+    /// Ammo in the reserve; `None` for an endless supply.
+    pub fn reserve(&self) -> Option<u32> {
+        if self.magazine == 0 {
+            None
+        } else {
+            self.reserve
+        }
+    }
+
+    /// The magazine after a reload: what it lacks, taken from the reserve.
+    fn finish_reload(&mut self) {
+        match &mut self.reserve {
+            None => self.ammo = self.magazine,
+            Some(reserve) => {
+                let taken = (self.magazine - self.ammo).min(*reserve);
+                self.ammo += taken;
+                *reserve -= taken;
+            }
+        }
+    }
+
+    /// The reserve full, up to its maximum.
+    pub fn refill(&mut self) {
+        if let Some(reserve) = &mut self.reserve {
+            *reserve = self.max_reserve;
+        }
+    }
+
+    /// `amount` more in the reserve, never above its maximum.
+    pub fn add_ammo(&mut self, amount: f32) {
+        if let Some(reserve) = &mut self.reserve
+            && amount.is_finite()
+            && amount > 0.0
+        {
+            let added = amount.round().min(u32::MAX as f32) as u32;
+            *reserve = reserve.saturating_add(added).min(self.max_reserve);
+        }
+    }
+
+    /// Starts a reload, unless there is nothing to reload, nothing to reload
+    /// with, or one is going on.
     fn start_reload(&mut self) {
-        if self.magazine > 0 && self.ammo < self.magazine && self.reloading.is_none() {
+        let has_ammo = self.reserve.is_none_or(|reserve| reserve > 0);
+        if self.magazine > 0 && self.ammo < self.magazine && has_ammo && self.reloading.is_none() {
             self.reloading = Some(self.reload_time);
         }
     }
@@ -154,11 +202,14 @@ fn run_weapons(
     let delta = time.delta_secs();
     let mut fire_asked = Vec::new();
     let mut reload_asked = Vec::new();
+    let mut ammo_asked = Vec::new();
     for request in requests.read() {
         if request.is("Weapon", "fire") {
             fire_asked.push(request.target);
         } else if request.is("Weapon", "reload") {
             reload_asked.push(request.target);
+        } else if request.is("Weapon", "refill") || request.is("Weapon", "addAmmo") {
+            ammo_asked.push(request.clone());
         }
     }
     let view = cameras
@@ -176,12 +227,23 @@ fn run_weapons(
 
     for (entity, mut weapon, place, intent) in &mut weapons {
         let weapon = &mut *weapon;
+        for request in ammo_asked.iter().filter(|request| request.target == entity) {
+            if request.action == "refill" {
+                weapon.refill();
+            } else {
+                weapon.add_ammo(request.number("amount").unwrap_or(0.0));
+            }
+            // A weapon that ran dry reloads as soon as it has something.
+            if weapon.ammo == 0 {
+                weapon.start_reload();
+            }
+        }
         weapon.cooldown = (weapon.cooldown - delta).max(0.0);
         if let Some(left) = weapon.reloading {
             let left = left - delta;
             if left <= 1e-4 {
                 weapon.reloading = None;
-                weapon.ammo = weapon.magazine;
+                weapon.finish_reload();
                 say(entity, "reloaded");
             } else {
                 weapon.reloading = Some(left);
@@ -312,5 +374,75 @@ fn run_contact_damage(
                 kind: DamageKind::Contact,
             });
         }
+    }
+}
+
+#[cfg(test)]
+mod reserve_tests {
+    use super::*;
+
+    fn pistol(limited: bool) -> Weapon {
+        Weapon::new(&WeaponData {
+            magazine: 12,
+            limited_reserve: limited,
+            reserve: 20,
+            max_reserve: 30,
+            ..WeaponData::default()
+        })
+    }
+
+    #[test]
+    fn a_reload_takes_only_what_the_magazine_lacks_from_the_reserve() {
+        let mut weapon = pistol(true);
+        assert_eq!((weapon.ammo(), weapon.reserve()), (Some(12), Some(20)));
+        weapon.ammo = 4;
+        weapon.finish_reload();
+        assert_eq!((weapon.ammo(), weapon.reserve()), (Some(12), Some(12)));
+        // Not enough left: what there is.
+        weapon.ammo = 0;
+        weapon.reserve = Some(5);
+        weapon.finish_reload();
+        assert_eq!((weapon.ammo(), weapon.reserve()), (Some(5), Some(0)));
+    }
+
+    #[test]
+    fn an_empty_reserve_cannot_reload_and_an_empty_magazine_cannot_fire() {
+        let mut weapon = pistol(true);
+        weapon.ammo = 0;
+        weapon.reserve = Some(0);
+        weapon.start_reload();
+        assert!(!weapon.is_reloading(), "nothing to reload with");
+        assert!(!weapon.ready(), "no shot from an empty magazine");
+    }
+
+    #[test]
+    fn refill_and_add_ammo_never_go_above_the_maximum() {
+        let mut weapon = pistol(true);
+        weapon.add_ammo(4.0);
+        assert_eq!(weapon.reserve(), Some(24));
+        weapon.add_ammo(100.0);
+        assert_eq!(weapon.reserve(), Some(30));
+        weapon.reserve = Some(0);
+        weapon.refill();
+        assert_eq!(weapon.reserve(), Some(30));
+        weapon.add_ammo(-5.0);
+        assert_eq!(
+            weapon.reserve(),
+            Some(30),
+            "a negative amount takes nothing"
+        );
+    }
+
+    #[test]
+    fn without_a_limited_reserve_nothing_changes() {
+        let mut weapon = pistol(false);
+        assert_eq!(weapon.reserve(), None);
+        weapon.ammo = 0;
+        weapon.start_reload();
+        assert!(weapon.is_reloading());
+        weapon.finish_reload();
+        assert_eq!(weapon.ammo(), Some(12));
+        weapon.refill();
+        assert_eq!(weapon.reserve(), None);
     }
 }

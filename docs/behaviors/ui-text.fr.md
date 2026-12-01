@@ -6,7 +6,7 @@ Une ligne de texte par-dessus le jeu : un score, une santé, un message. Elle pe
 
 | Propriété | Clé | Défaut | Règle |
 | --- | --- | --- | --- |
-| Text | `text` | `{value}` | 200 caractères au plus ; `{value}` est remplacé par la valeur suivie |
+| Text | `text` | `{value}` | 200 caractères au plus ; `{value}` est remplacé par la valeur suivie, `{Composant.clé}` par n'importe quelle valeur en direct de la source |
 | Source | `source` | vide | l'objet dont la valeur est montrée ; vide : cet objet |
 | Value | `value` | vide | `Composant.clé`, par exemple `Health.current` ; vide : le texte tel quel |
 | Decimals | `decimals` | 0 | de 0 à 3 |
@@ -17,6 +17,7 @@ Une ligne de texte par-dessus le jeu : un score, une santé, un message. Elle pe
 | Visible at Start | `visible` | oui | |
 
 - **Actions :** Show et Hide.
+- Plusieurs valeurs sur une ligne : écrivez-les en `{Composant.clé}` dans Text, par exemple `AMMO {Weapon.ammo} / {Weapon.reserve}`. Elles viennent de la Source, Value peut rester vide, et Decimals s'applique à tous les nombres. Les clés sont celles que Value enregistre : `Health.current`, `Weapon.reserve`, `Score.value`. Les autres accolades s'écrivent telles quelles.
 - L'inspecteur propose dans Value les valeurs en direct des comportements de la source : Health › Current, Score › Value, Timer › Time, Weapon › Ammo, etc.
 - Une valeur absente (source supprimée, comportement retiré) s'écrit `-`. Un nombre s'écrit avec Decimals chiffres après la virgule, un oui/non en `Yes`/`No`, une position en trois nombres séparés par des virgules.
 - Pendant Play, l'inspecteur affiche « Shown » (le texte tel qu'il est dessiné) et « Visible ».

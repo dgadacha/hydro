@@ -143,3 +143,52 @@ fn an_inactive_object_draws_no_interface() {
     let mut nodes = app.world_mut().query_filtered::<Entity, With<Node>>();
     assert_eq!(nodes.iter(app.world()).count(), 0);
 }
+
+#[test]
+fn a_text_fills_several_values_of_its_source() {
+    let live: serde_json::Map<String, serde_json::Value> = serde_json::from_str(
+        r#"{"Weapon":{"ammo":12,"reserve":24},"Health":{"current":75.5,"dead":false}}"#,
+    )
+    .unwrap();
+    let fill = |text: &str, followed: Option<(&str, &str)>, decimals: u32| {
+        let followed = followed.map(|(c, k)| (c.to_owned(), k.to_owned()));
+        super::interface::fill_text(text, &live, followed.as_ref(), decimals)
+    };
+    assert_eq!(
+        fill("AMMO {Weapon.ammo} / {Weapon.reserve}", None, 0),
+        "AMMO 12 / 24"
+    );
+    // {value} still works, next to other values; Decimals applies to all.
+    assert_eq!(
+        fill("{value} HP {Health.current}", Some(("Weapon", "ammo")), 1),
+        "12.0 HP 75.5"
+    );
+    // A value that does not exist is a dash.
+    assert_eq!(fill("{Weapon.range} {Score.value}", None, 0), "- -");
+    // Other braces stay as written, and so does {value} with no Value set.
+    assert_eq!(
+        fill("{value} {name} {} {a b.c} {open", None, 0),
+        "{value} {name} {} {a b.c} {open"
+    );
+    assert_eq!(fill("{Health.dead}", None, 0), "No");
+}
+
+#[test]
+fn a_text_shows_two_live_values_on_one_line() {
+    let hud = object(
+        HUD,
+        "Health Display",
+        [0.0, 0.0, 0.0],
+        &format!(
+            r#","UIText":{{"text":"HP {{Health.current}} DEAD {{Health.dead}}","source":"{}"}}"#,
+            id(PLAYER)
+        ),
+    );
+    let mut app = world(60.0, r#"{},"Health":{"max":100}"#, &[hud]);
+    run(&mut app, 0.1, 60.0);
+    let target = player(&app);
+    ask(&mut app, target, "Health", "damage", Some(25.0));
+    run(&mut app, 0.1, 60.0);
+    let text = app.world().get::<UiText>(entity(&app, HUD)).unwrap();
+    assert_eq!(text.shown(), "HP 75 DEAD No");
+}

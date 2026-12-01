@@ -40,7 +40,7 @@ Un événement peut avoir autant de liaisons que nécessaire. Elles tournent **d
 | Health | On Damaged, On Healed, On Died | Damage, Heal, Kill, Revive |
 | Score | On Changed | Add, Reset |
 | Timer | On Finished | Start, Stop, Reset |
-| Weapon | On Fired, On Hit, On Reloaded | Fire, Reload |
+| Weapon | On Fired, On Hit, On Reloaded | Fire, Reload, Refill, Add Ammo |
 | Death Action | On Executed | Execute |
 | Collectible | On Collected | |
 | Interactable | On Interact | |

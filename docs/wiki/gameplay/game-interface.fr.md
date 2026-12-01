@@ -38,6 +38,16 @@ Pendant Play, sélectionnez l'objet du texte : l'inspecteur montre **Shown**, le
 
 Si la valeur n'existe plus (source supprimée), le texte affiche un tiret : `AMMO -`.
 
+### Plusieurs valeurs sur une ligne
+
+Écrivez chaque valeur en `{Composant.clé}` dans **Text**. Pour les munitions et la réserve de l'arme du joueur :
+
+1. **Text** : `AMMO {Weapon.ammo} / {Weapon.reserve}`.
+2. **Source** : le joueur.
+3. **Value** peut rester vide.
+
+En Play, la ligne affiche `AMMO 12 / 24`. Les clés s'écrivent comme Value les enregistre : `Health.current`, `Score.value`, `Timer.time`. **Decimals** s'applique à tous les nombres de la ligne, et `{value}` marche toujours à côté.
+
 ## Montrer ou cacher un texte pendant le jeu
 
 Décochez **Visible at Start** pour un texte caché au départ, comme un « YOU WIN ». Puis faites-le apparaître par une [liaison](links.md) vers son action **Show** (ou **Hide** pour le cacher).

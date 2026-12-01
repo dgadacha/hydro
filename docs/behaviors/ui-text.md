@@ -6,7 +6,7 @@ A line of text over the game: a score, a health value, a message. It can show a 
 
 | Property | Key | Default | Rule |
 | --- | --- | --- | --- |
-| Text | `text` | `{value}` | 200 characters at most; `{value}` is replaced by the tracked value |
+| Text | `text` | `{value}` | 200 characters at most; `{value}` is replaced by the tracked value, `{Component.key}` by any live value of the source |
 | Source | `source` | empty | the object whose value is shown; empty: this object |
 | Value | `value` | empty | `Component.key`, for example `Health.current`; empty: the text as is |
 | Decimals | `decimals` | 0 | from 0 to 3 |
@@ -17,6 +17,7 @@ A line of text over the game: a score, a health value, a message. It can show a 
 | Visible at Start | `visible` | yes | |
 
 - **Actions:** Show and Hide.
+- Several values on one line: write them as `{Component.key}` in Text, for example `AMMO {Weapon.ammo} / {Weapon.reserve}`. They come from the Source, Value can stay empty, and Decimals applies to every number. The keys are the ones Value stores: `Health.current`, `Weapon.reserve`, `Score.value`. Other braces are written as is.
 - In Value, the inspector offers the live values of the source's behaviors: Health › Current, Score › Value, Timer › Time, Weapon › Ammo, etc.
 - A missing value (source deleted, behavior removed) is written `-`. A number is written with Decimals digits after the decimal point, a yes/no as `Yes`/`No`, a position as three comma-separated numbers.
 - During Play, the inspector shows "Shown" (the text as drawn) and "Visible".

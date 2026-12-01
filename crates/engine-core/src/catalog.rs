@@ -18,7 +18,7 @@ use crate::components::{
 };
 
 /// Bumped when the shape of the catalog changes.
-pub const CATALOG_VERSION: u32 = 12;
+pub const CATALOG_VERSION: u32 = 13;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -984,6 +984,31 @@ fn weapon() -> ComponentInfo {
             field(&["reloadTime"], "Reload Time", amount_of("s"))
                 .help("Time a reload takes. R reloads before the magazine is empty."),
             affects(),
+            field(&["limitedReserve"], "Limited Reserve", FieldKind::Bool)
+                .section("Ammo")
+                .help("Reloads take from a reserve of ammo. Off: the magazine refills endlessly."),
+            field(
+                &["reserve"],
+                "Reserve",
+                FieldKind::Number {
+                    unit: "",
+                    min: Some(0.0),
+                },
+            )
+            .section("Ammo")
+            .when(&["limitedReserve"])
+            .help("Ammo outside the magazine when the game starts, a whole number."),
+            field(
+                &["maxReserve"],
+                "Max Reserve",
+                FieldKind::Number {
+                    unit: "",
+                    min: Some(0.0),
+                },
+            )
+            .section("Ammo")
+            .when(&["limitedReserve"])
+            .help("Most ammo the reserve holds. Refill fills it up to this."),
         ],
         live: vec![
             LiveInfo {
@@ -994,6 +1019,11 @@ fn weapon() -> ComponentInfo {
             LiveInfo {
                 key: "reloading",
                 label: "Reloading",
+                unit: "",
+            },
+            LiveInfo {
+                key: "reserve",
+                label: "Reserve",
                 unit: "",
             },
         ],
@@ -1018,6 +1048,19 @@ fn weapon() -> ComponentInfo {
             SignalInfo {
                 causes: vec!["reloaded"],
                 ..signal("reload", "Reload", "Starts a reload, unless the magazine is full.")
+            },
+            signal(
+                "refill",
+                "Refill",
+                "Fills the reserve up to Max Reserve: a Max Ammo pickup, ammo bought.",
+            ),
+            SignalInfo {
+                parameters: vec![amount()],
+                ..signal(
+                    "addAmmo",
+                    "Add Ammo",
+                    "Adds ammo to the reserve, never above Max Reserve.",
+                )
             },
         ],
         ..behavior(
@@ -1878,7 +1921,7 @@ fn ui_text() -> ComponentInfo {
                     max_length: UI_TEXT_MAX_LENGTH,
                 },
             )
-            .help("What is written. {value} is replaced by the value followed. The default font has no accents."),
+            .help("What is written. {value} is replaced by the value followed, {Component.key} by any live value of the source, such as {Weapon.reserve}. The default font has no accents."),
             field(&["source"], "Source", FieldKind::Object { required: false })
                 .help("The object whose value is shown. Empty: this object."),
             field(

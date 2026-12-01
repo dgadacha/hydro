@@ -167,6 +167,9 @@ pub fn object_live(world: &World, entity: Entity) -> Map<String, Value> {
         if let Some(ammo) = weapon.ammo() {
             values.insert("ammo".into(), json!(ammo));
         }
+        if let Some(reserve) = weapon.reserve() {
+            values.insert("reserve".into(), json!(reserve));
+        }
         values.insert("reloading".into(), json!(weapon.is_reloading()));
         components.insert("Weapon".into(), Value::Object(values));
     }

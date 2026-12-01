@@ -135,6 +135,8 @@ pub const ACTIONS: &[(&str, &str)] = &[
     ("DeathAction", "execute"),
     ("Weapon", "fire"),
     ("Weapon", "reload"),
+    ("Weapon", "refill"),
+    ("Weapon", "addAmmo"),
     ("Mover", "open"),
     ("Mover", "close"),
     ("Mover", "toggle"),

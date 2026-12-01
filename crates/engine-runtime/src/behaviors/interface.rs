@@ -11,7 +11,7 @@ use bevy::text::{FontSize, Justify, TextLayout};
 use bevy::ui::{PositionType, Val};
 use engine_core::Uuid;
 use engine_core::components::{ComponentData as _, CrosshairData, UiAnchor, UiTextData};
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use super::bindings::ActionRequest;
 use super::flow::GameFlowState;
@@ -26,6 +26,8 @@ pub struct UiText {
     data: UiTextData,
     /// Component and key of the value followed, split once.
     followed: Option<(String, String)>,
+    /// The text names live values (`{value}` or `{Component.key}`).
+    reads_values: bool,
     visible: bool,
     /// The text as last drawn.
     shown: String,
@@ -39,16 +41,19 @@ impl UiText {
             .value
             .split_once('.')
             .map(|(component, key)| (component.to_owned(), key.to_owned()));
+        let reads_values = (followed.is_some() && data.text.contains("{value}"))
+            || placeholders(&data.text).any(|name| name.contains('.'));
         Self {
             visible: data.visible,
             data: data.clone(),
             followed,
+            reads_values,
             shown: String::new(),
             nodes: None,
         }
     }
 
-    /// The text as last drawn, `{value}` replaced.
+    /// The text as last drawn, its values filled in.
     pub fn shown(&self) -> &str {
         &self.shown
     }
@@ -295,22 +300,22 @@ fn refresh_ui_texts(world: &mut World, mut texts: Local<Option<QueryState<(Entit
         let Some((root, label)) = text.nodes else {
             continue;
         };
-        let shown = match &text.followed {
-            None => text.data.text.clone(),
-            Some((component, key)) => {
-                let source = match text.data.source {
-                    None => Some(entity),
-                    Some(id) => object_entity(world, id),
-                };
-                let value = source.and_then(|source| {
-                    super::object_live(world, source)
-                        .get(component.as_str())
-                        .and_then(|values| values.get(key.as_str()))
-                        .cloned()
-                });
-                let value = format_value(value.as_ref(), text.data.decimals);
-                text.data.text.replace("{value}", &value)
-            }
+        let shown = if text.reads_values {
+            let source = match text.data.source {
+                None => Some(entity),
+                Some(id) => object_entity(world, id),
+            };
+            let live = source
+                .map(|source| super::object_live(world, source))
+                .unwrap_or_default();
+            fill_text(
+                &text.data.text,
+                &live,
+                text.followed.as_ref(),
+                text.data.decimals,
+            )
+        } else {
+            text.data.text.clone()
         };
         if shown != text.shown {
             changes.push((entity, label, Some(shown), root, text.visible));
@@ -342,6 +347,60 @@ fn object_entity(world: &World, id: Uuid) -> Option<Entity> {
 
 /// A live value as text: a number with `decimals` digits, a list of
 /// numbers separated by commas. A missing value is a dash.
+/// The names between braces in a text, in order: `{value}` gives `value`.
+fn placeholders(text: &str) -> impl Iterator<Item = &str> {
+    text.split('{')
+        .skip(1)
+        .filter_map(|part| part.split_once('}').map(|(name, _)| name))
+}
+
+/// The text with its values filled in from the live values of the source:
+/// `{value}` is the value followed, `{Component.key}` any other one. A value
+/// that does not exist is shown as a dash; any other brace is kept as written.
+pub fn fill_text(
+    text: &str,
+    live: &Map<String, Value>,
+    followed: Option<&(String, String)>,
+    decimals: u32,
+) -> String {
+    let lookup = |component: &str, key: &str| {
+        let value = live.get(component).and_then(|values| values.get(key));
+        format_value(value, decimals)
+    };
+    let mut filled = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find('{') {
+        filled.push_str(&rest[..start]);
+        let after = &rest[start + 1..];
+        let Some(end) = after.find('}') else {
+            filled.push_str(&rest[start..]);
+            rest = "";
+            break;
+        };
+        let name = &after[..end];
+        let value = match (name, followed) {
+            ("value", Some((component, key))) => Some(lookup(component, key)),
+            _ => name
+                .split_once('.')
+                .filter(|(component, key)| {
+                    !component.is_empty() && !key.is_empty() && !name.contains(char::is_whitespace)
+                })
+                .map(|(component, key)| lookup(component, key)),
+        };
+        match value {
+            Some(value) => filled.push_str(&value),
+            None => {
+                filled.push('{');
+                filled.push_str(name);
+                filled.push('}');
+            }
+        }
+        rest = &after[end + 1..];
+    }
+    filled.push_str(rest);
+    filled
+}
+
 pub fn format_value(value: Option<&Value>, decimals: u32) -> String {
     let number = |value: f64| format!("{value:.*}", decimals as usize);
     match value {
