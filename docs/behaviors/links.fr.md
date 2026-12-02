@@ -26,6 +26,7 @@ Un lien qui ne tournera pas porte un avertissement et dit pourquoi : cible suppr
 | Interactable | On Interact | |
 | Weapon | On Fired, On Hit, On Reloaded | Fire, Reload, Refill, Add Ammo |
 | Mover | On Opened, On Closed | Open, Close, Toggle |
+| Spawner | On Spawned | Spawn |
 | Game Flow | | End Game, Restart (delay) |
 | UI Text | | Show, Hide |
 | Tout objet (sur son Transform) | | Activate, Deactivate |

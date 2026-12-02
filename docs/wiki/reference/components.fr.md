@@ -128,5 +128,6 @@ Laisse la physique déplacer l'objet. Demande un Collider.
 | [Kill Zone](../../behaviors/kill-zone.md) | Un volume qui renvoie au dernier checkpoint, ou qui tue |
 | [Checkpoint](../../behaviors/checkpoint.md) | Un point de réapparition, pris en y entrant |
 | [Mover](../../behaviors/mover.md) | Déplace un objet et le ramène, en douceur : une porte qui coulisse, un pont |
+| [Spawner](../../behaviors/spawner.md) | Crée des copies d'un prefab autour de son objet quand on le lui demande : ennemis, vagues |
 
 Les liaisons entre comportements sont décrites dans [Les liaisons](../gameplay/links.md) et dans la [fiche technique des liaisons](../../behaviors/links.md).

@@ -19,6 +19,7 @@ pub mod input;
 pub mod interface;
 pub mod motor;
 pub mod mover;
+pub mod spawner;
 pub mod world;
 
 #[cfg(test)]
@@ -39,6 +40,8 @@ mod follow_tests;
 mod interface_tests;
 #[cfg(test)]
 mod mover_tests;
+#[cfg(test)]
+mod spawner_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -62,6 +65,7 @@ pub use input::{ActionMap, LookInput, MoveIntent, PlayerInput, PointerCapture};
 pub use interface::{Crosshair, InterfaceDrawingPlugin, InterfacePreview, UiText};
 pub use motor::{CharacterMotor, MotorSettings, PhysicsPose};
 pub use mover::Mover;
+pub use spawner::{PrefabCache, Spawned, Spawner};
 pub use world::{
     Checkpoint, EnteredKillZone, KillZone, Layer, ReachedCheckpoint, RespawnPoint, Respawned,
 };
@@ -89,7 +93,11 @@ impl Plugin for BehaviorsPlugin {
             flow::GameFlowPlugin,
         ))
         // Bevy takes at most 15 plugins in one call.
-        .add_plugins((activation::ActivationPlugin, mover::MoverPlugin))
+        .add_plugins((
+            activation::ActivationPlugin,
+            mover::MoverPlugin,
+            spawner::SpawnerPlugin,
+        ))
         .add_systems(Update, cameras::want_pointer);
     }
 }
@@ -181,6 +189,9 @@ pub fn object_live(world: &World, entity: Entity) -> Map<String, Value> {
             "Mover".into(),
             json!({"open": mover.is_open(), "moving": mover.is_moving()}),
         );
+    }
+    if let Some(spawner) = object.get::<Spawner>() {
+        components.insert("Spawner".into(), json!({"spawned": spawner.spawned()}));
     }
     if object.contains::<GameFlow>() {
         let state = world

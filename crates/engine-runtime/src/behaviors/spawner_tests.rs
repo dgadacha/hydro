@@ -1,0 +1,157 @@
+//! Spawner in a running world: copies of a prefab created around it, each
+//! with its own objects and links, gone on Restart.
+
+use bevy::prelude::*;
+use engine_core::{PrefabFile, Uuid};
+
+use super::tests::{PLAYER, id, object, run, world};
+use super::*;
+use crate::scene::{ObjectId, ObjectIndex};
+
+const SPAWNER: u128 = 60;
+const FLOW: u128 = 61;
+const PATH: &str = "prefabs/Zombie.prefab.json";
+
+/// A zombie that follows the player, with a bite under it that names it.
+fn zombie_prefab() -> PrefabFile {
+    let (root, bite) = (Uuid::from_u128(900), Uuid::from_u128(901));
+    PrefabFile::from_json(&format!(
+        r#"{{"schemaVersion": 1, "objects": [
+        {{"id": "{root}", "name": "Zombie", "components": {{
+            "Transform": {{}},
+            "Collider": {{"shape": {{"capsule": {{"radius": 0.35, "height": 1.8}}}}, "layer": "enemy"}},
+            "CharacterMotor": {{}}, "FollowTarget": {{}}, "Health": {{}}}}}},
+        {{"id": "{bite}", "name": "Bite", "parent": "{root}", "components": {{
+            "Transform": {{}},
+            "Bindings": {{"links": [{{"component": "Health", "event": "died", "target": "{root}",
+                "targetComponent": "Health", "action": "kill"}}]}}}}}}]}}"#
+    ))
+    .unwrap()
+}
+
+fn game(radius: f32) -> App {
+    let spawner = object(
+        SPAWNER,
+        "Spawner",
+        [0.0, 0.95, -8.0],
+        &format!(r#","Spawner":{{"prefab":"{PATH}","radius":{radius}}}"#),
+    );
+    let flow = object(FLOW, "Game", [0.0, 0.0, 0.0], r#","GameFlow":{}"#);
+    let mut app = world(60.0, "{}", &[spawner, flow]);
+    app.world_mut()
+        .resource_mut::<PrefabCache>()
+        .insert(PATH, zombie_prefab());
+    app
+}
+
+fn entity(app: &App, n: u128) -> Entity {
+    app.world().resource::<ObjectIndex>().get(id(n)).unwrap()
+}
+
+fn ask(app: &mut App, n: u128, component: &str, action: &str, parameter: Option<(&str, f32)>) {
+    let target = entity(app, n);
+    app.world_mut().write_message(ActionRequest {
+        target,
+        component: component.into(),
+        action: action.into(),
+        parameters: parameter
+            .map(|(name, value)| (name.to_owned(), value))
+            .into_iter()
+            .collect(),
+    });
+}
+
+/// The zombies of the world: their entity and position.
+fn zombies(app: &mut App) -> Vec<(Entity, Vec3)> {
+    let world = app.world_mut();
+    let mut query = world.query::<(Entity, &Name, &Transform, &FollowTarget)>();
+    query
+        .iter(world)
+        .filter(|(_, name, _, _)| name.as_str() == "Zombie")
+        .map(|(entity, _, transform, _)| (entity, transform.translation))
+        .collect()
+}
+
+#[test]
+fn spawn_creates_copies_around_the_spawner_that_chase_the_player() {
+    let mut app = game(2.0);
+    assert!(zombies(&mut app).is_empty(), "nothing before it is asked");
+    ask(&mut app, SPAWNER, "Spawner", "spawn", Some(("count", 3.0)));
+    run(&mut app, 0.1, 60.0);
+    let found = zombies(&mut app);
+    assert_eq!(found.len(), 3);
+    for (_, at) in &found {
+        let flat = Vec2::new(at.x, at.z + 8.0).length();
+        assert!(flat <= 2.0 + 0.1, "within the radius: {flat}");
+    }
+    assert!(
+        found[0].1.distance(found[1].1) > 0.01,
+        "not on top of each other"
+    );
+    let live = live_values(app.world_mut());
+    assert_eq!(live[id(SPAWNER).to_string()]["Spawner"]["spawned"], 3);
+    // Without a count, one; and they walk toward the player.
+    ask(&mut app, SPAWNER, "Spawner", "spawn", None);
+    run(&mut app, 2.0, 60.0);
+    let found = zombies(&mut app);
+    assert_eq!(found.len(), 4);
+    let player = app
+        .world()
+        .resource::<ObjectIndex>()
+        .get(id(PLAYER))
+        .unwrap();
+    let target = app.world().get::<Transform>(player).unwrap().translation;
+    assert!(
+        found.iter().all(|(_, at)| at.distance(target) < 7.0),
+        "they come closer: {found:?}"
+    );
+}
+
+#[test]
+fn each_copy_has_its_own_objects_and_links() {
+    let mut app = game(1.0);
+    ask(&mut app, SPAWNER, "Spawner", "spawn", Some(("count", 2.0)));
+    run(&mut app, 0.1, 60.0);
+    let found = zombies(&mut app);
+    assert_eq!(found.len(), 2);
+    let ids: Vec<Uuid> = found
+        .iter()
+        .map(|(entity, _)| app.world().get::<ObjectId>(*entity).unwrap().0)
+        .collect();
+    assert_ne!(ids[0], ids[1]);
+    for (zombie, _) in &found {
+        // Its bite is under it, and its link points at it, not at the other.
+        let children = app.world().get::<Children>(*zombie).unwrap();
+        let bite = children[0];
+        let links = app.world().get::<Bindings>(bite).unwrap();
+        let targets: Vec<Option<Entity>> = links.0.iter().map(|link| link.target).collect();
+        assert_eq!(targets, vec![Some(*zombie)]);
+    }
+}
+
+#[test]
+fn restart_takes_the_copies_away_and_counts_again() {
+    let mut app = game(1.0);
+    ask(&mut app, SPAWNER, "Spawner", "spawn", Some(("count", 2.0)));
+    run(&mut app, 0.1, 60.0);
+    assert_eq!(zombies(&mut app).len(), 2);
+    ask(&mut app, FLOW, "GameFlow", "restart", None);
+    run(&mut app, 0.2, 60.0);
+    assert!(zombies(&mut app).is_empty());
+    let live = live_values(app.world_mut());
+    assert_eq!(live[id(SPAWNER).to_string()]["Spawner"]["spawned"], 0);
+}
+
+#[test]
+fn a_missing_prefab_creates_nothing() {
+    let spawner = object(
+        SPAWNER,
+        "Spawner",
+        [0.0, 0.95, -8.0],
+        r#","Spawner":{"prefab":"prefabs/Gone.prefab.json"}"#,
+    );
+    let mut app = world(60.0, "{}", &[spawner]);
+    ask(&mut app, SPAWNER, "Spawner", "spawn", Some(("count", 2.0)));
+    run(&mut app, 0.1, 60.0);
+    assert!(zombies(&mut app).is_empty());
+}

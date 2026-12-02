@@ -590,6 +590,19 @@ impl EditorSession {
         {
             return Err(problem);
         }
+        // A prefab a behavior creates must be there, and readable.
+        for (path, missing) in engine_core::catalog::asset_references(scene) {
+            let file = self.assets_root().join(&path);
+            let readable = if path.ends_with(engine_core::prefab::PREFAB_SUFFIX) {
+                std::fs::read_to_string(&file)
+                    .is_ok_and(|text| PrefabFile::from_json(&text).is_ok())
+            } else {
+                file.is_file()
+            };
+            if !readable {
+                return Err(missing);
+            }
+        }
 
         let mut app = App::new();
         app.add_plugins(base_plugins(&self.project_root))

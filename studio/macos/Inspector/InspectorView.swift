@@ -688,6 +688,11 @@ private struct FieldEditor: View {
                 // An object cannot be its own target.
                 excluded: Set(objects.map(\.id))
             ) { set([], $0) }
+        case .asset(let assetKind, _):
+            AssetField(
+                model: model, label: field.label, help: field.help, value: shared(),
+                kind: AssetItem.Kind(rawValue: assetKind) ?? .other
+            ) { set([], .string($0)) }
         case .text(let maxLength, let valuesFrom):
             let value = shared()
             PropertyRow(field.label, help: field.help) {
@@ -729,6 +734,48 @@ private struct FieldEditor: View {
     /// Angles are compared as shown, so that 90 and 90.00001 are not "mixed".
     private func rounded(_ value: Double) -> Double {
         (value * 1000).rounded() / 1000
+    }
+}
+
+/// A file of the project's `assets` folder of one kind, such as a prefab,
+/// chosen from a list. A file that is gone stays listed, marked.
+private struct AssetField: View {
+    @ObservedObject var model: StudioModel
+    let label: String
+    let help: String?
+    let value: SharedValue<JSONValue>
+    let kind: AssetItem.Kind
+    let onCommit: (String) -> Void
+
+    private static let mixed = "\u{1}mixed"
+
+    var body: some View {
+        let choices = model.assets.filter { $0.kind == kind }
+        let current = value.value?.string ?? ""
+        let isMissing = !current.isEmpty && !choices.contains { $0.path == current }
+        PropertyRow(label, help: help) {
+            HStack(spacing: DS.Space.xs) {
+                Picker(
+                    label,
+                    selection: Binding(
+                        get: { value.isMixed ? Self.mixed : current },
+                        set: { chosen in if chosen != Self.mixed { onCommit(chosen) } })
+                ) {
+                    if value.isMixed { Text("—").tag(Self.mixed) }
+                    Text("None").tag("")
+                    if isMissing { Text(current).tag(current) }
+                    Divider()
+                    ForEach(choices) { Text($0.name).tag($0.path) }
+                }
+                .labelsHidden()
+                if isMissing {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(DS.Color.warning.color)
+                        .help("This file is not in the project's assets anymore.")
+                        .accessibilityLabel("File missing")
+                }
+            }
+        }
     }
 }
 

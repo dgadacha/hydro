@@ -922,6 +922,51 @@ impl ComponentData for MoverData {
     }
 }
 
+/// Creates copies of a prefab around its object when asked: by a link, or
+/// by a Wave Director.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SpawnerData {
+    /// The prefab created, as a path under `assets`
+    /// (`prefabs/Walker.prefab.json`). Empty: none chosen yet.
+    pub prefab: String,
+    /// Copies appear at a random point within this many meters of the
+    /// object, on the ground plane of the object, so that they do not
+    /// appear inside one another.
+    pub radius: f32,
+}
+
+impl Default for SpawnerData {
+    fn default() -> Self {
+        Self {
+            prefab: String::new(),
+            radius: 1.0,
+        }
+    }
+}
+
+impl ComponentData for SpawnerData {
+    const NAME: &'static str = "Spawner";
+
+    fn validate(&self) -> Result<(), String> {
+        if !self.prefab.is_empty() {
+            crate::paths::validate_relative(&self.prefab)
+                .map_err(|error| format!("prefab: {error}"))?;
+            if !self.prefab.ends_with(crate::prefab::PREFAB_SUFFIX) {
+                return Err(format!(
+                    "prefab: {} is not a prefab ({})",
+                    self.prefab,
+                    crate::prefab::PREFAB_SUFFIX
+                ));
+            }
+        }
+        if !(self.radius.is_finite() && self.radius >= 0.0) {
+            return Err("radius must be 0 or more".into());
+        }
+        Ok(())
+    }
+}
+
 /// What a Kill Zone does to a character that enters it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -1138,6 +1183,7 @@ pub fn validate_component(name: &str, value: &serde_json::Value) -> Result<(), S
         DeathActionData::NAME => check::<DeathActionData>(value),
         InteractableData::NAME => check::<InteractableData>(value),
         MoverData::NAME => check::<MoverData>(value),
+        SpawnerData::NAME => check::<SpawnerData>(value),
         WeaponData::NAME => check::<WeaponData>(value),
         ContactDamageData::NAME => check::<ContactDamageData>(value),
         FollowTargetData::NAME => check::<FollowTargetData>(value),

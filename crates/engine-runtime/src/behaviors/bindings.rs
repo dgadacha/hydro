@@ -119,6 +119,7 @@ pub const EVENTS: &[(&str, &str)] = &[
     ("Weapon", "reloaded"),
     ("Mover", "opened"),
     ("Mover", "closed"),
+    ("Spawner", "spawned"),
 ];
 
 /// Every action a behavior really runs, as (component, action).
@@ -140,6 +141,7 @@ pub const ACTIONS: &[(&str, &str)] = &[
     ("Mover", "open"),
     ("Mover", "close"),
     ("Mover", "toggle"),
+    ("Spawner", "spawn"),
     ("Transform", "activate"),
     ("Transform", "deactivate"),
     ("GameFlow", "end"),

@@ -13,12 +13,12 @@ use crate::components::{
     DeathActionData, DirectionalLightData, ENABLED_KEY, FirstPersonCameraData,
     FirstPersonControllerData, FollowTargetData, GameFlowData, HealthData, InteractableData,
     KillZoneData, MeshRendererData, MeshSource, MoverData, PROMPT_MAX_LENGTH, PlayerInputData,
-    PrimitiveShape, RigidBodyData, ScoreData, ThirdPersonCameraData, TimerData, TopDownCameraData,
-    TransformData, UI_TEXT_MAX_LENGTH, UiTextData, WeaponData, to_value,
+    PrimitiveShape, RigidBodyData, ScoreData, SpawnerData, ThirdPersonCameraData, TimerData,
+    TopDownCameraData, TransformData, UI_TEXT_MAX_LENGTH, UiTextData, WeaponData, to_value,
 };
 
 /// Bumped when the shape of the catalog changes.
-pub const CATALOG_VERSION: u32 = 14;
+pub const CATALOG_VERSION: u32 = 15;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -254,6 +254,14 @@ pub enum FieldKind {
     /// Another object of the scene, stored as its id or `null`. A required
     /// reference must be set, and its object must exist, for the game to start.
     Object {
+        required: bool,
+    },
+    /// A file of the project's `assets` folder, stored as its path there.
+    /// `assetKind` says which files fit (`prefab`). A required one must be
+    /// chosen, and its file must exist, for the game to start.
+    Asset {
+        #[serde(rename = "assetKind")]
+        asset_kind: &'static str,
         required: bool,
     },
     /// One of several shapes, each with its own properties:
@@ -825,6 +833,7 @@ fn build() -> Vec<ComponentInfo> {
         death_action(),
         interactable(),
         mover(),
+        spawner(),
         game_flow(),
         ui_text(),
         crosshair(),
@@ -1855,6 +1864,97 @@ fn mover() -> ComponentInfo {
     }
 }
 
+fn spawner() -> ComponentInfo {
+    ComponentInfo {
+        synonyms: vec![
+            "spawn", "spawn point", "enemy", "zombie", "wave", "create", "instantiate", "prefab",
+            "generator",
+        ],
+        fields: vec![
+            field(
+                &["prefab"],
+                "Prefab",
+                FieldKind::Asset {
+                    asset_kind: "prefab",
+                    required: true,
+                },
+            )
+            .help("What is created: a prefab of the project (Object › Create Prefab)."),
+            field(&["radius"], "Radius", length(Some(0.0))).help(
+                "Copies appear at a random point within this distance, so that they do not appear inside one another. 0: exactly on the object.",
+            ),
+        ],
+        live: vec![LiveInfo {
+            key: "spawned",
+            label: "Spawned",
+            unit: "",
+        }],
+        events: vec![signal(
+            "spawned",
+            "On Spawned",
+            "A copy was just created, once per copy.",
+        )],
+        actions: vec![SignalInfo {
+            causes: vec!["spawned"],
+            parameters: vec![ParameterInfo {
+                name: "count",
+                label: "Count",
+                kind: "number",
+            }],
+            ..signal(
+                "spawn",
+                "Spawn",
+                "Creates Count copies of the prefab around the object (1 when left out).",
+            )
+        }],
+        ..behavior(
+            "hydro.spawner",
+            SpawnerData::NAME,
+            "Spawner",
+            "Gameplay",
+            "Creates copies of a prefab around its object when asked: by a link, or by a Wave Director. Put one at each place enemies come from.",
+            to_value(&SpawnerData::default()),
+        )
+    }
+}
+
+/// Every prefab or other asset a scene asks for, with the words to say when
+/// it is missing: `(path, message)`. The editor checks the files before Play.
+pub fn asset_references(scene: &crate::SceneFile) -> Vec<(String, String)> {
+    let mut found = Vec::new();
+    for object in &scene.objects {
+        for (name, data) in &object.components {
+            let Some(info) = component(name) else {
+                continue;
+            };
+            if !crate::components::is_enabled(data) || !scene.is_active_in_hierarchy(object.id) {
+                continue;
+            }
+            for field in &info.fields {
+                if !matches!(field.kind, FieldKind::Asset { .. }) {
+                    continue;
+                }
+                let path = field
+                    .path
+                    .iter()
+                    .try_fold(data, |value, key| value.get(key))
+                    .and_then(Value::as_str)
+                    .unwrap_or_default();
+                if !path.is_empty() {
+                    found.push((
+                        path.to_owned(),
+                        format!(
+                            "{} of “{}”: its {} {path} is missing. Choose another one in the inspector.",
+                            info.title, object.name, field.label
+                        ),
+                    ));
+                }
+            }
+        }
+    }
+    found
+}
+
 fn game_flow() -> ComponentInfo {
     ComponentInfo {
         synonyms: vec![
@@ -2103,6 +2203,21 @@ pub fn broken_references(scene: &crate::SceneFile) -> Vec<String> {
                 continue;
             }
             for field in &info.fields {
+                if let FieldKind::Asset { required: true, .. } = field.kind {
+                    let path = field
+                        .path
+                        .iter()
+                        .try_fold(data, |value, key| value.get(key))
+                        .and_then(Value::as_str)
+                        .unwrap_or_default();
+                    if path.is_empty() {
+                        problems.push(format!(
+                            "{} of “{}” has no {}. Choose one in the inspector.",
+                            info.title, object.name, field.label
+                        ));
+                    }
+                    continue;
+                }
                 let FieldKind::Object { required } = field.kind else {
                     continue;
                 };

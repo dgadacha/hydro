@@ -47,6 +47,7 @@ An event can have as many links as you need. They run **from top to bottom**.
 | Kill Zone | On Entered | |
 | Checkpoint | On Reached | |
 | Mover | On Opened, On Closed | Open, Close, Toggle |
+| Spawner | On Spawned | Spawn |
 | Game Flow | | End Game, Restart |
 | UI Text | | Show, Hide |
 | Any object (on its Transform) | | Activate, Deactivate |
