@@ -308,6 +308,15 @@ public final class EngineSession {
         try Self.check(d2o_editor_set_show_interface(handle, shown ? 1 : 0))
     }
 
+    /// Puts the selected objects on what is under them. Returns whether
+    /// something moved.
+    @discardableResult
+    public func dropToGround() throws -> Bool {
+        var moved: UInt32 = 0
+        try Self.check(d2o_editor_drop_to_ground(handle, &moved))
+        return moved != 0
+    }
+
     /// Shows the scene from above without perspective, like a map; false for the 3D view.
     public func setTopView(_ top: Bool) throws {
         try Self.check(d2o_editor_set_top_view(handle, top ? 1 : 0))
@@ -368,6 +377,15 @@ public final class EngineSession {
     public func consoleEntries(after: UInt64) throws -> [ConsoleEntry] {
         let json = try Self.takeString { d2o_play_console_json(handle, after, $0) }
         return try JSONDecoder().decode([ConsoleEntry].self, from: Data(json.utf8))
+    }
+
+    /// The names of the animations of a model, `path` under the project's
+    /// `assets` folder.
+    public func modelAnimations(path: String) throws -> [String] {
+        let json = try path.withCString { text in
+            try Self.takeString { d2o_model_animations_json(handle, text, $0) }
+        }
+        return try JSONDecoder().decode([String].self, from: Data(json.utf8))
     }
 
     public func playValuesJSON() throws -> String {

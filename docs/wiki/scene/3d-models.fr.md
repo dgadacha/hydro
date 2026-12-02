@@ -7,15 +7,21 @@ Hydro affiche des modèles au format **glTF binaire (`.glb`)**. Un `.gltf` en pl
 ## Importer
 
 - **File › Import Model…** (⇧⌘I), ou **Import Model…** dans le tiroir **Assets** ;
-- ou glissez un fichier `.glb` depuis le Finder dans le tiroir Assets.
+- ou glissez un fichier `.glb` ou `.gltf` depuis le Finder dans le tiroir Assets.
 
 Le fichier est copié dans le dossier `assets/models/` du projet. S'il existe déjà un fichier du même nom, la copie est renommée (« gem 2.glb ») : rien n'est jamais écrasé.
+
+Un `.gltf` est transformé en `.glb` au passage, avec le même contenu : le projet garde un seul fichier par modèle. Il doit tout contenir, comme l'export « glTF Embedded » de Blender ou les packs de Quaternius. Un `.gltf` qui a besoin d'autres fichiers à côté (un `.bin`, des images séparées) est refusé : exportez-le en `.glb`.
 
 ## Placer un modèle dans la scène
 
 Sélectionnez le modèle dans le tiroir **Assets** puis **Add to Scene**. Studio crée un objet avec un **Mesh Renderer** qui montre ce modèle.
 
 On peut aussi changer la forme d'un objet existant : dans son Mesh Renderer, le menu **Mesh** liste les formes simples et les modèles du projet.
+
+## Les modèles animés
+
+Un modèle avec un squelette et des animations (marche, attaque, mort…) les joue grâce à un [Animator](../../behaviors/animator.md) sur le même objet : chaque clip se choisit dans la liste des animations du modèle. On trouve des personnages animés gratuits en glTF, sous licence CC0, chez Quaternius par exemple.
 
 ## Ce qu'il faut savoir
 

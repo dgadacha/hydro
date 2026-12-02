@@ -16,6 +16,7 @@ Makes a character walk toward a target, in a straight line, through its Characte
 - **Without a target**, it follows the nearest player-driven character. This is what an enemy that does not know the scene needs, such as one a Spawner will create.
 - **With a target**, it follows only that target. If the target disappears, it stops: it does not fall back to the player.
 - **A dead target** (Health at zero) is not followed; once brought back to life, it is followed again.
+- **A dead follower** stops where it fell, even while its Death Action waits.
 - It only notices a target within Detection Radius, and stops at Stop Distance.
 - Its speed never exceeds the Character Motor's: Speed is a share of the motor's walk speed.
 - It does not turn: add an Aim Controller in Move Direction mode so it faces where it goes.

@@ -16,7 +16,7 @@ use engine_editor_api::{
 use serde::Deserialize;
 use serde_json::json;
 
-pub const D2O_ABI_VERSION: u32 = 11;
+pub const D2O_ABI_VERSION: u32 = 13;
 
 #[repr(i32)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -703,6 +703,55 @@ pub unsafe extern "C" fn d2o_play_console_json(
     }
 }
 
+/// # Safety
+/// `session` as in [`with_session`]; `path` a NUL-terminated string;
+/// `out_json` writable, released with `d2o_string_free`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn d2o_model_animations_json(
+    session: *mut D2OSession,
+    path: *const c_char,
+    out_json: *mut *mut c_char,
+) -> i32 {
+    if out_json.is_null() {
+        return fail(D2OStatus::NullArgument, "out_json is NULL");
+    }
+    // SAFETY: checked non-null and writable per contract.
+    unsafe { out_json.write(std::ptr::null_mut()) };
+    // SAFETY: forwarded contract.
+    let path = match unsafe { read_str(path, "path") } {
+        Ok(path) => path,
+        Err(status) => return status,
+    };
+    // SAFETY: forwarded contract.
+    unsafe {
+        with_session(session, |session| {
+            let names = session.model_animations(path)?;
+            // SAFETY: checked non-null and writable per contract.
+            give_string(out_json, json!(names).to_string())
+        })
+    }
+}
+
+/// # Safety
+/// `session` as in [`with_session`]; `out_moved` null or writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn d2o_editor_drop_to_ground(
+    session: *mut D2OSession,
+    out_moved: *mut u32,
+) -> i32 {
+    // SAFETY: forwarded contract.
+    unsafe {
+        with_session(session, |session| {
+            let moved = session.drop_to_ground()?;
+            if !out_moved.is_null() {
+                // SAFETY: checked non-null and writable per contract.
+                out_moved.write(u32::from(moved));
+            }
+            Ok(())
+        })
+    }
+}
+
 /// Shared body of undo and redo.
 ///
 /// # Safety
@@ -1180,6 +1229,8 @@ mod tests {
             "d2o_prefab_save",
             "d2o_prefab_add",
             "d2o_play_console_json",
+            "d2o_model_animations_json",
+            "d2o_editor_drop_to_ground",
             "d2o_editor_set_top_view",
             "d2o_editor_set_accent_color",
             "d2o_editor_cancel",
@@ -1203,7 +1254,7 @@ mod tests {
         let exported = include_str!("lib.rs")
             .matches("extern \"C\" fn d2o_")
             .count();
-        assert_eq!(exported, 45, "update the header and this test together");
+        assert_eq!(exported, 47, "update the header and this test together");
     }
 
     #[test]

@@ -520,6 +520,11 @@ final class SceneSnapshotTests: XCTestCase {
             XCTAssertEqual(euler[2], roll, accuracy: 0.001)
         }
         XCTAssertEqual(TransformValues.eulerDegrees(x: 0, y: 0, z: 0, w: 0), [0, 0, 0])
+        // A half turn around Y is shown as typed: 180, whatever the sign of the quaternion.
+        for sign in [1.0, -1.0] {
+            XCTAssertEqual(TransformValues.eulerDegrees(x: 0, y: sign, z: 0, w: 0)[1], 180, accuracy: 0.001)
+            XCTAssertEqual(TransformValues.eulerDegrees(x: 0, y: sign, z: 0, w: -0.0000001)[1], 180, accuracy: 0.01)
+        }
         // Straight up: no NaN, pitch 90.
         let up = quaternion(yaw: 0.5, pitch: .pi / 2, roll: 0)
         XCTAssertEqual(TransformValues.eulerDegrees(x: up.0, y: up.1, z: up.2, w: up.3)[0], 90, accuracy: 0.01)
@@ -904,6 +909,51 @@ final class AssetTests: XCTestCase {
         XCTAssertEqual(
             try AssetLibrary.importModel(from: models.appendingPathComponent("gem.glb"), projectRoot: project), "models/gem.glb")
         XCTAssertEqual(AssetLibrary.list(projectRoot: project).map(\.path), ["models/gem 2.glb", "models/gem.glb"])
+    }
+
+    /// A .gltf with everything inside becomes one .glb: same content, the
+    /// buffers in the binary chunk, a data: image as a view of it.
+    func testASelfContainedGltfIsImportedAsGlb() throws {
+        let bytes = Data([1, 2, 3, 4, 5])
+        let png = Data([0x89, 0x50, 0x4E, 0x47])
+        let json = """
+            {"asset": {"version": "2.0"}, "animations": [{"name": "Walk"}],
+             "buffers": [{"uri": "data:application/octet-stream;base64,\(bytes.base64EncodedString())", "byteLength": 5}],
+             "bufferViews": [{"buffer": 0, "byteOffset": 1, "byteLength": 4}],
+             "images": [{"uri": "data:image/png;base64,\(png.base64EncodedString())"}]}
+            """
+        let source = outside.appendingPathComponent("Zombie Basic.gltf")
+        try Data(json.utf8).write(to: source)
+        XCTAssertEqual(try AssetLibrary.importModel(from: source, projectRoot: project), "models/Zombie Basic.glb")
+        let glb = try Data(contentsOf: project.appendingPathComponent("assets/models/Zombie Basic.glb"))
+        XCTAssertEqual(glb.prefix(4), Data("glTF".utf8))
+        let word = { (at: Int) in glb[at..<at + 4].withUnsafeBytes { UInt32(littleEndian: $0.loadUnaligned(as: UInt32.self)) } }
+        XCTAssertEqual(Int(word(8)), glb.count, "total length")
+        let jsonLength = Int(word(12))
+        let root = try XCTUnwrap(JSONSerialization.jsonObject(with: glb[20..<20 + jsonLength]) as? [String: Any])
+        let buffers = try XCTUnwrap(root["buffers"] as? [[String: Any]])
+        XCTAssertEqual(buffers.count, 1)
+        XCTAssertNil(buffers[0]["uri"], "the binary chunk, not a URI")
+        let image = try XCTUnwrap((root["images"] as? [[String: Any]])?.first)
+        XCTAssertNil(image["uri"])
+        XCTAssertEqual(image["mimeType"] as? String, "image/png")
+        let views = try XCTUnwrap(root["bufferViews"] as? [[String: Any]])
+        let binary = glb[(20 + jsonLength + 8)...]
+        let view = views[try XCTUnwrap(image["bufferView"] as? Int)]
+        let start = binary.startIndex + (view["byteOffset"] as? Int ?? 0)
+        XCTAssertEqual(binary[start..<start + png.count], png, "the image bytes")
+        XCTAssertEqual(binary[binary.startIndex + 1..<binary.startIndex + 5], bytes[1...], "the first view still points at its bytes")
+        XCTAssertEqual((root["animations"] as? [[String: Any]])?.first?["name"] as? String, "Walk")
+    }
+
+    func testAGltfThatNeedsOtherFilesIsRefused() throws {
+        let source = outside.appendingPathComponent("scene.gltf")
+        try Data(#"{"asset": {"version": "2.0"}, "buffers": [{"uri": "scene.bin", "byteLength": 4}]}"#.utf8).write(to: source)
+        XCTAssertThrowsError(try AssetLibrary.importModel(from: source, projectRoot: project)) { error in
+            XCTAssertEqual(error as? AssetError, .externalFiles("scene.gltf", ["scene.bin"]))
+            XCTAssertTrue(error.localizedDescription.contains("scene.bin"))
+        }
+        XCTAssertEqual(AssetLibrary.list(projectRoot: project), [])
     }
 
     func testOtherFormatsAreRefusedWithAReason() throws {

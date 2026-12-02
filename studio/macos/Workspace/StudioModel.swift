@@ -274,6 +274,16 @@ final class StudioModel: ObservableObject {
         renamingID = group
     }
 
+    func dropSelectionToGround() {
+        guard let session else { return }
+        do {
+            try session.dropToGround()
+        } catch {
+            onEditError?(String(describing: error))
+        }
+        poll()
+    }
+
     func duplicateSelection() {
         guard let snapshot, !selection.isEmpty else { return }
         perform("Duplicate", [.duplicateObjects(snapshot.roots(of: selection))])
@@ -423,6 +433,7 @@ final class StudioModel: ObservableObject {
     // MARK: Assets
 
     func refreshAssets() {
+        animationNames = [:]
         assets = projectURL.map { AssetLibrary.list(projectRoot: $0) } ?? []
     }
 
@@ -474,6 +485,17 @@ final class StudioModel: ObservableObject {
             onEditError?(String(describing: error))
         }
         poll()
+    }
+
+    private var animationNames: [String: [String]] = [:]
+
+    /// The animations of a model of the project, read once per model until
+    /// the assets change.
+    func animations(ofModel path: String) -> [String] {
+        if let known = animationNames[path] { return known }
+        let names = (try? session?.modelAnimations(path: path)) ?? []
+        animationNames[path] = names
+        return names
     }
 
     /// Places a model or a prefab of the Assets panel in the scene.

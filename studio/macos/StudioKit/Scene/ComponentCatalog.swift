@@ -3,7 +3,7 @@ import Foundation
 /// The engine's description of the built-in components
 /// (crates/engine-core/src/catalog.rs). The inspector is built from it.
 public struct ComponentCatalog: Decodable, Equatable, Sendable {
-    public static let supportedVersion = 17
+    public static let supportedVersion = 18
 
     public let version: Int
     public let components: [ComponentInfo]
@@ -282,6 +282,8 @@ public struct FieldInfo: Decodable, Equatable, Identifiable, Sendable {
         case variant([VariantOption])
         /// Another object of the scene, stored as its id or null.
         case object(required: Bool)
+        /// The name of an animation of the model of the object's Mesh Renderer.
+        case clip
         /// A file of the project's `assets` folder, stored as its path there;
         /// `assetKind` says which files fit (`prefab`).
         case asset(assetKind: String, required: Bool)
@@ -348,6 +350,7 @@ public struct FieldInfo: Decodable, Equatable, Identifiable, Sendable {
         case "mesh": kind = .mesh(primitives: try container.decode([ChoiceOption].self, forKey: .primitives))
         case "variant": kind = .variant(try container.decode([VariantOption].self, forKey: .options))
         case "object": kind = .object(required: try container.decodeIfPresent(Bool.self, forKey: .required) ?? false)
+        case "clip": kind = .clip
         case "asset":
             kind = .asset(
                 assetKind: try container.decode(String.self, forKey: .assetKind),

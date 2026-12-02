@@ -9,7 +9,9 @@ use std::collections::HashMap;
 
 use bevy::prelude::*;
 use bevy_rapier3d::prelude::*;
-use engine_core::components::{Affects, ContactDamageData, WeaponAim, WeaponData};
+use engine_core::components::{
+    Affects, ComponentData as _, ContactDamageData, WeaponAim, WeaponData,
+};
 
 use super::bindings::{ActionRequest, BehaviorEvent};
 use super::health::{DamageKind, DamageRequest, Health};
@@ -319,8 +321,10 @@ fn run_contact_damage(
     exists: Query<()>,
     parents: Query<&ChildOf>,
     healths: Query<(), With<Health>>,
+    lives: Query<&Health>,
     layers: Query<&Layer>,
     mut damage: MessageWriter<DamageRequest>,
+    mut events: MessageWriter<BehaviorEvent>,
 ) {
     for event in collisions.read() {
         let (a, b, started) = match *event {
@@ -342,6 +346,13 @@ fn run_contact_damage(
 
     let delta = time.delta_secs();
     for (entity, mut zone) in &mut zones {
+        // Carried by a character that died (a zombie's bite): it hurts no more.
+        if health_owner(entity, &parents, &healths)
+            .and_then(|owner| lives.get(owner).ok())
+            .is_some_and(Health::is_dead)
+        {
+            continue;
+        }
         let zone = &mut *zone;
         zone.clock += delta;
         // What left the game left the volume too.
@@ -372,6 +383,11 @@ fn run_contact_damage(
                 source: Some(entity),
                 amount: zone.damage,
                 kind: DamageKind::Contact,
+            });
+            events.write(BehaviorEvent {
+                source: entity,
+                component: ContactDamageData::NAME,
+                event: "hit",
             });
         }
     }

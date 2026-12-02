@@ -16,6 +16,7 @@ Fait marcher un personnage vers une cible, en ligne droite, par son Character Mo
 - **Sans cible**, il suit le personnage conduit par le joueur le plus proche. C'est ce qu'il faut à un ennemi qui ne connaît pas la scène, comme celui qu'un Spawner fera apparaître.
 - **Avec une cible**, il ne suit qu'elle. Si elle disparaît, il s'arrête : il ne se rabat pas sur le joueur.
 - **Une cible morte** (Health à zéro) n'est pas suivie ; rendue à la vie, elle l'est de nouveau.
+- **Un suiveur mort** s'arrête là où il est tombé, même pendant le délai de sa Death Action.
 - Il ne remarque une cible qu'à moins de Detection Radius, et s'arrête à Stop Distance.
 - Sa vitesse ne dépasse jamais celle du Character Motor : Speed est une part de la marche du moteur.
 - Il ne se tourne pas : ajoutez un Aim Controller en Move Direction pour qu'il regarde où il va.

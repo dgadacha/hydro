@@ -137,7 +137,7 @@ final class EngineSessionTests: XCTestCase {
                 "Transform", "MeshRenderer", "Camera", "DirectionalLight", "Collider", "RigidBody", "Health",
                 "CharacterMotor", "PlayerInput", "FirstPersonCamera", "FirstPersonController", "ThirdPersonCamera",
                 "TopDownCamera", "AimController", "Score", "Collectible", "Timer", "FollowTarget", "Weapon",
-                "ContactDamage", "DeathAction", "Interactable", "Mover", "Spawner", "WaveDirector", "GameFlow", "UIText", "Crosshair",
+                "ContactDamage", "DeathAction", "Interactable", "Mover", "Spawner", "WaveDirector", "Animator", "GameFlow", "UIText", "Crosshair",
                 "KillZone",
                 "Checkpoint",
             ])
@@ -669,6 +669,31 @@ final class EngineSessionTests: XCTestCase {
         try session.play()
         XCTAssertTrue(try session.consoleEntries(after: 0).isEmpty, "a new game, a new console")
         try session.stop()
+    }
+
+    /// Drop to Ground puts objects on the ground of the scene, by the lowest
+    /// point of their collider, in one undo step.
+    func testDropToGroundPutsObjectsOnWhatIsUnderThem() throws {
+        let session = try EngineSession(projectRoot: try scratchProject())
+        defer { session.close() }
+        // The boxes of what is drawn are computed by the engine's frames.
+        for _ in 0..<3 { try session.tick() }
+        func position(_ name: String) throws -> [Double] {
+            let snapshot = try SceneSnapshot.decode(try session.sceneSnapshotJSON())
+            return try XCTUnwrap(snapshot.scene.objects.first { $0.name == name }).transform.position
+        }
+        let cube = try XCTUnwrap(UUID(uuidString: try id(named: "Cube", in: session)))
+        let ball = try XCTUnwrap(UUID(uuidString: try id(named: "Ball", in: session)))
+        try session.setSelection([cube, ball])
+        XCTAssertTrue(try session.dropToGround())
+        // The ground's top is at 0: the cube (1 m) rests at 0.5, the ball
+        // (radius 0.5 at scale 0.8) at 0.4.
+        XCTAssertEqual(try position("Cube")[1], 0.5, accuracy: 0.001)
+        XCTAssertEqual(try position("Ball")[1], 0.4, accuracy: 0.001)
+        XCTAssertEqual(try position("Ball")[0], 1.6, accuracy: 0.001, "only the height changes")
+        XCTAssertFalse(try session.dropToGround(), "already on the ground")
+        XCTAssertTrue(try session.undo())
+        XCTAssertEqual(try position("Cube")[1], 4, accuracy: 0.001, "one undo step")
     }
 
     func testPlayIsRefusedWithoutAnActiveCamera() throws {

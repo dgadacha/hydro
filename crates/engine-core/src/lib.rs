@@ -11,6 +11,7 @@ pub mod components;
 pub mod editor;
 pub mod first_person;
 pub mod io;
+pub mod model;
 pub mod paths;
 pub mod prefab;
 pub mod project;

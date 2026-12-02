@@ -130,5 +130,6 @@ Laisse la physique déplacer l'objet. Demande un Collider.
 | [Mover](../../behaviors/mover.md) | Déplace un objet et le ramène, en douceur : une porte qui coulisse, un pont |
 | [Spawner](../../behaviors/spawner.md) | Crée des copies d'un prefab autour de son objet quand on le lui demande : ennemis, vagues |
 | [Wave Director](../../behaviors/wave-director.md) | Envoie des vagues d'ennemis par les Spawners, puis annonce la victoire |
+| [Animator](../../behaviors/animator.md) | Joue les animations d'un modèle : repos, marche, course, attaque, coup reçu, mort |
 
 Les liaisons entre comportements sont décrites dans [Les liaisons](../gameplay/links.md) et dans la [fiche technique des liaisons](../../behaviors/links.md).

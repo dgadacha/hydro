@@ -693,6 +693,14 @@ private struct FieldEditor: View {
                 // An object cannot be its own target.
                 excluded: Set(objects.map(\.id))
             ) { set([], $0) }
+        case .clip:
+            ClipField(
+                label: field.label, help: field.help, value: shared(),
+                // The model of the Mesh Renderer of the objects, when they share one.
+                names: SharedValue(
+                    objects.map { $0.components["MeshRenderer"]?.value(at: ["mesh", "model"])?.string }
+                ).value.map { model.animations(ofModel: $0) } ?? []
+            ) { set([], .string($0)) }
         case .asset(let assetKind, _):
             AssetField(
                 model: model, label: field.label, help: field.help, value: shared(),
@@ -739,6 +747,48 @@ private struct FieldEditor: View {
     /// Angles are compared as shown, so that 90 and 90.00001 are not "mixed".
     private func rounded(_ value: Double) -> Double {
         (value * 1000).rounded() / 1000
+    }
+}
+
+/// An animation of the model of the object, chosen by its name. A name the
+/// model no longer has stays listed, marked.
+private struct ClipField: View {
+    let label: String
+    let help: String?
+    let value: SharedValue<JSONValue>
+    let names: [String]
+    let onCommit: (String) -> Void
+
+    private static let mixed = "\u{1}mixed"
+
+    var body: some View {
+        let current = value.value?.string ?? ""
+        let isMissing = !current.isEmpty && !names.contains(current)
+        PropertyRow(label, help: help) {
+            HStack(spacing: DS.Space.xs) {
+                Picker(
+                    label,
+                    selection: Binding(
+                        get: { value.isMixed ? Self.mixed : current },
+                        set: { chosen in if chosen != Self.mixed { onCommit(chosen) } })
+                ) {
+                    if value.isMixed { Text("—").tag(Self.mixed) }
+                    Text("None").tag("")
+                    if isMissing { Text(current).tag(current) }
+                    if !names.isEmpty { Divider() }
+                    ForEach(names, id: \.self) { Text($0).tag($0) }
+                }
+                .labelsHidden()
+                .disabled(names.isEmpty && current.isEmpty)
+                .help(names.isEmpty ? "The model of the Mesh Renderer has no animation." : "")
+                if isMissing {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(DS.Color.warning.color)
+                        .help("The model has no animation with this name.")
+                        .accessibilityLabel("Animation not found in the model")
+                }
+            }
+        }
     }
 }
 

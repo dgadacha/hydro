@@ -261,3 +261,73 @@ fn a_bite_carried_by_a_walking_zombie_hurts_the_player_it_reaches() {
         "the bite never reached the player, or too often: {health}"
     );
 }
+
+/// A zombie that dies stops where it is and its bite stops hurting, even
+/// while its Death Action waits before taking it away.
+#[test]
+fn a_dead_zombie_stops_walking_and_biting() {
+    const BITE: u128 = 51;
+    let bite = object(
+        BITE,
+        "Bite",
+        [0.0, 0.0, 0.0],
+        r#","Collider":{"shape":{"box":{"size":[1.2,1.8,1.2]}}},"ContactDamage":{"damage":20}"#,
+    )
+    .replace(r#""parent":null"#, &format!(r#""parent":"{}""#, id(ZOMBIE)));
+    let zombie = zombie(ZOMBIE, [0.0, 0.95, -4.0], "{}", "{}").replace(
+        r#""FollowTarget":{}"#,
+        r#""FollowTarget":{},"Health":{},"DeathAction":{"mode":"destroy","delay":5}"#,
+    );
+    let mut app = world(60.0, r#"{},"Health":{}"#, &[zombie, bite]);
+    // It reaches the player and bites.
+    run(&mut app, 2.0, 60.0);
+    let bitten = app.world().get::<Health>(player(&app)).unwrap().current();
+    assert!(bitten < 100.0, "the zombie should have bitten first");
+    let target = entity(&app, ZOMBIE);
+    app.world_mut().write_message(DamageRequest {
+        target,
+        amount: 500.0,
+        source: None,
+        kind: DamageKind::Weapon,
+    });
+    run(&mut app, 0.1, 60.0);
+    let fallen = place(&app, ZOMBIE);
+    // The player walks away and back: a dead zombie neither follows nor bites.
+    run(&mut app, 3.0, 60.0);
+    let now = place(&app, ZOMBIE);
+    assert!(
+        flat_distance(fallen, now) < 0.05,
+        "a dead zombie walked {} m",
+        flat_distance(fallen, now)
+    );
+    assert!(!follower(&app, ZOMBIE).0.is_chasing());
+    assert_eq!(
+        app.world().get::<Health>(player(&app)).unwrap().current(),
+        bitten,
+        "a dead zombie bit"
+    );
+}
+
+/// Killed on its way, a zombie does not slide on toward the player.
+#[test]
+fn a_zombie_killed_while_walking_stops_there() {
+    let zombie = zombie(ZOMBIE, [0.0, 0.95, -10.0], "{}", "{}").replace(
+        r#""FollowTarget":{}"#,
+        r#""FollowTarget":{},"Health":{},"DeathAction":{"mode":"destroy","delay":5}"#,
+    );
+    let mut app = world(60.0, "{}", &[zombie]);
+    run(&mut app, 0.5, 60.0);
+    let target = entity(&app, ZOMBIE);
+    app.world_mut().write_message(DamageRequest {
+        target,
+        amount: 500.0,
+        source: None,
+        kind: DamageKind::Weapon,
+    });
+    // The motor slows down over a few steps, then nothing more.
+    run(&mut app, 0.5, 60.0);
+    let stopped = place(&app, ZOMBIE);
+    run(&mut app, 2.0, 60.0);
+    let slid = flat_distance(stopped, place(&app, ZOMBIE));
+    assert!(slid < 0.02, "a dead zombie slid {slid} m");
+}

@@ -47,7 +47,7 @@ struct AssetsView: View {
             Divider()
             if model.assets.isEmpty {
                 EmptyState(
-                    "No Assets", message: "Import a .glb model, or drop one here from the Finder.",
+                    "No Assets", message: "Import a .glb or .gltf model, or drop one here from the Finder.",
                     systemImage: "shippingbox")
             } else if items.isEmpty {
                 EmptyState("No Results", message: "No asset path contains “\(search)”.", systemImage: "magnifyingglass")

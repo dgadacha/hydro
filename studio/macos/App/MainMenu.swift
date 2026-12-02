@@ -117,6 +117,7 @@ final class MainMenuBuilder: NSObject, NSMenuDelegate {
         object.addItem(item("object.moveDown"))
         object.addItem(.separator())
         object.addItem(item("object.toggleActive"))
+        object.addItem(item("object.dropToGround"))
         object.addItem(item("object.focus"))
 
         let run = submenu(main, "Run")

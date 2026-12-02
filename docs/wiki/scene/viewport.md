@@ -46,6 +46,12 @@ A drawn wall is a cube with a Collider, 4 m high and 0.5 m thick, standing on th
 
 To leave an opening, press **Escape** where the opening starts and begin a new chain where it ends. Then select the walls of a room and **⌘G** to group them.
 
+## Drop to Ground
+
+**Object › Drop to Ground**, or **End** while the viewport has the keyboard: the selected objects go down, or up when they are sunk, until their lowest point touches the first surface below them. The lowest point is that of their Collider (the bottom of a character's capsule), or else of what they draw, children included. With nothing below, they rest at the height of the grid. It is one step: **⌘Z** puts them back.
+
+Only the height changes. A character or a body with gravity also falls by itself in Play; Drop to Ground is for the scene as you build it.
+
 ## Snapping
 
 **View › Snap to Grid**, or the grid button in the toolbar. It is on by default. While you drag a handle:

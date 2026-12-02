@@ -10,8 +10,8 @@ use bevy::prelude::*;
 use bevy_rapier3d::prelude::*;
 use engine_core::components::ComponentData as _;
 use engine_core::components::{
-    AimControllerData, BindingsData, BodyKind, CameraData, CharacterMotorData, CheckpointData,
-    CollectibleData, ColliderData, ColliderShape, ContactDamageData, CrosshairData,
+    AimControllerData, AnimatorData, BindingsData, BodyKind, CameraData, CharacterMotorData,
+    CheckpointData, CollectibleData, ColliderData, ColliderShape, ContactDamageData, CrosshairData,
     DeathActionData, DirectionalLightData, FirstPersonCameraData, FirstPersonControllerData,
     FollowTargetData, GameFlowData, HealthData, InteractableData, KillZoneData, MeshRendererData,
     MeshSource, MoverData, PlayerInputData, PrimitiveShape, RigidBodyData, ScoreData, SpawnerData,
@@ -23,10 +23,10 @@ use engine_core::scene::describe;
 use crate::behaviors::motor::{MotorSettings, controller_bundle};
 use crate::behaviors::world::trigger_bundle;
 use crate::behaviors::{
-    AimController, Bindings, CharacterMotor, Checkpoint, Collectible, ContactDamage, Crosshair,
-    DeathAction, FirstPersonCamera, FollowTarget, GameFlow, GameTimer, Health, Interactable,
-    KillZone, Layer, Mover, PlayerInput, RespawnPoint, Score, Spawner, ThirdPersonCamera,
-    TopDownCamera, UiText, WaveDirector, Weapon,
+    AimController, Animator, Bindings, CharacterMotor, Checkpoint, Collectible, ContactDamage,
+    Crosshair, DeathAction, FirstPersonCamera, FollowTarget, GameFlow, GameTimer, Health,
+    Interactable, KillZone, Layer, Mover, PlayerInput, RespawnPoint, Score, Spawner,
+    ThirdPersonCamera, TopDownCamera, UiText, WaveDirector, Weapon,
 };
 use engine_core::{ProjectFile, SceneFile, Uuid, io};
 
@@ -442,6 +442,17 @@ pub fn spawn_scene(world: &mut World, scene: &SceneFile) -> Vec<Entity> {
             world
                 .entity_mut(entity)
                 .insert(Spawner::new(&spawner, seed));
+        }
+        if let Some(animator) = object.enabled_component::<AnimatorData>() {
+            let model = object
+                .component::<MeshRendererData>()
+                .and_then(|renderer| match renderer.mesh {
+                    MeshSource::Model(path) => Some(path),
+                    MeshSource::Primitive(_) => None,
+                });
+            world
+                .entity_mut(entity)
+                .insert(Animator::new(&animator, model));
         }
         if let Some(director) = object.enabled_component::<WaveDirectorData>() {
             world

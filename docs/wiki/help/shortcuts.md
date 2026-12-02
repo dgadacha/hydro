@@ -36,6 +36,7 @@
 | B | Wall tool |
 | F | Center on the selection |
 | T | Top View / 3D View |
+| End | Drop to Ground |
 | Esc | Cancel the gesture in progress |
 | ⌫ | Delete the selection |
 

@@ -373,3 +373,30 @@ fn a_click_pressed_and_released_within_one_picture_still_fires_once() {
         assert_eq!(health(&app, DUMMY), 975.0, "{frame_hz} Hz");
     }
 }
+
+#[derive(Resource, Default)]
+struct Hits(usize);
+
+fn count_hits(mut events: MessageReader<BehaviorEvent>, mut hits: ResMut<Hits>) {
+    hits.0 += events
+        .read()
+        .filter(|event| event.component == "ContactDamage" && event.event == "hit")
+        .count();
+}
+
+#[test]
+fn contact_damage_says_each_hit() {
+    let mut app = world(60.0, r#"{},"Health":{}"#, &[lava("anything")]);
+    app.init_resource::<Hits>()
+        .add_systems(PostUpdate, count_hits);
+    key(&mut app, KeyCode::KeyW, true);
+    run(&mut app, 1.0, 60.0);
+    key(&mut app, KeyCode::KeyW, false);
+    run(&mut app, 2.0, 60.0);
+    let damage = 100.0 - app.world().get::<Health>(player(&app)).unwrap().current();
+    assert_eq!(
+        app.world().resource::<Hits>().0,
+        (damage / 10.0).round() as usize
+    );
+    assert!(app.world().resource::<Hits>().0 >= 2);
+}

@@ -8,6 +8,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use bevy::app::PluginsState;
+use bevy::camera::primitives::Aabb;
 use bevy::light::DirectionalLightShadowMap;
 use bevy::log::LogPlugin;
 use bevy::prelude::*;
@@ -34,7 +35,7 @@ use serde_json::json;
 use crate::camera::OrbitCamera;
 use crate::tools::{
     EditorTools, OverlayGizmos, Space, Tool, configure_gizmos, draw_editor_overlay,
-    drive_editor_input,
+    drive_editor_input, ray_aabb,
 };
 use crate::viewport::{HostView, ViewportInput, ViewportInputQueue, ViewportSize};
 
@@ -529,6 +530,15 @@ impl EditorSession {
         self.execute(&label, &[SceneCommand::AddObjects { objects }])
     }
 
+    /// The names of the animations of a model (path under `assets`).
+    pub fn model_animations(&self, path: &str) -> Result<Vec<String>, String> {
+        engine_core::paths::validate_relative(path)?;
+        let file = self.assets_root().join(path);
+        let bytes = std::fs::read(&file)
+            .map_err(|error| format!("cannot read {}: {error}", file.display()))?;
+        engine_core::model::animation_names(&bytes)
+    }
+
     fn assets_root(&self) -> PathBuf {
         self.project_root.join("assets")
     }
@@ -871,6 +881,138 @@ impl EditorSession {
         true
     }
 
+    /// Puts the selected objects on what is under them: each one goes down,
+    /// or up when it is sunk, until its lowest point touches the first
+    /// surface below its top. The lowest point is that of its Collider, or
+    /// else of what it draws, children included. Without anything below,
+    /// the ground of the grid (height 0). One undoable step; returns false
+    /// when nothing had to move.
+    pub fn drop_to_ground(&mut self) -> Result<bool, String> {
+        if self.play.is_some() {
+            return Err("Stop the game to edit the scene.".into());
+        }
+        let scene = self.editor.scene().clone();
+        let selection: Vec<Uuid> = self.tools().selection().to_vec();
+        // A selected child moves with its selected parent.
+        let roots: Vec<Uuid> = selection
+            .iter()
+            .copied()
+            .filter(|id| {
+                !selection
+                    .iter()
+                    .any(|other| other != id && scene.subtree(*other).contains(id))
+            })
+            .collect();
+        let world = self.app.world_mut();
+        let index = world.resource::<ObjectIndex>();
+        let entity_of: std::collections::HashMap<Uuid, Entity> = scene
+            .objects
+            .iter()
+            .filter_map(|object| index.get(object.id).map(|entity| (object.id, entity)))
+            .collect();
+        let moving: Vec<Entity> = roots
+            .iter()
+            .flat_map(|id| scene.subtree(*id))
+            .filter_map(|id| entity_of.get(&id).copied())
+            .collect();
+        let mut boxes = world.query::<(Entity, &Aabb, &GlobalTransform, &InheritedVisibility)>();
+        let mut parents = world.query::<&ChildOf>();
+        let surfaces: Vec<(Aabb, GlobalTransform)> = boxes
+            .iter(world)
+            .filter(|(entity, _, _, shown)| {
+                shown.get()
+                    && !std::iter::successors(Some(*entity), |e| {
+                        parents.get(world, *e).ok().map(ChildOf::parent)
+                    })
+                    .any(|e| moving.contains(&e))
+            })
+            .map(|(_, aabb, transform, _)| (*aabb, *transform))
+            .collect();
+
+        let mut commands = Vec::new();
+        for root in roots {
+            let Some(object) = scene.object(root) else {
+                continue;
+            };
+            let matrix = scene.world_matrix(root);
+            // The lowest and highest points, and the middle, in the world.
+            let points: Vec<Vec3> = match object.component::<ColliderData>() {
+                Some(collider) => {
+                    let half = match collider.shape {
+                        engine_core::components::ColliderShape::Box { size } => {
+                            Vec3::from_array(size) / 2.0
+                        }
+                        engine_core::components::ColliderShape::Sphere { radius } => {
+                            Vec3::splat(radius)
+                        }
+                        engine_core::components::ColliderShape::Capsule { radius, height } => {
+                            Vec3::new(radius, height / 2.0, radius)
+                        }
+                    };
+                    box_corners(Vec3::ZERO, half)
+                        .into_iter()
+                        .map(|corner| matrix.transform_point3(corner))
+                        .collect()
+                }
+                None => {
+                    let mut found = Vec::new();
+                    let entities: Vec<Entity> = scene
+                        .subtree(root)
+                        .into_iter()
+                        .filter_map(|id| entity_of.get(&id).copied())
+                        .collect();
+                    for (entity, aabb, transform, _) in boxes.iter(world) {
+                        let owned = std::iter::successors(Some(entity), |e| {
+                            parents.get(world, *e).ok().map(ChildOf::parent)
+                        })
+                        .any(|e| entities.contains(&e));
+                        if owned {
+                            found.extend(
+                                box_corners(aabb.center.into(), aabb.half_extents.into())
+                                    .into_iter()
+                                    .map(|corner| transform.transform_point(corner)),
+                            );
+                        }
+                    }
+                    found
+                }
+            };
+            if points.is_empty() {
+                continue;
+            }
+            let bottom = points.iter().map(|p| p.y).fold(f32::INFINITY, f32::min);
+            let top = points.iter().map(|p| p.y).fold(f32::NEG_INFINITY, f32::max);
+            let middle = points.iter().copied().sum::<Vec3>() / points.len() as f32;
+            let surface =
+                surface_under(&surfaces, Vec3::new(middle.x, top + 0.001, middle.z)).unwrap_or(0.0);
+            let lift = surface - bottom;
+            if lift.abs() < 1e-4 {
+                continue;
+            }
+            // The new place, in the space of the parent.
+            let (_, _, position) = matrix.to_scale_rotation_translation();
+            let target = position + Vec3::Y * lift;
+            let local = match object.parent {
+                Some(parent) => scene
+                    .world_matrix(parent)
+                    .inverse()
+                    .transform_point3(target),
+                None => target,
+            };
+            commands.push(SceneCommand::SetProperty {
+                id: root,
+                component: TransformData::NAME.into(),
+                path: vec!["position".into()],
+                value: json_floats(&local.to_array()),
+            });
+        }
+        if commands.is_empty() {
+            return Ok(false);
+        }
+        self.execute("Drop to Ground", &commands)?;
+        Ok(true)
+    }
+
     /// Asks for a picture of the viewport, written as PNG after a later tick.
     pub fn request_screenshot(&mut self, path: &Path) -> Result<(), String> {
         if self.window.is_none() {
@@ -1149,6 +1291,58 @@ fn silence_scene_cameras(world: &mut World) {
     }
 }
 
+/// The eight corners of a box.
+fn box_corners(center: Vec3, half: Vec3) -> [Vec3; 8] {
+    std::array::from_fn(|index| {
+        let sign = Vec3::new(
+            if index & 1 == 0 { -1.0 } else { 1.0 },
+            if index & 2 == 0 { -1.0 } else { 1.0 },
+            if index & 4 == 0 { -1.0 } else { 1.0 },
+        );
+        center + half * sign
+    })
+}
+
+/// The height of the first surface below `from`, going straight down,
+/// among drawn boxes. A box that `from` is inside of gives its top: what
+/// is sunk in it comes back up on it.
+fn surface_under(surfaces: &[(Aabb, GlobalTransform)], from: Vec3) -> Option<f32> {
+    let mut best: Option<f32> = None;
+    for (aabb, transform) in surfaces {
+        let inverse = transform.affine().inverse();
+        if !inverse.is_finite() {
+            continue;
+        }
+        let center: Vec3 = aabb.center.into();
+        let half: Vec3 = aabb.half_extents.into();
+        let local = inverse.transform_point3(from);
+        let inside = ((local - center).abs() - half).max_element() <= 0.0;
+        // The direction is carried into the box's space with the point, so
+        // `t` counts world meters straight down.
+        let height = if inside {
+            // Its top above this point: cast from high above it.
+            let high = from + Vec3::Y * 10_000.0;
+            ray_aabb(
+                inverse.transform_point3(high),
+                inverse.transform_vector3(Vec3::NEG_Y),
+                center,
+                half,
+            )
+            .map(|t| high.y - t)
+        } else {
+            ray_aabb(local, inverse.transform_vector3(Vec3::NEG_Y), center, half)
+                .map(|t| from.y - t)
+        };
+        if let Some(height) = height
+            && (inside || height <= from.y + 1e-3)
+            && best.is_none_or(|best| height > best)
+        {
+            best = Some(height);
+        }
+    }
+    best
+}
+
 /// `f32` values as JSON numbers written the short way (see `to_value`).
 fn json_floats(values: &[f32]) -> serde_json::Value {
     engine_core::components::to_value(&values)
@@ -1161,6 +1355,56 @@ mod tests {
     /// The accent the host sends is what the selection is drawn in. Tested on
     /// the tools: a whole session opens a window system, which a test thread
     /// must not do on macOS.
+    #[test]
+    fn the_surface_under_a_point_is_the_first_one_going_down() {
+        let unit = Aabb::from_min_max(Vec3::splat(-0.5), Vec3::splat(0.5));
+        let placed = |translation: Vec3, scale: Vec3| {
+            GlobalTransform::from(Transform::from_translation(translation).with_scale(scale))
+        };
+        // A floor whose top is at 0, and a crate on it whose top is at 1.5.
+        let surfaces = [
+            (
+                unit,
+                placed(Vec3::new(0.0, -0.5, 0.0), Vec3::new(20.0, 1.0, 20.0)),
+            ),
+            (unit, placed(Vec3::new(0.0, 1.0, 0.0), Vec3::ONE)),
+        ];
+        let near = |a: Option<f32>, b: f32| a.is_some_and(|a| (a - b).abs() < 1e-4);
+        assert!(
+            near(surface_under(&surfaces, Vec3::new(0.0, 3.0, 0.0)), 1.5),
+            "on the crate"
+        );
+        assert!(
+            near(surface_under(&surfaces, Vec3::new(5.0, 3.0, 0.0)), 0.0),
+            "beside it"
+        );
+        assert!(
+            near(surface_under(&surfaces, Vec3::new(5.0, -0.2, 0.0)), 0.0),
+            "sunk in the floor"
+        );
+        assert!(
+            near(surface_under(&surfaces, Vec3::new(0.0, 1.2, 0.0)), 1.5),
+            "sunk in the crate"
+        );
+        assert_eq!(
+            surface_under(&surfaces, Vec3::new(50.0, 3.0, 0.0)),
+            None,
+            "nothing below"
+        );
+        // A tilted box: its top under the point, not its center.
+        let tilted = [(
+            unit,
+            GlobalTransform::from(Transform::from_rotation(Quat::from_rotation_z(
+                std::f32::consts::FRAC_PI_4,
+            ))),
+        )];
+        let top = surface_under(&tilted, Vec3::new(0.0, 3.0, 0.0)).unwrap();
+        assert!(
+            (top - std::f32::consts::FRAC_1_SQRT_2).abs() < 1e-3,
+            "{top}"
+        );
+    }
+
     #[test]
     fn the_accent_sent_by_the_host_colors_the_selection() {
         let mut tools = EditorTools::with_grid();

@@ -168,6 +168,7 @@ nav:
           - Mover: behaviors/mover.md
           - Spawner: behaviors/spawner.md
           - Wave Director: behaviors/wave-director.md
+          - Animator: behaviors/animator.md
       - Links in Detail: behaviors/links.md
   - Help:
       - Keyboard Shortcuts: wiki/help/shortcuts.md

@@ -22,13 +22,17 @@ public struct AssetItem: Identifiable, Equatable, Sendable {
 public enum AssetError: LocalizedError, Equatable {
     case unsupported(String)
     case unreadable(String)
+    /// A .gltf that needs files next to it.
+    case externalFiles(String, [String])
 
     public var errorDescription: String? {
         switch self {
         case .unsupported(let name):
-            "“\(name)” cannot be imported. Hydro Studio imports binary glTF models (.glb). A .gltf file keeps its data in separate files: export it as .glb first."
+            "“\(name)” cannot be imported. Hydro Studio imports glTF models: .glb, or .gltf with everything inside it."
         case .unreadable(let name):
             "“\(name)” could not be read."
+        case .externalFiles(let name, let files):
+            "“\(name)” needs other files next to it (\(files.prefix(3).joined(separator: ", "))). Export it as .glb, or as glTF Embedded, then import it again."
         }
     }
 }
@@ -77,26 +81,46 @@ public enum AssetLibrary {
     /// Copies a model into `assets/models` and returns its path relative to
     /// `assets`. Never overwrites: a name already taken gets a number
     /// ("gem 2.glb"). The source file is left where it is.
+    /// A `.gltf` that holds everything inside it is converted to `.glb` on
+    /// the way: the project only keeps `.glb` models.
     public static func importModel(from source: URL, projectRoot: URL) throws -> String {
         let name = source.lastPathComponent
-        guard source.pathExtension.lowercased() == "glb" else { throw AssetError.unsupported(name) }
+        let ext = source.pathExtension.lowercased()
+        guard ext == "glb" || ext == "gltf" else { throw AssetError.unsupported(name) }
         let files = FileManager.default
         guard files.isReadableFile(atPath: source.path) else { throw AssetError.unreadable(name) }
+        var converted: Data?
+        if ext == "gltf" {
+            guard let text = try? Data(contentsOf: source) else { throw AssetError.unreadable(name) }
+            do {
+                converted = try GltfConverter.glb(fromGltf: text)
+            } catch GltfConverter.Failure.externalFiles(let needed) {
+                throw AssetError.externalFiles(name, needed)
+            } catch {
+                throw AssetError.unsupported(name)
+            }
+        }
         let folder = projectRoot.appendingPathComponent(folderName).appendingPathComponent(modelsFolder)
         try files.createDirectory(at: folder, withIntermediateDirectories: true)
 
         // Importing a file that is already in place changes nothing.
-        if source.standardizedFileURL.deletingLastPathComponent().path == folder.standardizedFileURL.path {
+        if converted == nil,
+            source.standardizedFileURL.deletingLastPathComponent().path == folder.standardizedFileURL.path
+        {
             return "\(modelsFolder)/\(name)"
         }
         let stem = source.deletingPathExtension().lastPathComponent
-        var candidate = name
+        var candidate = "\(stem).glb"
         var number = 1
         while files.fileExists(atPath: folder.appendingPathComponent(candidate).path) {
             number += 1
             candidate = "\(stem) \(number).glb"
         }
-        try files.copyItem(at: source, to: folder.appendingPathComponent(candidate))
+        if let converted {
+            try converted.write(to: folder.appendingPathComponent(candidate), options: .atomic)
+        } else {
+            try files.copyItem(at: source, to: folder.appendingPathComponent(candidate))
+        }
         return "\(modelsFolder)/\(candidate)"
     }
 }

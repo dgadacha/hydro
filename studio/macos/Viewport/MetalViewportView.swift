@@ -372,6 +372,8 @@ final class MetalViewportView: NSView {
     static let keyCommands: [String: String] = [
         "q": "tool.select", "w": "tool.move", "e": "tool.rotate", "r": "tool.scale", "f": "object.focus",
         "t": "view.topView", "b": "tool.wall",
+        // End, like in other editors.
+        String(UnicodeScalar(NSEndFunctionKey)!): "object.dropToGround",
     ]
 
     /// True while the game runs: keys and mouse go to it, not to the tools.

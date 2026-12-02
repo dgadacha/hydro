@@ -633,7 +633,11 @@ pub fn rotation_degrees(rotation: [f32; 4]) -> [f32; 3] {
     let (yaw, pitch, roll) = Quat::from_array(rotation)
         .normalize()
         .to_euler(EulerRot::YXZ);
-    [pitch.to_degrees(), yaw.to_degrees(), roll.to_degrees()]
+    // A half turn is 180, never -180: the same angle, shown as typed.
+    [pitch, yaw, roll].map(|angle| {
+        let degrees = angle.to_degrees();
+        if degrees <= -179.9995 { 180.0 } else { degrees }
+    })
 }
 
 /// Changes one Euler angle (path `["0"]`, `["1"]` or `["2"]`) or the three

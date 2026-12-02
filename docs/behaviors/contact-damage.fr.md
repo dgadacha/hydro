@@ -17,9 +17,9 @@ Blesse ce qui reste dans son volume : des pics, de la lave. Son collider devient
 - Tout ce qui a un Health est concerné, sur l'objet touché ou l'un de ses parents, si sa couche est dans Affects.
 - Même nombre de coups à 30, 60, 120 et 144 images par seconde.
 - L'invulnérabilité du Health de la cible s'applique en plus.
-- Le volume peut bouger : sur un enfant d'un personnage, comme la morsure d'un zombie, il blesse les personnages qu'il atteint.
+- Le volume peut bouger : sur un enfant d'un personnage, comme la morsure d'un zombie, il blesse les personnages qu'il atteint. Une fois ce personnage mort, il ne blesse plus.
 
 ## Limites
 
 - Le volume se traverse. Pour une chose solide qui blesse (un ennemi, un cactus), mettre Contact Damage sur un objet enfant avec son propre collider, un peu plus grand.
-- Aucun événement déclaré : la cible annonce On Damaged.
+- **Événement :** On Hit, une fois par coup : reliez-le à l'action Attack d'un [Animator](animator.md). La cible annonce On Damaged.

@@ -46,6 +46,12 @@ Un mur tracé est un cube avec un Collider, de 4 m de haut et 0,5 m d'épaisseur
 
 Pour laisser une ouverture, appuyez sur **Échap** là où l'ouverture commence, et commencez une nouvelle chaîne là où elle finit. Sélectionnez ensuite les murs d'une salle et **⌘G** pour les grouper.
 
+## Poser au sol
+
+**Object › Drop to Ground**, ou **Fin** quand le viewport a le clavier : les objets sélectionnés descendent, ou remontent s'ils sont enfoncés, jusqu'à ce que leur point le plus bas touche la première surface en dessous. Le point le plus bas est celui de leur Collider (le bas de la capsule d'un personnage), sinon celui de ce qu'ils dessinent, enfants compris. Sans rien en dessous, ils se posent à la hauteur de la grille. C'est une seule étape : **⌘Z** les remet.
+
+Seule la hauteur change. Un personnage ou un corps soumis à la gravité tombe aussi tout seul en Play ; Drop to Ground sert à la scène pendant qu'on la construit.
+
 ## L'aimantation
 
 **View › Snap to Grid**, ou le bouton en forme de grille dans la barre d'outils. Elle est allumée par défaut. Pendant qu'on tire une poignée :

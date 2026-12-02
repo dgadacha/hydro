@@ -23,7 +23,7 @@ extern "C" {
 #endif
 
 /* Bumped on any incompatible change of this file. */
-#define D2O_ABI_VERSION 11u
+#define D2O_ABI_VERSION 13u
 
 typedef enum D2OStatus {
     D2O_OK = 0,
@@ -196,6 +196,12 @@ int32_t d2o_prefab_add(D2OSession *session, const char *path, char **out_json);
  * `after` (0 for all), oldest first. [{"number": 3, "time": 12.4, "level": "event", "text": "Game › Wave
  * Director › On Wave Started"}]; level is "event", "warning" or "error"; time in seconds of game time. */
 int32_t d2o_play_console_json(D2OSession *session, uint64_t after, char **out_json);
+/* The names of the animations of a glTF model, `path` under the project's assets: ["Idle", "Walk"].
+ * An animation without a name is "Animation<n>", n from 0 in file order. */
+int32_t d2o_model_animations_json(D2OSession *session, const char *path, char **out_json);
+/* Puts the selected objects on what is under them (their Collider's lowest point, or else what they
+ * draw), one undo step. out_moved (may be NULL): 1 when something moved. */
+int32_t d2o_editor_drop_to_ground(D2OSession *session, uint32_t *out_moved);
 /* Draws the game interface (UI Texts, crosshairs) over the scene, as it looks when the game starts. */
 int32_t d2o_editor_set_show_interface(D2OSession *session, uint32_t shown);
 /* Shows the scene from above without perspective, like a map; 0 for the 3D view. */

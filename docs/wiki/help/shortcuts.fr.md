@@ -36,6 +36,7 @@
 | B | Outil Wall (tracer des murs) |
 | F | Centrer sur la sélection |
 | T | Vue de dessus / vue 3D |
+| Fin | Poser au sol (Drop to Ground) |
 | Échap | Annuler le geste en cours |
 | ⌫ | Supprimer la sélection |
 

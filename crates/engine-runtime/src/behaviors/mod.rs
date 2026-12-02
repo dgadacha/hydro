@@ -6,6 +6,7 @@
 
 pub mod activation;
 pub mod aim;
+pub mod animator;
 pub mod bindings;
 pub mod cameras;
 pub mod combat;
@@ -57,6 +58,7 @@ use serde_json::{Map, Value, json};
 
 use crate::scene::ObjectId;
 pub use aim::{AimController, PointerPosition};
+pub use animator::Animator;
 pub use bindings::{ActionRequest, BehaviorEvent, BindingStats, Bindings};
 pub use cameras::{ThirdPersonCamera, TopDownCamera};
 pub use combat::{ContactDamage, Weapon};
@@ -104,6 +106,7 @@ impl Plugin for BehaviorsPlugin {
             mover::MoverPlugin,
             spawner::SpawnerPlugin,
             waves::WavesPlugin,
+            animator::AnimatorPlugin,
         ))
         .add_systems(Update, cameras::want_pointer);
     }
@@ -195,6 +198,12 @@ pub fn object_live(world: &World, entity: Entity) -> Map<String, Value> {
         components.insert(
             "Mover".into(),
             json!({"open": mover.is_open(), "moving": mover.is_moving()}),
+        );
+    }
+    if let Some(animator) = object.get::<Animator>() {
+        components.insert(
+            "Animator".into(),
+            json!({"playing": animator.playing().map_or("-", |clip| clip.label())}),
         );
     }
     if let Some(director) = object.get::<WaveDirector>() {

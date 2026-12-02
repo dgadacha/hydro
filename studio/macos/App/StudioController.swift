@@ -527,6 +527,11 @@ final class StudioController {
                 perform: { [unowned self] in model.setActive(!model.selectedObjects.contains { $0.active }) }))
         commands.register(
             StudioCommand(
+                id: "object.dropToGround", category: .object, title: { "Drop to Ground" },
+                systemImage: "arrow.down.to.line", isEnabled: { [unowned self] in hasSelection },
+                perform: { [unowned self] in model.dropSelectionToGround() }))
+        commands.register(
+            StudioCommand(
                 id: "object.focus", category: .object, title: { "Focus Selection" }, systemImage: "scope",
                 isEnabled: { [unowned self] in hasProject && !model.selection.isEmpty },
                 perform: { [unowned self] in model.focusSelection() }))
@@ -702,7 +707,7 @@ final class StudioController {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = true
-        panel.message = "Choose .glb models to copy into the project"
+        panel.message = "Choose .glb or .gltf models to copy into the project"
         panel.prompt = "Import"
         if panel.runModal() == .OK {
             for url in panel.urls { model.importModel(from: url) }

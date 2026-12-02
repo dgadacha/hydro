@@ -1029,6 +1029,54 @@ impl ComponentData for WaveDirectorData {
     }
 }
 
+/// Plays the animations of the model of its object, from the state of the
+/// character it belongs to. Clips are named as in the model file.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct AnimatorData {
+    pub idle: String,
+    pub walk: String,
+    pub run: String,
+    pub attack: String,
+    pub hit: String,
+    pub death: String,
+    /// Meters per second the Walk clip was made for.
+    pub walk_speed: f32,
+    /// Above this, Run instead of Walk.
+    pub run_speed: f32,
+    /// Seconds of fade between two clips.
+    pub blend: f32,
+}
+
+impl Default for AnimatorData {
+    fn default() -> Self {
+        Self {
+            idle: String::new(),
+            walk: String::new(),
+            run: String::new(),
+            attack: String::new(),
+            hit: String::new(),
+            death: String::new(),
+            walk_speed: 1.5,
+            run_speed: 4.0,
+            blend: 0.2,
+        }
+    }
+}
+
+impl ComponentData for AnimatorData {
+    const NAME: &'static str = "Animator";
+
+    fn validate(&self) -> Result<(), String> {
+        positive("walkSpeed", self.walk_speed)?;
+        positive("runSpeed", self.run_speed)?;
+        if !(self.blend.is_finite() && self.blend >= 0.0) {
+            return Err("blend must be 0 or more".into());
+        }
+        Ok(())
+    }
+}
+
 /// What a Kill Zone does to a character that enters it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -1247,6 +1295,7 @@ pub fn validate_component(name: &str, value: &serde_json::Value) -> Result<(), S
         MoverData::NAME => check::<MoverData>(value),
         SpawnerData::NAME => check::<SpawnerData>(value),
         WaveDirectorData::NAME => check::<WaveDirectorData>(value),
+        AnimatorData::NAME => check::<AnimatorData>(value),
         WeaponData::NAME => check::<WeaponData>(value),
         ContactDamageData::NAME => check::<ContactDamageData>(value),
         FollowTargetData::NAME => check::<FollowTargetData>(value),

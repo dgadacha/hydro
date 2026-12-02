@@ -25,9 +25,11 @@ Un lien qui ne tournera pas porte un avertissement et dit pourquoi : cible suppr
 | Death Action | On Executed | Execute |
 | Interactable | On Interact | |
 | Weapon | On Fired, On Hit, On Reloaded | Fire, Reload, Refill, Add Ammo |
+| Contact Damage | On Hit | |
 | Mover | On Opened, On Closed | Open, Close, Toggle |
 | Spawner | On Spawned | Spawn |
 | Wave Director | On Wave Started, On Wave Cleared, On Enemy Killed, On Victory | Start |
+| Animator | On Finished | Attack, Hit |
 | Game Flow | | End Game, Restart (delay) |
 | UI Text | | Show, Hide |
 | Tout objet (sur son Transform) | | Activate, Deactivate |

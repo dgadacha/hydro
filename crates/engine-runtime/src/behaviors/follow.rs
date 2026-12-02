@@ -73,6 +73,15 @@ fn follow(
         .collect();
 
     for (me, place, mut follower, mut intent, motor) in &mut followers {
+        // A dead character follows nothing: it stays where it fell.
+        if places
+            .get(me)
+            .is_ok_and(|(_, health)| health.is_some_and(Health::is_dead))
+        {
+            follower.chasing = false;
+            intent.direction = Vec2::ZERO;
+            continue;
+        }
         let here = place.translation;
         let target = if follower.named {
             follower

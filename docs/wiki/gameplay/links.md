@@ -41,6 +41,7 @@ An event can have as many links as you need. They run **from top to bottom**.
 | Score | On Changed | Add, Reset |
 | Timer | On Finished | Start, Stop, Reset |
 | Weapon | On Fired, On Hit, On Reloaded | Fire, Reload, Refill, Add Ammo |
+| Contact Damage | On Hit | |
 | Death Action | On Executed | Execute |
 | Collectible | On Collected | |
 | Interactable | On Interact | |
@@ -49,6 +50,7 @@ An event can have as many links as you need. They run **from top to bottom**.
 | Mover | On Opened, On Closed | Open, Close, Toggle |
 | Spawner | On Spawned | Spawn |
 | Wave Director | On Wave Started, On Wave Cleared, On Enemy Killed, On Victory | Start |
+| Animator | On Finished | Attack, Hit |
 | Game Flow | | End Game, Restart |
 | UI Text | | Show, Hide |
 | Any object (on its Transform) | | Activate, Deactivate |

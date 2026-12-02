@@ -109,6 +109,7 @@ struct SceneNavigatorView: View {
             commandButton("object.moveDown")
             Divider()
             commandButton("object.toggleActive")
+            commandButton("object.dropToGround")
             commandButton("object.focus")
         }
     }

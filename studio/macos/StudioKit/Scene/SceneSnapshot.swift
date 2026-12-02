@@ -210,7 +210,8 @@ public struct TransformValues: Equatable, Sendable {
             yaw = atan2(2 * (x * z + w * y), 1 - 2 * (x * x + y * y))
             roll = atan2(2 * (x * y + w * z), 1 - 2 * (x * x + z * z))
         }
-        return [pitch, yaw, roll].map { $0 * 180 / .pi }
+        // A half turn is 180, never -180: the same angle, shown as typed.
+        return [pitch, yaw, roll].map { $0 * 180 / .pi }.map { $0 <= -179.9995 ? 180 : $0 }
     }
 }
 

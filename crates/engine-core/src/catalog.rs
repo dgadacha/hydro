@@ -8,9 +8,9 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::components::{
-    AimControllerData, BindingsData, BodyKind, CameraData, CharacterMotorData, CheckpointData,
-    CollectibleData, ColliderData, ColliderShape, ComponentData, ContactDamageData, CrosshairData,
-    DeathActionData, DirectionalLightData, ENABLED_KEY, FirstPersonCameraData,
+    AimControllerData, AnimatorData, BindingsData, BodyKind, CameraData, CharacterMotorData,
+    CheckpointData, CollectibleData, ColliderData, ColliderShape, ComponentData, ContactDamageData,
+    CrosshairData, DeathActionData, DirectionalLightData, ENABLED_KEY, FirstPersonCameraData,
     FirstPersonControllerData, FollowTargetData, GameFlowData, HealthData, InteractableData,
     KillZoneData, MeshRendererData, MeshSource, MoverData, PROMPT_MAX_LENGTH, PlayerInputData,
     PrimitiveShape, RigidBodyData, ScoreData, SpawnerData, ThirdPersonCameraData, TimerData,
@@ -19,7 +19,7 @@ use crate::components::{
 };
 
 /// Bumped when the shape of the catalog changes.
-pub const CATALOG_VERSION: u32 = 17;
+pub const CATALOG_VERSION: u32 = 18;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -261,6 +261,9 @@ pub enum FieldKind {
     Object {
         required: bool,
     },
+    /// The name of an animation of the model shown by the Mesh Renderer of
+    /// the same object, or an empty text for none.
+    Clip,
     /// A file of the project's `assets` folder, stored as its path there.
     /// `assetKind` says which files fit (`prefab`). A required one must be
     /// chosen, and its file must exist, for the game to start.
@@ -850,6 +853,7 @@ fn build() -> Vec<ComponentInfo> {
         mover(),
         spawner(),
         wave_director(),
+        animator(),
         game_flow(),
         ui_text(),
         crosshair(),
@@ -1146,6 +1150,11 @@ fn contact_damage() -> ComponentInfo {
             .help("Time between two hits on the same target, while it stays in the volume."),
             affects(),
         ],
+        events: vec![signal(
+            "hit",
+            "On Hit",
+            "It just hurt something: once per hit. A zombie's bite can play its attack.",
+        )],
         ..behavior(
             "hydro.contact_damage",
             ContactDamageData::NAME,
@@ -1934,6 +1943,122 @@ fn spawner() -> ComponentInfo {
             "Gameplay",
             "Creates copies of a prefab around its object when asked: by a link, or by a Wave Director. Put one at each place enemies come from.",
             to_value(&SpawnerData::default()),
+        )
+    }
+}
+
+fn animator() -> ComponentInfo {
+    let clip = |path: &'static str, label: &'static str, help: &'static str| {
+        field(&[path], label, FieldKind::Clip)
+            .section("Clips")
+            .help(help)
+    };
+    let speed = |path: &'static str, label: &'static str, help: &'static str| {
+        field(
+            &[path],
+            label,
+            FieldKind::Number {
+                unit: "m/s",
+                min: Some(0.01),
+            },
+        )
+        .section("Motion")
+        .help(help)
+    };
+    ComponentInfo {
+        requires: vec![MeshRendererData::NAME],
+        synonyms: vec![
+            "animation",
+            "animate",
+            "skeleton",
+            "rig",
+            "walk",
+            "run",
+            "idle",
+            "attack",
+            "death",
+            "clip",
+        ],
+        open_sections: vec!["Motion"],
+        fields: vec![
+            clip("idle", "Idle", "Played while the character stands still."),
+            clip(
+                "walk",
+                "Walk",
+                "Played while it moves, faster or slower with its speed.",
+            ),
+            clip(
+                "run",
+                "Run",
+                "Played above Run Speed. Empty: Walk, played faster.",
+            ),
+            clip(
+                "attack",
+                "Attack",
+                "Played once by the Attack action, from a link.",
+            ),
+            clip(
+                "hit",
+                "Hit",
+                "Played once by the Hit action: the character is hurt.",
+            ),
+            clip(
+                "death",
+                "Death",
+                "Played once when its Health reaches zero; the last pose stays.",
+            ),
+            speed(
+                "walkSpeed",
+                "Walk Speed",
+                "The speed the Walk clip was made for: its feet do not slide at that speed.",
+            ),
+            speed(
+                "runSpeed",
+                "Run Speed",
+                "Above this speed, Run is played instead of Walk.",
+            ),
+            field(
+                &["blend"],
+                "Blend",
+                FieldKind::Number {
+                    unit: "s",
+                    min: Some(0.0),
+                },
+            )
+            .section("Motion")
+            .help("Seconds to fade from one clip to the next."),
+        ],
+        live: vec![LiveInfo {
+            key: "playing",
+            label: "Playing",
+            unit: "",
+        }],
+        events: vec![signal(
+            "finished",
+            "On Finished",
+            "Attack, Hit or Death has played to its end.",
+        )],
+        actions: vec![
+            SignalInfo {
+                causes: vec!["finished"],
+                ..signal(
+                    "attack",
+                    "Attack",
+                    "Plays the Attack clip once, then goes back.",
+                )
+            },
+            SignalInfo {
+                causes: vec!["finished"],
+                ..signal("hit", "Hit", "Plays the Hit clip once, then goes back.")
+            },
+        ],
+        ..behavior(
+            "hydro.animator",
+            AnimatorData::NAME,
+            "Animator",
+            "Rendering",
+            "Plays the animations of a model: idle, walk and run with the speed of the character above it, death when its Health reaches zero, attack and hit when a link asks.",
+            to_value(&AnimatorData::default()),
         )
     }
 }
