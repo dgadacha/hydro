@@ -14,11 +14,12 @@ use crate::components::{
     FirstPersonControllerData, FollowTargetData, GameFlowData, HealthData, InteractableData,
     KillZoneData, MeshRendererData, MeshSource, MoverData, PROMPT_MAX_LENGTH, PlayerInputData,
     PrimitiveShape, RigidBodyData, ScoreData, SpawnerData, ThirdPersonCameraData, TimerData,
-    TopDownCameraData, TransformData, UI_TEXT_MAX_LENGTH, UiTextData, WeaponData, to_value,
+    TopDownCameraData, TransformData, UI_TEXT_MAX_LENGTH, UiTextData, WaveDirectorData, WeaponData,
+    to_value,
 };
 
 /// Bumped when the shape of the catalog changes.
-pub const CATALOG_VERSION: u32 = 15;
+pub const CATALOG_VERSION: u32 = 17;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -56,6 +57,10 @@ pub struct ComponentInfo {
     /// Named sets of values the component can be switched to.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub presets: Option<PresetInfo>,
+    /// Sections shown open in the inspector, besides the first one: the
+    /// others start folded.
+    #[serde(rename = "openSections", skip_serializing_if = "Vec::is_empty")]
+    pub open_sections: Vec<&'static str>,
 }
 
 /// A value computed from properties of the component, read-only.
@@ -380,6 +385,7 @@ fn build() -> Vec<ComponentInfo> {
             removable: false,
             readouts: vec![],
             presets: None,
+            open_sections: vec![],
             behavior: false,
             synonyms: vec!["position", "rotation", "scale"],
             live: vec![],
@@ -423,6 +429,7 @@ fn build() -> Vec<ComponentInfo> {
             removable: true,
             readouts: vec![],
             presets: None,
+            open_sections: vec![],
             behavior: false,
             synonyms: vec!["model", "shape", "cube", "sphere"],
             live: vec![],
@@ -460,6 +467,7 @@ fn build() -> Vec<ComponentInfo> {
             removable: true,
             readouts: vec![],
             presets: None,
+            open_sections: vec![],
             behavior: false,
             synonyms: vec!["view", "lens"],
             live: vec![],
@@ -484,6 +492,7 @@ fn build() -> Vec<ComponentInfo> {
             removable: true,
             readouts: vec![],
             presets: None,
+            open_sections: vec![],
             behavior: false,
             synonyms: vec!["sun", "lamp"],
             live: vec![],
@@ -521,6 +530,7 @@ fn build() -> Vec<ComponentInfo> {
             removable: true,
             readouts: vec![],
             presets: None,
+            open_sections: vec![],
             behavior: false,
             synonyms: vec!["collision", "trigger", "hitbox"],
             live: vec![],
@@ -590,6 +600,7 @@ fn build() -> Vec<ComponentInfo> {
             removable: true,
             readouts: vec![],
             presets: None,
+            open_sections: vec![],
             behavior: false,
             synonyms: vec!["physics", "gravity", "mass"],
             live: vec![],
@@ -620,6 +631,7 @@ fn build() -> Vec<ComponentInfo> {
             removable: true,
             readouts: vec![],
             presets: None,
+            open_sections: vec![],
             behavior: true,
             synonyms: vec!["hp", "life", "hit points", "damage"],
             live: vec![LiveInfo {
@@ -720,6 +732,7 @@ fn build() -> Vec<ComponentInfo> {
             removable: true,
             readouts: vec![],
             presets: None,
+            open_sections: vec![],
             behavior: true,
             synonyms: vec!["controller", "walk", "run", "jump", "player", "movement"],
             live: vec![
@@ -777,6 +790,7 @@ fn build() -> Vec<ComponentInfo> {
             removable: true,
             readouts: vec![],
             presets: None,
+            open_sections: vec![],
             behavior: true,
             synonyms: vec!["keyboard", "controls", "wasd", "zqsd"],
             live: vec![],
@@ -797,6 +811,7 @@ fn build() -> Vec<ComponentInfo> {
             removable: true,
             readouts: vec![],
             presets: None,
+            open_sections: vec![],
             behavior: true,
             synonyms: vec!["fps", "look", "mouse look", "view"],
             live: vec![],
@@ -834,6 +849,7 @@ fn build() -> Vec<ComponentInfo> {
         interactable(),
         mover(),
         spawner(),
+        wave_director(),
         game_flow(),
         ui_text(),
         crosshair(),
@@ -854,6 +870,7 @@ fn build() -> Vec<ComponentInfo> {
             removable: true,
             readouts: vec![],
             presets: None,
+            open_sections: vec![],
             behavior: true,
             synonyms: vec!["death", "pit", "void", "respawn", "fall", "out of bounds"],
             live: vec![],
@@ -890,6 +907,7 @@ fn build() -> Vec<ComponentInfo> {
             removable: true,
             readouts: vec![],
             presets: None,
+            open_sections: vec![],
             behavior: true,
             synonyms: vec!["spawn", "respawn", "save point", "start"],
             live: vec![],
@@ -1325,6 +1343,7 @@ fn first_person_controller() -> ComponentInfo {
             owned: PRESET_OWNED.to_vec(),
             values: preset_table(),
         }),
+        open_sections: vec![],
         fields: vec![
             field(&["preset"], "Preset", FieldKind::Choice { options: presets })
                 .help("A named set of values. Changing a value below turns it into Custom."),
@@ -1527,6 +1546,7 @@ fn behavior(
         actions: vec![],
         readouts: vec![],
         presets: None,
+        open_sections: vec![],
     }
 }
 
@@ -1918,6 +1938,92 @@ fn spawner() -> ComponentInfo {
     }
 }
 
+fn wave_director() -> ComponentInfo {
+    let count = |min: f64| FieldKind::Number {
+        unit: "",
+        min: Some(min),
+    };
+    let seconds = |min: f64| FieldKind::Number {
+        unit: "s",
+        min: Some(min),
+    };
+    ComponentInfo {
+        synonyms: vec![
+            "wave", "waves", "horde", "survival", "round", "director", "enemies", "zombies",
+            "spawn",
+        ],
+        fields: vec![
+            field(&["waves"], "Waves", count(0.0))
+                .help("Waves to clear for the victory. 0: no end, the waves keep coming."),
+            field(&["firstWave"], "First Wave", count(1.0)).help("Enemies of the first wave."),
+            field(&["perWave"], "Per Wave", count(0.0))
+                .help("Enemies added at each wave after the first: 5 then 3 gives 5, 8, 11."),
+            field(&["maxAlive"], "Max Alive", count(1.0))
+                .help("Enemies alive at the same time, at most. The others come as they die."),
+            field(&["spawnInterval"], "Spawn Interval", seconds(0.001))
+                .help("Seconds between two enemies."),
+            field(&["breakTime"], "Break", seconds(0.0))
+                .help("Seconds between the end of a wave and the next one."),
+            field(&["startDelay"], "Start Delay", seconds(0.0))
+                .help("Seconds before the first wave."),
+            field(&["autoStart"], "Auto Start", FieldKind::Bool)
+                .help("Starts when the game starts. Off: waits for its Start action, from a link."),
+        ],
+        live: vec![
+            LiveInfo {
+                key: "wave",
+                label: "Wave",
+                unit: "",
+            },
+            LiveInfo {
+                key: "alive",
+                label: "Alive",
+                unit: "",
+            },
+            LiveInfo {
+                key: "remaining",
+                label: "Remaining",
+                unit: "",
+            },
+            LiveInfo {
+                key: "breakIn",
+                label: "Next Wave In",
+                unit: " s",
+            },
+        ],
+        events: vec![
+            signal("waveStarted", "On Wave Started", "A wave begins."),
+            signal(
+                "waveCleared",
+                "On Wave Cleared",
+                "Every enemy of the wave was created, then died or was removed.",
+            ),
+            signal(
+                "enemyKilled",
+                "On Enemy Killed",
+                "An enemy of the waves died: link it to Score › Add.",
+            ),
+            signal("victory", "On Victory", "The last wave was cleared."),
+        ],
+        actions: vec![SignalInfo {
+            causes: vec!["waveStarted"],
+            ..signal(
+                "start",
+                "Start",
+                "Starts the waves, after Start Delay. Nothing if they already started.",
+            )
+        }],
+        ..behavior(
+            "hydro.wave_director",
+            WaveDirectorData::NAME,
+            "Wave Director",
+            "Gameplay",
+            "Sends waves of enemies through the active Spawners of the scene, each bigger than the last, with a break between them, then announces the victory. One per game.",
+            to_value(&WaveDirectorData::default()),
+        )
+    }
+}
+
 /// Every prefab or other asset a scene asks for, with the words to say when
 /// it is missing: `(path, message)`. The editor checks the files before Play.
 pub fn asset_references(scene: &crate::SceneFile) -> Vec<(String, String)> {
@@ -2016,6 +2122,8 @@ fn ui_text() -> ComponentInfo {
         min: Some(min),
     };
     ComponentInfo {
+        // Few settings: everything in view.
+        open_sections: vec!["Style"],
         synonyms: vec![
             "hud", "label", "text", "ui", "interface", "message", "score display", "health bar",
         ],

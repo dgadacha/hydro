@@ -47,6 +47,11 @@ final class StudioModel: ObservableObject {
     let diagnostics = DiagnosticsModel()
     /// Values of the running game, refreshed a few times a second during Play.
     let live = LiveValuesModel()
+    let console = ConsoleModel()
+    /// The frame rate is shown over the game.
+    @Published var showsFPS = UserDefaults.standard.object(forKey: "showsFPS") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(showsFPS, forKey: "showsFPS") }
+    }
 
     /// The live viewport. Not retained.
     private(set) weak var viewport: MetalViewportView?
@@ -115,6 +120,7 @@ final class StudioModel: ObservableObject {
                 guard let self, let session = self.session else { return }
                 self.diagnostics.stats = try? session.stats()
                 if self.edit.isPlaying { self.live.read(from: session) }
+                self.console.read(from: session)
                 // Keeps the windows right while the viewport is not ticking.
                 self.poll()
             }
@@ -144,6 +150,8 @@ final class StudioModel: ObservableObject {
             modified: state.modified, canUndo: state.canUndo, canRedo: state.canRedo, tool: state.tool,
             space: state.space, grid: state.grid, play: state.play, wantsPointer: state.wantsPointer,
             topView: state.topView, snap: state.snap, showInterface: state.showInterface)
+        // A new game starts with an empty console.
+        if flags.isPlaying, !edit.isPlaying { console.clear() }
         if flags != edit { edit = flags }
         if !flags.isPlaying, !live.values.isEmpty { live.values = [:] }
         // Any change, undo and redo included: saved by itself shortly after.
@@ -492,6 +500,33 @@ final class LiveValuesModel: ObservableObject {
             if let uuid = UUID(uuidString: id) { next[uuid] = components }
         }
         if next != values { values = next }
+    }
+}
+
+/// The console of the game: kept while it runs and after Stop, emptied when
+/// the next game starts.
+@MainActor
+final class ConsoleModel: ObservableObject {
+    @Published private(set) var entries: [ConsoleEntry] = []
+    private var last: UInt64 = 0
+    static let capacity = 1000
+
+    func clear() {
+        entries = []
+        last = 0
+    }
+
+    /// Takes the new entries of the engine.
+    func read(from session: EngineSession) {
+        guard let fresh = try? session.consoleEntries(after: last), let newest = fresh.last else { return }
+        entries.append(contentsOf: fresh)
+        if entries.count > Self.capacity { entries.removeFirst(entries.count - Self.capacity) }
+        last = newest.number
+    }
+
+    /// Empties the list but keeps reading after what it had.
+    func hideAll() {
+        entries = []
     }
 }
 

@@ -137,7 +137,7 @@ final class EngineSessionTests: XCTestCase {
                 "Transform", "MeshRenderer", "Camera", "DirectionalLight", "Collider", "RigidBody", "Health",
                 "CharacterMotor", "PlayerInput", "FirstPersonCamera", "FirstPersonController", "ThirdPersonCamera",
                 "TopDownCamera", "AimController", "Score", "Collectible", "Timer", "FollowTarget", "Weapon",
-                "ContactDamage", "DeathAction", "Interactable", "Mover", "Spawner", "GameFlow", "UIText", "Crosshair",
+                "ContactDamage", "DeathAction", "Interactable", "Mover", "Spawner", "WaveDirector", "GameFlow", "UIText", "Crosshair",
                 "KillZone",
                 "Checkpoint",
             ])
@@ -647,6 +647,28 @@ final class EngineSessionTests: XCTestCase {
         XCTAssertThrowsError(try session.setPaused(true))
         try session.stop()  // stopping twice is harmless
         XCTAssertTrue(try session.undo(), "editing works again")
+    }
+
+    /// What the behaviors announce reaches the console with the words of the
+    /// catalog, stays readable after Stop, and is emptied by the next Play.
+    func testTheConsoleTellsWhatHappensInTheGame() throws {
+        let session = try EngineSession(projectRoot: try scratchProject())
+        defer { session.close() }
+        let cube = try id(named: "Cube", in: session)
+        _ = try session.execute(
+            requestJSON: #"{"label":"Add Timer","commands":[{"type":"addComponent","id":"\#(cube)","component":"Timer","value":{"duration":0.1,"autoStart":true}}]}"#)
+        try session.play()
+        for _ in 0..<30 { try session.tick() }
+        let entries = try session.consoleEntries(after: 0)
+        let finished = try XCTUnwrap(entries.first { $0.text == "Cube › Timer › On Finished" }, "\(entries)")
+        XCTAssertEqual(finished.level, .event)
+        XCTAssertGreaterThan(finished.time, 0)
+        XCTAssertTrue(try session.consoleEntries(after: finished.number).allSatisfy { $0.number > finished.number })
+        try session.stop()
+        XCTAssertEqual(try session.consoleEntries(after: 0), entries, "kept after Stop")
+        try session.play()
+        XCTAssertTrue(try session.consoleEntries(after: 0).isEmpty, "a new game, a new console")
+        try session.stop()
     }
 
     func testPlayIsRefusedWithoutAnActiveCamera() throws {

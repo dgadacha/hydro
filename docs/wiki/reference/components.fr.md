@@ -129,5 +129,6 @@ Laisse la physique déplacer l'objet. Demande un Collider.
 | [Checkpoint](../../behaviors/checkpoint.md) | Un point de réapparition, pris en y entrant |
 | [Mover](../../behaviors/mover.md) | Déplace un objet et le ramène, en douceur : une porte qui coulisse, un pont |
 | [Spawner](../../behaviors/spawner.md) | Crée des copies d'un prefab autour de son objet quand on le lui demande : ennemis, vagues |
+| [Wave Director](../../behaviors/wave-director.md) | Envoie des vagues d'ennemis par les Spawners, puis annonce la victoire |
 
 Les liaisons entre comportements sont décrites dans [Les liaisons](../gameplay/links.md) et dans la [fiche technique des liaisons](../../behaviors/links.md).

@@ -120,6 +120,10 @@ pub const EVENTS: &[(&str, &str)] = &[
     ("Mover", "opened"),
     ("Mover", "closed"),
     ("Spawner", "spawned"),
+    ("WaveDirector", "waveStarted"),
+    ("WaveDirector", "waveCleared"),
+    ("WaveDirector", "enemyKilled"),
+    ("WaveDirector", "victory"),
 ];
 
 /// Every action a behavior really runs, as (component, action).
@@ -142,6 +146,7 @@ pub const ACTIONS: &[(&str, &str)] = &[
     ("Mover", "close"),
     ("Mover", "toggle"),
     ("Spawner", "spawn"),
+    ("WaveDirector", "start"),
     ("Transform", "activate"),
     ("Transform", "deactivate"),
     ("GameFlow", "end"),

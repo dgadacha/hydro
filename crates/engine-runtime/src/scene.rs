@@ -15,7 +15,8 @@ use engine_core::components::{
     DeathActionData, DirectionalLightData, FirstPersonCameraData, FirstPersonControllerData,
     FollowTargetData, GameFlowData, HealthData, InteractableData, KillZoneData, MeshRendererData,
     MeshSource, MoverData, PlayerInputData, PrimitiveShape, RigidBodyData, ScoreData, SpawnerData,
-    ThirdPersonCameraData, TimerData, TopDownCameraData, TransformData, UiTextData, WeaponData,
+    ThirdPersonCameraData, TimerData, TopDownCameraData, TransformData, UiTextData,
+    WaveDirectorData, WeaponData,
 };
 use engine_core::scene::describe;
 
@@ -25,7 +26,7 @@ use crate::behaviors::{
     AimController, Bindings, CharacterMotor, Checkpoint, Collectible, ContactDamage, Crosshair,
     DeathAction, FirstPersonCamera, FollowTarget, GameFlow, GameTimer, Health, Interactable,
     KillZone, Layer, Mover, PlayerInput, RespawnPoint, Score, Spawner, ThirdPersonCamera,
-    TopDownCamera, UiText, Weapon,
+    TopDownCamera, UiText, WaveDirector, Weapon,
 };
 use engine_core::{ProjectFile, SceneFile, Uuid, io};
 
@@ -441,6 +442,11 @@ pub fn spawn_scene(world: &mut World, scene: &SceneFile) -> Vec<Entity> {
             world
                 .entity_mut(entity)
                 .insert(Spawner::new(&spawner, seed));
+        }
+        if let Some(director) = object.enabled_component::<WaveDirectorData>() {
+            world
+                .entity_mut(entity)
+                .insert(WaveDirector::new(&director));
         }
         if let Some(mover) = object.enabled_component::<MoverData>() {
             let start =

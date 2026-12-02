@@ -23,7 +23,7 @@ extern "C" {
 #endif
 
 /* Bumped on any incompatible change of this file. */
-#define D2O_ABI_VERSION 10u
+#define D2O_ABI_VERSION 11u
 
 typedef enum D2OStatus {
     D2O_OK = 0,
@@ -192,6 +192,10 @@ int32_t d2o_editor_set_snap(D2OSession *session, uint32_t snap);
 int32_t d2o_prefab_target(D2OSession *session, const char *id, char **out_json);
 int32_t d2o_prefab_save(D2OSession *session, const char *id, char **out_json);
 int32_t d2o_prefab_add(D2OSession *session, const char *path, char **out_json);
+/* Console of the game running, or of the last one until the next Play: the entries after number
+ * `after` (0 for all), oldest first. [{"number": 3, "time": 12.4, "level": "event", "text": "Game › Wave
+ * Director › On Wave Started"}]; level is "event", "warning" or "error"; time in seconds of game time. */
+int32_t d2o_play_console_json(D2OSession *session, uint64_t after, char **out_json);
 /* Draws the game interface (UI Texts, crosshairs) over the scene, as it looks when the game starts. */
 int32_t d2o_editor_set_show_interface(D2OSession *session, uint32_t shown);
 /* Shows the scene from above without perspective, like a map; 0 for the 3D view. */

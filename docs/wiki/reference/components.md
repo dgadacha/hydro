@@ -129,5 +129,6 @@ Lets physics move the object. Requires a Collider.
 | [Checkpoint](../../behaviors/checkpoint.md) | A respawn point, taken by entering it |
 | [Mover](../../behaviors/mover.md) | Moves an object by an offset and back, smoothly: a sliding door, a bridge |
 | [Spawner](../../behaviors/spawner.md) | Creates copies of a prefab around its object when asked: enemies, waves |
+| [Wave Director](../../behaviors/wave-director.md) | Sends waves of enemies through the Spawners, then announces the victory |
 
 Links between behaviors are described in [Links: When This Happens, Do That](../gameplay/links.md) and in the [links reference page](../../behaviors/links.md).

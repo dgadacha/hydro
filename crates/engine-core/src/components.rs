@@ -967,6 +967,68 @@ impl ComponentData for SpawnerData {
     }
 }
 
+/// Runs waves of enemies through the active Spawners of the scene: each
+/// wave bigger than the last, a break between them, a victory after the
+/// last one.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct WaveDirectorData {
+    /// Waves to clear for the victory; 0 for no end.
+    pub waves: u32,
+    /// Enemies of the first wave.
+    pub first_wave: u32,
+    /// Enemies added at each wave after the first.
+    pub per_wave: u32,
+    /// Enemies of a wave alive at the same time, at most.
+    pub max_alive: u32,
+    /// Seconds between two enemies.
+    pub spawn_interval: f32,
+    /// Seconds between the end of a wave and the next one.
+    pub break_time: f32,
+    /// Seconds before the first wave.
+    pub start_delay: f32,
+    /// Starts by itself when the game starts; otherwise, with its Start action.
+    pub auto_start: bool,
+}
+
+impl Default for WaveDirectorData {
+    fn default() -> Self {
+        Self {
+            waves: 3,
+            first_wave: 5,
+            per_wave: 3,
+            max_alive: 20,
+            spawn_interval: 1.5,
+            break_time: 10.0,
+            start_delay: 3.0,
+            auto_start: true,
+        }
+    }
+}
+
+impl ComponentData for WaveDirectorData {
+    const NAME: &'static str = "WaveDirector";
+
+    fn validate(&self) -> Result<(), String> {
+        if self.first_wave == 0 {
+            return Err("firstWave must be 1 or more".into());
+        }
+        if self.max_alive == 0 {
+            return Err("maxAlive must be 1 or more".into());
+        }
+        positive("spawnInterval", self.spawn_interval)?;
+        for (label, value) in [
+            ("breakTime", self.break_time),
+            ("startDelay", self.start_delay),
+        ] {
+            if !(value.is_finite() && value >= 0.0) {
+                return Err(format!("{label} must be 0 or more"));
+            }
+        }
+        Ok(())
+    }
+}
+
 /// What a Kill Zone does to a character that enters it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -1184,6 +1246,7 @@ pub fn validate_component(name: &str, value: &serde_json::Value) -> Result<(), S
         InteractableData::NAME => check::<InteractableData>(value),
         MoverData::NAME => check::<MoverData>(value),
         SpawnerData::NAME => check::<SpawnerData>(value),
+        WaveDirectorData::NAME => check::<WaveDirectorData>(value),
         WeaponData::NAME => check::<WeaponData>(value),
         ContactDamageData::NAME => check::<ContactDamageData>(value),
         FollowTargetData::NAME => check::<FollowTargetData>(value),

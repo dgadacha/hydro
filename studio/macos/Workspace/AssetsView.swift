@@ -129,10 +129,11 @@ struct AssetsView: View {
     }
 }
 
-/// Bottom panel: Assets and Diagnostics.
+/// Bottom panel: Assets, Console and Diagnostics.
 struct BottomPanelView: View {
     enum Tab: String, CaseIterable, Identifiable {
         case assets = "Assets"
+        case console = "Console"
         case diagnostics = "Diagnostics"
         var id: String { rawValue }
     }
@@ -153,6 +154,8 @@ struct BottomPanelView: View {
             Divider()
             if tab == Tab.diagnostics.rawValue {
                 DiagnosticsView(diagnostics: model.diagnostics, model: model)
+            } else if tab == Tab.console.rawValue {
+                ConsoleView(console: model.console)
             } else {
                 AssetsView(model: model, commands: commands)
             }

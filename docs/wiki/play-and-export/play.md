@@ -26,6 +26,19 @@ A value typed in a field just before ⌘R is saved before the game starts.
 - **Esc** releases the mouse. It is also released when you pause, stop, or switch to another window.
 - The keyboard goes to the game as long as the viewport has focus. Shortcuts with ⌘ stay with Studio: ⌘. always stops the game.
 
+## See What Happens: the Console
+
+The **Console** tab of the bottom panel lists, in order and with the game time:
+
+- every event of the behaviors: `Game › Wave Director › On Wave Started`, `Walker › Health › On Died`;
+- the warnings and errors of the engine, such as a prefab that cannot be read.
+
+A link that does not run? Look whether its event appears. **Filter messages** and the menu next to it (All, Events, Warnings and Errors) narrow the list. The console stays readable after Stop and is emptied when the next game starts.
+
+## Frames per Second
+
+While the game runs, the top right corner of the viewport shows the frames drawn per second, measured by Studio. **View › Show FPS** hides or shows it. It is never part of an exported game.
+
 ## When Play Does Not Start
 
 Studio tells you why, and what to do:

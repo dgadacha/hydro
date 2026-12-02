@@ -363,6 +363,13 @@ public final class EngineSession {
     }
 
     /// Values of the running game, by object id then component name, as JSON.
+    /// The console of the game running, or of the last one until the next
+    /// Play: the entries after number `after`, oldest first.
+    public func consoleEntries(after: UInt64) throws -> [ConsoleEntry] {
+        let json = try Self.takeString { d2o_play_console_json(handle, after, $0) }
+        return try JSONDecoder().decode([ConsoleEntry].self, from: Data(json.utf8))
+    }
+
     public func playValuesJSON() throws -> String {
         try Self.takeString { d2o_play_values_json(handle, $0) }
     }
@@ -405,4 +412,28 @@ public struct SavedPrefab: Decodable, Equatable, Sendable {
     /// References to objects outside the prefab that were emptied, as
     /// `Object › Component`.
     public let cleared: [String]
+}
+
+/// A line of the game's console: an event of a behavior, or a warning or
+/// an error of the engine.
+public struct ConsoleEntry: Decodable, Equatable, Identifiable, Sendable {
+    public enum Level: String, Decodable, Sendable {
+        case event, warning, error
+    }
+
+    /// Grows by one for each entry of a game, from 1.
+    public let number: UInt64
+    /// Seconds of game time.
+    public let time: Float
+    public let level: Level
+    public let text: String
+
+    public var id: UInt64 { number }
+
+    public init(number: UInt64, time: Float, level: Level, text: String) {
+        self.number = number
+        self.time = time
+        self.level = level
+        self.text = text
+    }
 }

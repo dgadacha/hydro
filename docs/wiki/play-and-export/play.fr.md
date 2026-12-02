@@ -26,6 +26,19 @@ Une valeur tapée dans un champ juste avant ⌘R est enregistrée avant que le j
 - **Échap** rend la souris. Elle est aussi rendue quand on met en pause, qu'on arrête, ou qu'on passe à une autre fenêtre.
 - Le clavier va au jeu tant que le viewport a le focus. Les raccourcis avec ⌘ restent à Studio : ⌘. arrête toujours le jeu.
 
+## Voir ce qui se passe : la console
+
+L'onglet **Console** du panneau du bas liste, dans l'ordre et avec l'heure du jeu :
+
+- chaque événement des comportements : `Game › Wave Director › On Wave Started`, `Walker › Health › On Died` ;
+- les avertissements et erreurs du moteur, comme un prefab illisible.
+
+Une liaison qui ne se déclenche pas ? Regardez si son événement apparaît. **Filter messages** et le menu à côté (All, Events, Warnings and Errors) réduisent la liste. La console reste lisible après Stop et se vide quand la partie suivante commence.
+
+## Images par seconde
+
+Pendant le jeu, le coin en haut à droite du viewport affiche les images dessinées par seconde, mesurées par Studio. **View › Show FPS** les cache ou les montre. Elles n'apparaissent jamais dans un jeu exporté.
+
 ## Quand Play refuse de démarrer
 
 Studio dit pourquoi, et quoi faire :

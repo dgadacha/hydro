@@ -16,7 +16,7 @@ use engine_editor_api::{
 use serde::Deserialize;
 use serde_json::json;
 
-pub const D2O_ABI_VERSION: u32 = 10;
+pub const D2O_ABI_VERSION: u32 = 11;
 
 #[repr(i32)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -668,6 +668,41 @@ pub unsafe extern "C" fn d2o_prefab_add(
     }
 }
 
+/// # Safety
+/// `session` as in [`with_session`]; `out_json` writable, released with
+/// `d2o_string_free`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn d2o_play_console_json(
+    session: *mut D2OSession,
+    after: u64,
+    out_json: *mut *mut c_char,
+) -> i32 {
+    if out_json.is_null() {
+        return fail(D2OStatus::NullArgument, "out_json is NULL");
+    }
+    // SAFETY: checked non-null and writable per contract.
+    unsafe { out_json.write(std::ptr::null_mut()) };
+    // SAFETY: forwarded contract.
+    unsafe {
+        with_session(session, |session| {
+            let entries: Vec<serde_json::Value> = session
+                .console_after(after)
+                .iter()
+                .map(|entry| {
+                    json!({
+                        "number": entry.number,
+                        "time": entry.time,
+                        "level": entry.level.key(),
+                        "text": entry.text,
+                    })
+                })
+                .collect();
+            // SAFETY: checked non-null and writable per contract.
+            give_string(out_json, serde_json::Value::Array(entries).to_string())
+        })
+    }
+}
+
 /// Shared body of undo and redo.
 ///
 /// # Safety
@@ -1144,6 +1179,7 @@ mod tests {
             "d2o_prefab_target",
             "d2o_prefab_save",
             "d2o_prefab_add",
+            "d2o_play_console_json",
             "d2o_editor_set_top_view",
             "d2o_editor_set_accent_color",
             "d2o_editor_cancel",
@@ -1167,7 +1203,7 @@ mod tests {
         let exported = include_str!("lib.rs")
             .matches("extern \"C\" fn d2o_")
             .count();
-        assert_eq!(exported, 44, "update the header and this test together");
+        assert_eq!(exported, 45, "update the header and this test together");
     }
 
     #[test]

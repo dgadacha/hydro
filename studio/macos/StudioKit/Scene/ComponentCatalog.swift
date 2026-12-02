@@ -3,7 +3,7 @@ import Foundation
 /// The engine's description of the built-in components
 /// (crates/engine-core/src/catalog.rs). The inspector is built from it.
 public struct ComponentCatalog: Decodable, Equatable, Sendable {
-    public static let supportedVersion = 15
+    public static let supportedVersion = 17
 
     public let version: Int
     public let components: [ComponentInfo]
@@ -86,6 +86,8 @@ public struct ComponentInfo: Decodable, Equatable, Identifiable, Sendable {
     public let readouts: [ReadoutInfo]
     /// Named sets of values the component can be switched to.
     public let presets: PresetInfo?
+    /// Sections shown open in the inspector, besides the first one.
+    public let openSections: [String]
 
     public var id: String { name }
 
@@ -114,7 +116,7 @@ public struct ComponentInfo: Decodable, Equatable, Identifiable, Sendable {
 
     private enum Key: String, CodingKey {
         case id, version, name, title, category, description, `default`, requires, removable, behavior, synonyms
-        case fields, live, events, actions, readouts, presets
+        case fields, live, events, actions, readouts, presets, openSections
     }
 
     public init(from decoder: Decoder) throws {
@@ -136,6 +138,7 @@ public struct ComponentInfo: Decodable, Equatable, Identifiable, Sendable {
         actions = try container.decodeIfPresent([SignalInfo].self, forKey: .actions) ?? []
         readouts = try container.decodeIfPresent([ReadoutInfo].self, forKey: .readouts) ?? []
         presets = try container.decodeIfPresent(PresetInfo.self, forKey: .presets)
+        openSections = try container.decodeIfPresent([String].self, forKey: .openSections) ?? []
     }
 }
 

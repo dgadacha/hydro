@@ -4,6 +4,7 @@
 //! both build on it.
 
 pub mod behaviors;
+pub mod console;
 pub mod launch;
 pub mod scene;
 pub mod scripting;
@@ -13,6 +14,7 @@ pub mod smoke;
 use bevy::prelude::*;
 
 pub use behaviors::BehaviorsPlugin;
+pub use console::{ConsoleEntry, ConsoleLevel, ConsolePlugin, GameConsole, console_layer};
 pub use launch::{LaunchOptions, SmokeOptions};
 pub use scene::{
     ObjectId, ObjectIndex, ProjectRoot, SceneDocument, ScenePlugin, SceneState, respawn_scene,

@@ -48,6 +48,7 @@ An event can have as many links as you need. They run **from top to bottom**.
 | Checkpoint | On Reached | |
 | Mover | On Opened, On Closed | Open, Close, Toggle |
 | Spawner | On Spawned | Spawn |
+| Wave Director | On Wave Started, On Wave Cleared, On Enemy Killed, On Victory | Start |
 | Game Flow | | End Game, Restart |
 | UI Text | | Show, Hide |
 | Any object (on its Transform) | | Activate, Deactivate |

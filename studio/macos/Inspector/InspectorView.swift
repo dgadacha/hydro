@@ -125,8 +125,13 @@ private struct ComponentEditor: View {
                     Group {
                         ForEach(info.groups) { group in
                             if let section = group.section {
-                                // The first section is open: the others wait folded.
-                                FieldSection(title: section, startsOpen: section == info.groups.compactMap(\.section).first) {
+                                // The first section is open, and those the catalog names:
+                                // the others wait folded.
+                                FieldSection(
+                                    title: section,
+                                    startsOpen: section == info.groups.compactMap(\.section).first
+                                        || info.openSections.contains(section)
+                                ) {
                                     fields(group.fields)
                                     ForEach(info.readouts.filter { $0.section == section }) { readout in
                                         ReadoutRow(readout: readout, objects: objects, component: name)

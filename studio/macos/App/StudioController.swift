@@ -576,6 +576,12 @@ final class StudioController {
                 systemImage: "rectangle.on.rectangle", isEnabled: { [unowned self] in hasProject && !model.edit.isPlaying },
                 isOn: { [unowned self] in model.edit.showInterface },
                 perform: { [unowned self] in model.setShowInterface(!model.edit.showInterface) }))
+        commands.register(
+            StudioCommand(
+                id: "view.toggleFPS", category: .view, title: { "Show FPS" }, systemImage: "speedometer",
+                isEnabled: { [unowned self] in hasProject },
+                isOn: { [unowned self] in model.showsFPS },
+                perform: { [unowned self] in model.showsFPS.toggle() }))
     }
 
     private func registerRunCommands() {

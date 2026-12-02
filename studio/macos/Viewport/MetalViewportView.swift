@@ -181,6 +181,50 @@ final class MetalViewportView: NSView {
         // A click or a finished drag may have changed the selection or the scene.
         model?.poll()
         updateWallLabel()
+        countFrame(at: link.timestamp)
+    }
+
+    // MARK: Frame rate
+
+    /// Frames counted since `fpsStart`, for the label shown over the game.
+    private var fpsFrames = 0
+    private var fpsStart: CFTimeInterval?
+
+    /// In the top right corner while the game runs: frames drawn per second,
+    /// counted here, every half second.
+    private lazy var fpsLabel: NSTextField = {
+        let label = PassThroughLabel(labelWithString: "")
+        label.font = .monospacedDigitSystemFont(ofSize: 11, weight: .semibold)
+        label.textColor = .white
+        label.drawsBackground = true
+        label.backgroundColor = NSColor.black.withAlphaComponent(0.55)
+        label.isHidden = true
+        label.setAccessibilityLabel("Frames per second")
+        addSubview(label)
+        return label
+    }()
+
+    private func countFrame(at time: CFTimeInterval) {
+        guard isPlaying, model?.showsFPS == true else {
+            if !fpsLabel.isHidden { fpsLabel.isHidden = true }
+            fpsStart = nil
+            return
+        }
+        guard let start = fpsStart else {
+            fpsStart = time
+            fpsFrames = 0
+            return
+        }
+        fpsFrames += 1
+        let elapsed = time - start
+        guard elapsed >= 0.5 else { return }
+        fpsLabel.stringValue = " \(Int((Double(fpsFrames) / elapsed).rounded())) FPS "
+        fpsLabel.sizeToFit()
+        let size = fpsLabel.frame.size
+        fpsLabel.setFrameOrigin(CGPoint(x: bounds.width - size.width - 8, y: 8))
+        fpsLabel.isHidden = false
+        fpsStart = time
+        fpsFrames = 0
     }
 
     // MARK: Wall tool label

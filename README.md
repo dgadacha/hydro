@@ -106,6 +106,7 @@ Generic gameplay components, added with **Add Component** and set up in the insp
 | [Checkpoint](docs/behaviors/checkpoint.md) | A respawn point, taken by walking into it |
 | [Mover](docs/behaviors/mover.md) | Moves an object by an offset and back, smoothly: a sliding door, a bridge |
 | [Spawner](docs/behaviors/spawner.md) | Creates copies of a prefab around its object when asked: enemies, waves |
+| [Wave Director](docs/behaviors/wave-director.md) | Sends waves of enemies through the Spawners, then announces the victory |
 | [Game Flow](docs/behaviors/game-flow.md) | Ends the game and restarts it, through links |
 | [UI Text](docs/behaviors/ui-text.md) | Text on screen that can show a game value: health, ammo, score |
 | [Crosshair](docs/behaviors/crosshair.md) | The aiming mark at the center of the screen |

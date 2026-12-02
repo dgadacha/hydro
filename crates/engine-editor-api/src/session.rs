@@ -28,6 +28,7 @@ use engine_runtime::{
     BehaviorsPlugin, ObjectId, ObjectIndex, SceneDocument, ScenePlugin, SceneState,
     SimulationPlugin, behaviors, respawn_scene,
 };
+use engine_runtime::{ConsoleEntry, ConsolePlugin, GameConsole, console_layer};
 use serde_json::json;
 
 use crate::camera::OrbitCamera;
@@ -127,6 +128,8 @@ pub struct EditorSession {
     host_view: Option<WindowWrapper<HostView>>,
     viewport_size: Option<ViewportSize>,
     play: Option<PlayWorld>,
+    /// The console of the last game, kept after Stop.
+    last_console: Vec<ConsoleEntry>,
     ticks: u64,
     timings: VecDeque<Duration>,
 }
@@ -189,6 +192,7 @@ impl EditorSession {
             host_view: None,
             viewport_size: None,
             play: None,
+            last_console: Vec::new(),
             ticks: 1,
             timings: VecDeque::with_capacity(TIMING_WINDOW),
         })
@@ -572,6 +576,7 @@ impl EditorSession {
         if self.play.is_some() {
             return Err("the game is already running".into());
         }
+        self.last_console.clear();
         let scene = self.editor.scene();
         let has_camera = scene
             .objects
@@ -609,6 +614,7 @@ impl EditorSession {
             .add_plugins((
                 SimulationPlugin,
                 BehaviorsPlugin,
+                ConsolePlugin,
                 ScenePlugin {
                     project_root: self.project_root.clone(),
                     scene: Some(SceneDocument {
@@ -645,8 +651,34 @@ impl EditorSession {
         if let Some(window) = self.window.take() {
             despawn_host_window(&mut play.app, window);
         }
+        // Still readable after Stop, until the next Play.
+        self.last_console = play
+            .app
+            .world()
+            .get_resource::<GameConsole>()
+            .map(|console| console.after(0).cloned().collect())
+            .unwrap_or_default();
         drop(play);
         self.reattach_window()
+    }
+
+    /// The console of the game running, or of the last one, after entry
+    /// number `after`.
+    pub fn console_after(&self, after: u64) -> Vec<ConsoleEntry> {
+        match &self.play {
+            Some(play) => play
+                .app
+                .world()
+                .get_resource::<GameConsole>()
+                .map(|console| console.after(after).cloned().collect())
+                .unwrap_or_default(),
+            None => self
+                .last_console
+                .iter()
+                .filter(|entry| entry.number > after)
+                .cloned()
+                .collect(),
+        }
     }
 
     /// Freezes or resumes the simulation. The game keeps being drawn.
@@ -945,7 +977,11 @@ fn base_plugins(project_root: &Path) -> bevy::app::PluginGroupBuilder {
     if LOGGING_INSTALLED.swap(true, Ordering::SeqCst) {
         plugins.disable::<LogPlugin>()
     } else {
-        plugins
+        // Warnings and errors also go to the console of the game.
+        plugins.set(LogPlugin {
+            custom_layer: console_layer,
+            ..default()
+        })
     }
 }
 

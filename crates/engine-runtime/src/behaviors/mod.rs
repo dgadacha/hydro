@@ -20,6 +20,7 @@ pub mod interface;
 pub mod motor;
 pub mod mover;
 pub mod spawner;
+pub mod waves;
 pub mod world;
 
 #[cfg(test)]
@@ -30,6 +31,8 @@ mod bindings_tests;
 mod camera_tests;
 #[cfg(test)]
 mod combat_tests;
+#[cfg(test)]
+mod console_tests;
 #[cfg(test)]
 mod controller_tests;
 #[cfg(test)]
@@ -44,6 +47,8 @@ mod mover_tests;
 mod spawner_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod waves_tests;
 #[cfg(test)]
 mod world_tests;
 
@@ -66,6 +71,7 @@ pub use interface::{Crosshair, InterfaceDrawingPlugin, InterfacePreview, UiText}
 pub use motor::{CharacterMotor, MotorSettings, PhysicsPose};
 pub use mover::Mover;
 pub use spawner::{PrefabCache, Spawned, Spawner};
+pub use waves::WaveDirector;
 pub use world::{
     Checkpoint, EnteredKillZone, KillZone, Layer, ReachedCheckpoint, RespawnPoint, Respawned,
 };
@@ -97,6 +103,7 @@ impl Plugin for BehaviorsPlugin {
             activation::ActivationPlugin,
             mover::MoverPlugin,
             spawner::SpawnerPlugin,
+            waves::WavesPlugin,
         ))
         .add_systems(Update, cameras::want_pointer);
     }
@@ -189,6 +196,16 @@ pub fn object_live(world: &World, entity: Entity) -> Map<String, Value> {
             "Mover".into(),
             json!({"open": mover.is_open(), "moving": mover.is_moving()}),
         );
+    }
+    if let Some(director) = object.get::<WaveDirector>() {
+        let mut values = Map::new();
+        values.insert("wave".into(), json!(director.wave()));
+        values.insert("alive".into(), json!(director.alive()));
+        values.insert("remaining".into(), json!(director.remaining()));
+        if let Some(left) = director.next_wave_in() {
+            values.insert("breakIn".into(), json!((left * 10.0).ceil() / 10.0));
+        }
+        components.insert("WaveDirector".into(), Value::Object(values));
     }
     if let Some(spawner) = object.get::<Spawner>() {
         components.insert("Spawner".into(), json!({"spawned": spawner.spawned()}));

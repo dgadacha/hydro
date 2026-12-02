@@ -93,6 +93,7 @@ plugins:
             Links: Les liaisons
             Game Interface: L'interface de jeu
             Win, Lose and Restart: Gagner, perdre et recommencer
+            Waves of Enemies: Des vagues d'ennemis
             Play and Export: Tester et publier
             Playing in Studio: Jouer dans Studio
             Exporting a Game: Exporter son jeu
@@ -129,6 +130,7 @@ nav:
       - Links: wiki/gameplay/links.md
       - Game Interface: wiki/gameplay/game-interface.md
       - Win, Lose and Restart: wiki/gameplay/game-flow.md
+      - Waves of Enemies: wiki/gameplay/waves.md
   - Play and Export:
       - Playing in Studio: wiki/play-and-export/play.md
       - Exporting a Game: wiki/play-and-export/export.md
@@ -165,6 +167,7 @@ nav:
           - Checkpoint: behaviors/checkpoint.md
           - Mover: behaviors/mover.md
           - Spawner: behaviors/spawner.md
+          - Wave Director: behaviors/wave-director.md
       - Links in Detail: behaviors/links.md
   - Help:
       - Keyboard Shortcuts: wiki/help/shortcuts.md

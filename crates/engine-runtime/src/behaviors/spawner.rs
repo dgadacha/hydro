@@ -40,6 +40,11 @@ impl Spawner {
         }
     }
 
+    /// A prefab is chosen.
+    pub fn has_prefab(&self) -> bool {
+        !self.prefab.is_empty()
+    }
+
     /// Copies created since the game started.
     pub fn spawned(&self) -> u32 {
         self.spawned
@@ -110,11 +115,20 @@ impl PrefabCache {
 
 pub struct SpawnerPlugin;
 
+/// The systems that create the copies asked for during a fixed step.
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct SpawnerSet;
+
 impl Plugin for SpawnerPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<PrefabCache>()
             .add_message::<Spawned>()
-            .add_systems(FixedUpdate, (run_spawner_actions, spawn_pending).chain());
+            .add_systems(
+                FixedUpdate,
+                (run_spawner_actions, spawn_pending)
+                    .chain()
+                    .in_set(SpawnerSet),
+            );
     }
 }
 
