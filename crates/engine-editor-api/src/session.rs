@@ -20,6 +20,7 @@ use engine_core::commands::{Outcome, SceneCommand};
 use engine_core::components::{
     CameraData, ColliderData, ComponentData, MeshRendererData, TransformData,
 };
+use engine_core::prefab::{PrefabFile, prefab_path};
 use engine_core::{ProjectFile, SceneEditor, Uuid, io};
 use engine_runtime::behaviors::PointerCapture;
 use engine_runtime::behaviors::{InterfaceDrawingPlugin, InterfacePreview};
@@ -475,6 +476,57 @@ impl EditorSession {
             .map_err(|errors| engine_core::scene::describe(&errors))?;
         self.editor.mark_saved();
         Ok(())
+    }
+
+    // MARK: Prefabs
+
+    /// The prefab an object is saved as, named after it: its path under
+    /// `assets`, and whether that file exists already.
+    pub fn prefab_target(&self, id: Uuid) -> Result<(String, bool), String> {
+        let object = self
+            .editor
+            .scene()
+            .object(id)
+            .ok_or_else(|| format!("object {id} does not exist"))?;
+        let path = prefab_path(&object.name);
+        let exists = self.assets_root().join(&path).is_file();
+        Ok((path, exists))
+    }
+
+    /// Saves an object and everything below it as the prefab named after
+    /// it, replacing a prefab of that name. Returns its path under
+    /// `assets` and the references to other objects it had to empty.
+    pub fn save_prefab(&mut self, id: Uuid) -> Result<(String, Vec<String>), String> {
+        let (path, _) = self.prefab_target(id)?;
+        let (prefab, extraction) = PrefabFile::from_scene(self.editor.scene(), id)?;
+        let file = self.assets_root().join(&path);
+        if let Some(folder) = file.parent() {
+            std::fs::create_dir_all(folder)
+                .map_err(|error| format!("cannot create {}: {error}", folder.display()))?;
+        }
+        io::write_atomic(&file, prefab.to_json().as_bytes())
+            .map_err(|error| format!("cannot write {}: {error}", file.display()))?;
+        Ok((path, extraction.cleared))
+    }
+
+    /// Adds a copy of the prefab at `path` (under `assets`) where the camera
+    /// looks, as one undoable step. The copy is then selected.
+    pub fn add_prefab(&mut self, path: &str) -> Result<Outcome, String> {
+        engine_core::paths::validate_relative(path)?;
+        let file = self.assets_root().join(path);
+        let text = std::fs::read_to_string(&file)
+            .map_err(|error| format!("cannot read {}: {error}", file.display()))?;
+        let prefab = PrefabFile::from_json(&text)?;
+        let at = self
+            .orbit_camera_ref()
+            .map_or([0.0; 3], |orbit| orbit.pivot.to_array());
+        let objects = prefab.instantiate(None, at);
+        let label = format!("Add {}", prefab.name());
+        self.execute(&label, &[SceneCommand::AddObjects { objects }])
+    }
+
+    fn assets_root(&self) -> PathBuf {
+        self.project_root.join("assets")
     }
 
     pub fn state(&self) -> EditorState {

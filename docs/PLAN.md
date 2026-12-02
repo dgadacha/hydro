@@ -67,7 +67,7 @@ On 2026-12-02 the user replaced INFERNO with **LAST STAND** as the first officia
 | 1 | Greybox of a room, Modern FPS, collisions | Map made by the user in Studio, saved, played |
 | 2 | Pistol, target, Health, shooting, reloading (ammo reserve to add) | Damage and ammo correct |
 | 3 | Walker: chase and contact attack | A zombie can reach and kill the player |
-| 4 | Prefabs (format to agree on), Spawner, three waves, score, Game Over | Minimal loop, restart, first export |
+| 4 | Prefabs (agreed on 2026-12-02: `assets/prefabs/<name>.prefab.json`, copies not linked, references outside emptied), Spawner, Wave Director, three waves, score, Game Over | Minimal loop, restart, first export |
 | 5 | Points, purchases, paid door, second room, navigation | Transaction and navigation after opening |
 | 6 | Barricade with five planks | Destruction and repair, collision and navigation |
 | 7 | Max Ammo, Double Points | Pickup, expiry, restart without leftovers |

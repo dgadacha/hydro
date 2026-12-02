@@ -88,6 +88,7 @@ plugins:
             Components: Les composants
             3D Models: Les modèles 3D
             Generating 3D Models: Générer des modèles 3D
+            Prefabs: Les prefabs
             Bringing the Game to Life: Donner vie au jeu
             Links: Les liaisons
             Game Interface: L'interface de jeu
@@ -123,6 +124,7 @@ nav:
       - Components: wiki/scene/components.md
       - 3D Models: wiki/scene/3d-models.md
       - Generating 3D Models: wiki/scene/generate-3d-models.md
+      - Prefabs: wiki/scene/prefabs.md
   - Bringing the Game to Life:
       - Links: wiki/gameplay/links.md
       - Game Interface: wiki/gameplay/game-interface.md

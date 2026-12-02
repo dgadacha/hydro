@@ -283,6 +283,37 @@ final class EngineSessionTests: XCTestCase {
         XCTAssertEqual(try snapshot().scene.objects, before.scene.objects)
     }
 
+    /// An object saved as a prefab lands in assets/prefabs, is listed as a
+    /// prefab, and each copy added to the scene is new and one undo step.
+    func testAnObjectBecomesAPrefabThatCanBePlacedAgain() throws {
+        let project = try scratchProject()
+        let session = try EngineSession(projectRoot: project)
+        defer { session.close() }
+        func snapshot() throws -> SceneSnapshot { try SceneSnapshot.decode(try session.sceneSnapshotJSON()) }
+        let source = try XCTUnwrap(try snapshot().scene.objects.first { $0.parent == nil })
+        let before = try snapshot().scene.objects.count
+        let target = try session.prefabTarget(source.id)
+        XCTAssertEqual(target.path, "prefabs/\(source.name).prefab.json")
+        XCTAssertFalse(target.exists)
+        let saved = try session.savePrefab(source.id)
+        XCTAssertEqual(saved.path, target.path)
+        XCTAssertTrue(try session.prefabTarget(source.id).exists)
+        let listed = AssetLibrary.list(projectRoot: project).first { $0.path == saved.path }
+        XCTAssertEqual(listed?.kind, .prefab)
+        XCTAssertEqual(listed?.name, source.name)
+
+        let answer = try TransactionResult.decode(try session.addPrefab(path: saved.path))
+        let copy = try XCTUnwrap(answer.created.first)
+        XCTAssertNotEqual(copy, source.id)
+        XCTAssertEqual(try snapshot().object(copy)?.name, source.name)
+        let added = try session.prefabCount(saved.path, project)
+        XCTAssertEqual(try snapshot().scene.objects.count, before + added)
+        XCTAssertTrue(try session.undo())
+        XCTAssertEqual(try snapshot().scene.objects.count, before)
+        // A path outside the project is refused.
+        XCTAssertThrowsError(try session.addPrefab(path: "../outside.prefab.json"))
+    }
+
     /// Two links of one event change places in one step, and one Undo puts
     /// them back: the order they run in is the order shown.
     func testLinksOfAnEventCanBeReordered() throws {
@@ -654,5 +685,14 @@ final class EngineSessionTests: XCTestCase {
         }
         XCTAssertEqual(try session.sceneSnapshotJSON(), before)
         XCTAssertEqual(try session.stats().objects, 8)
+    }
+}
+
+extension EngineSession {
+    /// How many objects the prefab file holds.
+    fileprivate func prefabCount(_ path: String, _ project: URL) throws -> Int {
+        let data = try Data(contentsOf: project.appendingPathComponent("assets").appendingPathComponent(path))
+        let root = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        return try XCTUnwrap(root["objects"] as? [Any]).count
     }
 }

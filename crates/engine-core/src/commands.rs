@@ -41,6 +41,12 @@ pub enum SceneCommand {
         #[serde(default)]
         components: BTreeMap<String, Value>,
     },
+    /// Adds ready-made objects at the end of the scene, such as the copy of
+    /// a prefab. Their ids must be new; their parents are among them or in
+    /// the scene. The roots are reported as created.
+    AddObjects {
+        objects: Vec<SceneObject>,
+    },
     /// Removes objects and everything below them.
     DeleteObjects {
         ids: Vec<Uuid>,
@@ -195,6 +201,27 @@ impl SceneFile {
                 self.objects.push(object);
                 outcome.created.push(id);
             }
+            SceneCommand::AddObjects { objects } => {
+                let added: HashSet<Uuid> = objects.iter().map(|object| object.id).collect();
+                if added.len() != objects.len() {
+                    return Err("two added objects share an id".into());
+                }
+                for object in objects {
+                    if self.object(object.id).is_some() {
+                        return Err(format!("object {} already exists", object.id));
+                    }
+                    clean_name(&object.name)?;
+                    match object.parent {
+                        Some(parent) if added.contains(&parent) => {}
+                        Some(parent) => {
+                            self.index_of(parent)?;
+                            outcome.created.push(object.id);
+                        }
+                        None => outcome.created.push(object.id),
+                    }
+                }
+                self.objects.extend(objects.iter().cloned());
+            }
             SceneCommand::DeleteObjects { ids } => {
                 let mut doomed = HashSet::new();
                 for id in ids {
@@ -228,35 +255,13 @@ impl SceneFile {
                         .filter(|object| members.contains(&object.id))
                         .cloned()
                         .collect();
-                    let new_ids: BTreeMap<Uuid, Uuid> = originals
-                        .iter()
-                        .map(|object| (object.id, Uuid::new_v4()))
-                        .collect();
                     let names: HashSet<&str> =
                         self.objects.iter().map(|o| o.name.as_str()).collect();
                     let root_name = self.object(root).map(|o| next_name(&o.name, &names));
-                    // A reference to an object inside the copied group follows
-                    // the copy; a reference to anything outside stays.
-                    let renamed: BTreeMap<String, String> = new_ids
-                        .iter()
-                        .map(|(old, new)| (old.to_string(), new.to_string()))
-                        .collect();
-                    let copies: Vec<SceneObject> = originals
-                        .iter()
-                        .map(|original| {
-                            let mut copy = original.clone();
-                            for data in copy.components.values_mut() {
-                                remap_ids(data, &renamed);
-                            }
-                            copy.id = new_ids[&original.id];
-                            if original.id == root {
-                                copy.name = root_name.clone().unwrap_or_default();
-                            } else {
-                                copy.parent = original.parent.map(|parent| new_ids[&parent]);
-                            }
-                            copy
-                        })
-                        .collect();
+                    let (mut copies, new_ids) = copies_with_new_ids(&originals);
+                    if let Some(copy) = copies.iter_mut().find(|copy| copy.id == new_ids[&root]) {
+                        copy.name = root_name.unwrap_or_default();
+                    }
                     // Right after the last object of the original subtree.
                     let last = self
                         .objects
@@ -481,6 +486,35 @@ fn store_bindings(object: &mut SceneObject, bindings: &BindingsData) {
     } else {
         object.set_component(bindings);
     }
+}
+
+/// Copies of `objects` with new ids. A reference to one of them (parent,
+/// object field, link target) follows the copy; a reference to anything
+/// else stays as it is. Also returns the new id of each original.
+pub fn copies_with_new_ids(objects: &[SceneObject]) -> (Vec<SceneObject>, BTreeMap<Uuid, Uuid>) {
+    let new_ids: BTreeMap<Uuid, Uuid> = objects
+        .iter()
+        .map(|object| (object.id, Uuid::new_v4()))
+        .collect();
+    let renamed: BTreeMap<String, String> = new_ids
+        .iter()
+        .map(|(old, new)| (old.to_string(), new.to_string()))
+        .collect();
+    let copies = objects
+        .iter()
+        .map(|original| {
+            let mut copy = original.clone();
+            for data in copy.components.values_mut() {
+                remap_ids(data, &renamed);
+            }
+            copy.id = new_ids[&original.id];
+            copy.parent = original
+                .parent
+                .map(|parent| new_ids.get(&parent).copied().unwrap_or(parent));
+            copy
+        })
+        .collect();
+    (copies, new_ids)
 }
 
 /// Replaces every text that is one of the given ids by its new id.

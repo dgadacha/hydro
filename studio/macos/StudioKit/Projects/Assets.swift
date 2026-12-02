@@ -3,7 +3,7 @@ import Foundation
 /// A file of the project's `assets` folder.
 public struct AssetItem: Identifiable, Equatable, Sendable {
     public enum Kind: String, Sendable {
-        case model, image, audio, other
+        case model, prefab, image, audio, other
     }
 
     /// Path relative to `assets`, with forward slashes: what scenes store.
@@ -11,7 +11,12 @@ public struct AssetItem: Identifiable, Equatable, Sendable {
     public let kind: Kind
 
     public var id: String { path }
-    public var name: String { (path as NSString).lastPathComponent }
+    /// The file name; a prefab is called by its object's name.
+    public var name: String {
+        let file = (path as NSString).lastPathComponent
+        guard kind == .prefab else { return file }
+        return String(file.dropLast(AssetLibrary.prefabSuffix.count))
+    }
 }
 
 public enum AssetError: LocalizedError, Equatable {
@@ -31,6 +36,13 @@ public enum AssetError: LocalizedError, Equatable {
 public enum AssetLibrary {
     public static let folderName = "assets"
     public static let modelsFolder = "models"
+    /// End of a prefab file name, under `assets/prefabs`.
+    public static let prefabSuffix = ".prefab.json"
+
+    /// The kind of a file, from its path under `assets`.
+    public static func kind(ofPath path: String) -> AssetItem.Kind {
+        path.lowercased().hasSuffix(prefabSuffix) ? .prefab : kind(ofExtension: (path as NSString).pathExtension)
+    }
 
     public static func kind(ofExtension ext: String) -> AssetItem.Kind {
         switch ext.lowercased() {
@@ -55,7 +67,8 @@ public enum AssetLibrary {
             guard (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else { continue }
             let full = url.standardizedFileURL.path
             guard full.hasPrefix(prefix) else { continue }
-            items.append(AssetItem(path: String(full.dropFirst(prefix.count)), kind: kind(ofExtension: url.pathExtension)))
+            let path = String(full.dropFirst(prefix.count))
+            items.append(AssetItem(path: path, kind: kind(ofPath: path)))
         }
         // Same order on every Mac, whatever its language.
         return items.sorted { $0.path.compare($1.path, options: [.caseInsensitive, .numeric]) == .orderedAscending }

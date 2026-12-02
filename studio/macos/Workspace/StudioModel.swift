@@ -435,6 +435,47 @@ final class StudioModel: ObservableObject {
     func addModelToScene(path: String) {
         create(ObjectPreset.model(path: path))
     }
+
+    /// The prefab the selected object is saved as; nil unless exactly one
+    /// object is selected.
+    func prefabTarget() -> PrefabTarget? {
+        guard selection.count == 1, let id = selection.last, let session else { return nil }
+        return try? session.prefabTarget(id)
+    }
+
+    /// Saves the selected object as the prefab named after it. The field
+    /// being typed in is committed first.
+    func saveSelectionAsPrefab() -> SavedPrefab? {
+        guard selection.count == 1, let id = selection.last, let session else { return nil }
+        NotificationCenter.default.post(name: .commitPendingEdits, object: nil)
+        do {
+            let saved = try session.savePrefab(id)
+            refreshAssets()
+            return saved
+        } catch {
+            onEditError?(String(describing: error))
+            return nil
+        }
+    }
+
+    func addPrefabToScene(path: String) {
+        guard let session else { return }
+        do {
+            _ = try session.addPrefab(path: path)
+        } catch {
+            onEditError?(String(describing: error))
+        }
+        poll()
+    }
+
+    /// Places a model or a prefab of the Assets panel in the scene.
+    func addToScene(_ item: AssetItem) {
+        switch item.kind {
+        case .model: addModelToScene(path: item.path)
+        case .prefab: addPrefabToScene(path: item.path)
+        case .image, .audio, .other: break
+        }
+    }
 }
 
 /// Runtime values by object, then by component name, then by key.

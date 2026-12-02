@@ -16,7 +16,7 @@ use engine_editor_api::{
 use serde::Deserialize;
 use serde_json::json;
 
-pub const D2O_ABI_VERSION: u32 = 9;
+pub const D2O_ABI_VERSION: u32 = 10;
 
 #[repr(i32)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -556,6 +556,118 @@ pub unsafe extern "C" fn d2o_scene_execute(
     }
 }
 
+/// Reads an object id given as text.
+///
+/// # Safety
+/// `id` as in [`read_str`].
+unsafe fn read_id(id: *const c_char) -> Result<Uuid, i32> {
+    // SAFETY: forwarded contract.
+    let text = unsafe { read_str(id, "id") }?;
+    Uuid::parse_str(text).map_err(|_| {
+        fail(
+            D2OStatus::InvalidArgument,
+            format!("{text} is not an object id"),
+        )
+    })
+}
+
+/// # Safety
+/// `session` as in [`with_session`]; `id` a NUL-terminated string;
+/// `out_json` writable, released with `d2o_string_free`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn d2o_prefab_target(
+    session: *mut D2OSession,
+    id: *const c_char,
+    out_json: *mut *mut c_char,
+) -> i32 {
+    if out_json.is_null() {
+        return fail(D2OStatus::NullArgument, "out_json is NULL");
+    }
+    // SAFETY: checked non-null and writable per contract.
+    unsafe { out_json.write(std::ptr::null_mut()) };
+    // SAFETY: forwarded contract.
+    let id = match unsafe { read_id(id) } {
+        Ok(id) => id,
+        Err(status) => return status,
+    };
+    // SAFETY: forwarded contract.
+    unsafe {
+        with_session(session, |session| {
+            let (path, exists) = session.prefab_target(id)?;
+            // SAFETY: checked non-null and writable per contract.
+            give_string(
+                out_json,
+                json!({"path": path, "exists": exists}).to_string(),
+            )
+        })
+    }
+}
+
+/// # Safety
+/// As [`d2o_prefab_target`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn d2o_prefab_save(
+    session: *mut D2OSession,
+    id: *const c_char,
+    out_json: *mut *mut c_char,
+) -> i32 {
+    if out_json.is_null() {
+        return fail(D2OStatus::NullArgument, "out_json is NULL");
+    }
+    // SAFETY: checked non-null and writable per contract.
+    unsafe { out_json.write(std::ptr::null_mut()) };
+    // SAFETY: forwarded contract.
+    let id = match unsafe { read_id(id) } {
+        Ok(id) => id,
+        Err(status) => return status,
+    };
+    // SAFETY: forwarded contract.
+    unsafe {
+        with_session(session, |session| {
+            let (path, cleared) = session.save_prefab(id)?;
+            // SAFETY: checked non-null and writable per contract.
+            give_string(
+                out_json,
+                json!({"path": path, "cleared": cleared}).to_string(),
+            )
+        })
+    }
+}
+
+/// # Safety
+/// `session` as in [`with_session`]; `path` a NUL-terminated string;
+/// `out_json` writable, released with `d2o_string_free`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn d2o_prefab_add(
+    session: *mut D2OSession,
+    path: *const c_char,
+    out_json: *mut *mut c_char,
+) -> i32 {
+    if out_json.is_null() {
+        return fail(D2OStatus::NullArgument, "out_json is NULL");
+    }
+    // SAFETY: checked non-null and writable per contract.
+    unsafe { out_json.write(std::ptr::null_mut()) };
+    // SAFETY: forwarded contract.
+    let path = match unsafe { read_str(path, "path") } {
+        Ok(path) => path,
+        Err(status) => return status,
+    };
+    // SAFETY: forwarded contract.
+    unsafe {
+        with_session(session, |session| {
+            let outcome = session.add_prefab(path)?;
+            let result = json!({
+                "revision": session.state().scene_revision,
+                "created": outcome.created,
+                "deleted": outcome.deleted,
+            });
+            // SAFETY: checked non-null and writable per contract.
+            give_string(out_json, result.to_string())
+        })
+    }
+}
+
 /// Shared body of undo and redo.
 ///
 /// # Safety
@@ -1029,6 +1141,9 @@ mod tests {
             "d2o_editor_set_grid",
             "d2o_editor_set_snap",
             "d2o_editor_set_show_interface",
+            "d2o_prefab_target",
+            "d2o_prefab_save",
+            "d2o_prefab_add",
             "d2o_editor_set_top_view",
             "d2o_editor_set_accent_color",
             "d2o_editor_cancel",
@@ -1052,7 +1167,7 @@ mod tests {
         let exported = include_str!("lib.rs")
             .matches("extern \"C\" fn d2o_")
             .count();
-        assert_eq!(exported, 41, "update the header and this test together");
+        assert_eq!(exported, 44, "update the header and this test together");
     }
 
     #[test]

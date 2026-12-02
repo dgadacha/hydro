@@ -339,6 +339,30 @@ final class StudioController {
         }
     }
 
+    /// Saves the selection as a prefab, after asking before replacing one
+    /// of the same name.
+    private func createPrefab() {
+        guard let target = model.prefabTarget() else { return }
+        if target.exists, presentsAlerts {
+            let name = ((target.path as NSString).lastPathComponent as NSString).deletingPathExtension
+            let alert = NSAlert()
+            alert.messageText = "A prefab named “\((name as NSString).deletingPathExtension)” already exists."
+            alert.informativeText = "Replacing it changes what is created from it from now on. Copies already in the scene stay as they are."
+            alert.addButton(withTitle: "Replace")
+            alert.addButton(withTitle: "Cancel")
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+        }
+        savePrefab()
+    }
+
+    /// Writes the prefab; says which references to other objects it left out.
+    private func savePrefab() {
+        guard let saved = model.saveSelectionAsPrefab(), !saved.cleared.isEmpty else { return }
+        report(
+            "A prefab only points at its own objects. These references pointed outside it and were left empty in the prefab: \(saved.cleared.joined(separator: ", ")). The object in the scene is unchanged.",
+            title: "Prefab saved as \(saved.path).")
+    }
+
     /// The self-test turns alerts off and reads the message instead.
     var presentsAlerts = true
     private(set) var lastReportedError: String?
@@ -446,6 +470,18 @@ final class StudioController {
                     systemImage: preset.systemImage, isEnabled: { [unowned self] in canEditScene },
                     perform: { [unowned self] in model.create(preset) }))
         }
+        commands.register(
+            StudioCommand(
+                id: "object.createPrefab", category: .object, title: { "Create Prefab" },
+                systemImage: "square.stack.3d.up",
+                isEnabled: { [unowned self] in hasSelection && model.selection.count == 1 },
+                perform: { [unowned self] in createPrefab() }))
+        commands.register(
+            StudioCommand(
+                id: "object.updatePrefab", category: .object, title: { "Update Prefab" },
+                systemImage: "arrow.triangle.2.circlepath",
+                isEnabled: { [unowned self] in hasSelection && model.prefabTarget()?.exists == true },
+                perform: { [unowned self] in savePrefab() }))
         commands.register(
             StudioCommand(
                 id: "object.newChild", category: .object, title: { "New Child" }, systemImage: "plus.circle",

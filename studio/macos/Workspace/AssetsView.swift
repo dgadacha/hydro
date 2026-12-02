@@ -24,12 +24,12 @@ struct AssetsView: View {
                 SearchField("Filter assets", text: $search).frame(maxWidth: 240)
                 Spacer(minLength: 0)
                 Button {
-                    if let item = selected { model.addModelToScene(path: item.path) }
+                    if let item = selected { model.addToScene(item) }
                 } label: {
                     Label("Add to Scene", systemImage: "plus.viewfinder")
                 }
-                .disabled(selected?.kind != .model)
-                .help("Create an object that shows the selected model")
+                .disabled(!placeable(selected))
+                .help("Place the selected model or prefab in the scene")
                 Button {
                     commands.perform("file.importModel")
                 } label: {
@@ -73,13 +73,13 @@ struct AssetsView: View {
                 .scrollContentBackground(.hidden)
                 .contextMenu(forSelectionType: AssetItem.ID.self) { ids in
                     if let item = model.assets.first(where: { ids.contains($0.id) }) {
-                        Button("Add to Scene") { model.addModelToScene(path: item.path) }
-                            .disabled(item.kind != .model)
+                        Button("Add to Scene") { model.addToScene(item) }
+                            .disabled(!placeable(item))
                         Button("Show in Finder") { reveal(item) }
                     }
                 } primaryAction: { ids in
-                    if let item = model.assets.first(where: { ids.contains($0.id) }), item.kind == .model {
-                        model.addModelToScene(path: item.path)
+                    if let item = model.assets.first(where: { ids.contains($0.id) }), placeable(item) {
+                        model.addToScene(item)
                     }
                 }
                 .accessibilityLabel("Project assets")
@@ -107,9 +107,14 @@ struct AssetsView: View {
         model.assets.first { $0.id == selection }
     }
 
+    private func placeable(_ item: AssetItem?) -> Bool {
+        item?.kind == .model || item?.kind == .prefab
+    }
+
     private func icon(_ kind: AssetItem.Kind) -> String {
         switch kind {
         case .model: "cube.transparent"
+        case .prefab: "square.stack.3d.up"
         case .image: "photo"
         case .audio: "waveform"
         case .other: "doc"

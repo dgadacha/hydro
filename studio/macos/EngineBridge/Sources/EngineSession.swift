@@ -232,6 +232,31 @@ public final class EngineSession {
         }
     }
 
+    /// The prefab an object is saved as, named after it (see `d2o_prefab_target`).
+    public func prefabTarget(_ id: UUID) throws -> PrefabTarget {
+        let json = try id.uuidString.withCString { text in
+            try Self.takeString { d2o_prefab_target(handle, text, $0) }
+        }
+        return try JSONDecoder().decode(PrefabTarget.self, from: Data(json.utf8))
+    }
+
+    /// Saves an object and everything below it as the prefab named after it,
+    /// replacing a prefab of that name.
+    public func savePrefab(_ id: UUID) throws -> SavedPrefab {
+        let json = try id.uuidString.withCString { text in
+            try Self.takeString { d2o_prefab_save(handle, text, $0) }
+        }
+        return try JSONDecoder().decode(SavedPrefab.self, from: Data(json.utf8))
+    }
+
+    /// Adds a copy of a prefab (path under `assets`) where the camera looks.
+    /// Answers like `execute`.
+    public func addPrefab(path: String) throws -> String {
+        try path.withCString { text in
+            try Self.takeString { d2o_prefab_add(handle, text, $0) }
+        }
+    }
+
     /// Returns false when there was nothing to undo.
     public func undo() throws -> Bool {
         var done: UInt32 = 0
@@ -365,4 +390,19 @@ public final class EngineSession {
         guard status != Int32(D2O_OK.rawValue) else { return }
         throw EngineError(status: status, message: String(cString: d2o_last_error_message()))
     }
+}
+
+/// Where an object would be saved as a prefab.
+public struct PrefabTarget: Decodable, Equatable, Sendable {
+    /// Path under `assets`, such as `prefabs/Walker.prefab.json`.
+    public let path: String
+    public let exists: Bool
+}
+
+/// A prefab just written.
+public struct SavedPrefab: Decodable, Equatable, Sendable {
+    public let path: String
+    /// References to objects outside the prefab that were emptied, as
+    /// `Object › Component`.
+    public let cleared: [String]
 }

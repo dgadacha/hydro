@@ -12,11 +12,13 @@ pub mod editor;
 pub mod first_person;
 pub mod io;
 pub mod paths;
+pub mod prefab;
 pub mod project;
 pub mod scene;
 
 pub use commands::{Outcome, SceneCommand};
 pub use editor::SceneEditor;
+pub use prefab::PrefabFile;
 pub use project::ProjectFile;
 pub use scene::{SceneError, SceneFile, SceneObject};
 pub use uuid::Uuid;

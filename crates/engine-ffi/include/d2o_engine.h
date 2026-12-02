@@ -23,7 +23,7 @@ extern "C" {
 #endif
 
 /* Bumped on any incompatible change of this file. */
-#define D2O_ABI_VERSION 9u
+#define D2O_ABI_VERSION 10u
 
 typedef enum D2OStatus {
     D2O_OK = 0,
@@ -183,6 +183,15 @@ int32_t d2o_editor_set_space(D2OSession *session, uint32_t space);
 int32_t d2o_editor_set_grid(D2OSession *session, uint32_t visible);
 /* Gizmo drags stop on quarter meters, quarter scale units and 15 degrees. */
 int32_t d2o_editor_set_snap(D2OSession *session, uint32_t snap);
+/* Prefabs: an object and everything below it, saved as assets/prefabs/<name>.prefab.json.
+ * target: {"path": "prefabs/Walker.prefab.json", "exists": true} for the object `id`.
+ * save: writes it, replacing a prefab of that name; {"path": ..., "cleared": ["Walker › FollowTarget"]},
+ *   the references to objects outside the prefab that were emptied.
+ * add: adds a copy of the prefab at `path` (under assets) where the camera looks, as one undo step;
+ *   answers like d2o_scene_execute. */
+int32_t d2o_prefab_target(D2OSession *session, const char *id, char **out_json);
+int32_t d2o_prefab_save(D2OSession *session, const char *id, char **out_json);
+int32_t d2o_prefab_add(D2OSession *session, const char *path, char **out_json);
 /* Draws the game interface (UI Texts, crosshairs) over the scene, as it looks when the game starts. */
 int32_t d2o_editor_set_show_interface(D2OSession *session, uint32_t shown);
 /* Shows the scene from above without perspective, like a map; 0 for the 3D view. */
