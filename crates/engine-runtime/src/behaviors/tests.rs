@@ -80,6 +80,7 @@ pub(super) fn world(frame_hz: f64, motor: &str, extra: &[String]) -> App {
             schema_version: 1,
             name: "Test".into(),
             main_scene: "scenes/Main.scene.json".into(),
+            made_with_hydro: true,
         },
         scene,
     });

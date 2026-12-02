@@ -629,7 +629,26 @@ final class StudioController {
         panel.allowedContentTypes = [.applicationBundle]
         panel.message = "Export a standalone game for this Mac"
         panel.prompt = "Export"
+        // Remembered in project.json, for the next export too.
+        let project = model.projectURL
+        let splash = NSButton(
+            checkboxWithTitle: "Open the game on a “Powered by Hydro” screen", target: nil, action: nil)
+        splash.state = project.map { ProjectManifest.showsMadeWithHydro(in: $0) } ?? true ? .on : .off
+        splash.toolTip = "Two seconds, with the Hydro Engine logo. Hydro is free: keeping it helps others find it."
+        let accessory = NSView(frame: NSRect(x: 0, y: 0, width: 420, height: 36))
+        splash.frame.origin = NSPoint(x: 16, y: 8)
+        splash.sizeToFit()
+        accessory.addSubview(splash)
+        panel.accessoryView = accessory
         guard panel.runModal() == .OK, let url = panel.url else { return }
+        if let project {
+            do {
+                try ProjectManifest.setShowsMadeWithHydro(splash.state == .on, in: project)
+            } catch {
+                report(error, title: "The export setting could not be saved.")
+                return
+            }
+        }
         exportGame(to: url)
     }
 

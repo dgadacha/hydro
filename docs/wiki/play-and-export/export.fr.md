@@ -20,6 +20,12 @@ L'export prend moins d'une seconde. L'application pèse environ 60 Mo.
 
 Le jeu s'ouvre en fenêtre, sur la scène principale.
 
+## L'écran « Powered by Hydro »
+
+Le jeu exporté s'ouvre sur un écran noir avec « POWERED BY » au-dessus du logo Hydro Engine, affiché en entier deux secondes, entre un fondu d'entrée et un fondu de sortie. Le jeu se charge derrière et démarre pendant le fondu : rien ne se passe avant que le joueur voie le jeu. On ne peut pas le passer.
+
+C'est un choix : la fenêtre d'export a une case **Open the game on a “Powered by Hydro” screen**, cochée par défaut. Hydro est gratuit et open source ; garder l'écran aide d'autres créateurs à le découvrir. Le choix est gardé dans `project.json` (`madeWithHydro`) pour les exports suivants. L'écran n'apparaît jamais pendant Play dans Studio.
+
 ## Le partager
 
 Le jeu est **signé pour ce Mac seulement**. Il se lance ici sans avertissement. Pour le donner à quelqu'un d'autre, il faudra une signature Apple Developer ID, que Studio ne fait pas encore : sur un autre Mac, macOS bloquera le premier lancement.

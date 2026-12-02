@@ -28,6 +28,31 @@ public struct ProjectManifest: Codable, Equatable, Sendable {
     }
 }
 
+extension ProjectManifest {
+    /// Whether the exported game opens on the "Made with Hydro" screen
+    /// (`madeWithHydro`, on when absent).
+    public static func showsMadeWithHydro(in folder: URL) -> Bool {
+        let url = folder.appendingPathComponent(fileName)
+        guard let data = try? Data(contentsOf: url),
+            let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else { return true }
+        return root["madeWithHydro"] as? Bool ?? true
+    }
+
+    /// Writes `madeWithHydro`, keeping every other key of `project.json`.
+    /// Nothing is written when it already has that value.
+    public static func setShowsMadeWithHydro(_ shown: Bool, in folder: URL) throws {
+        guard showsMadeWithHydro(in: folder) != shown else { return }
+        let url = folder.appendingPathComponent(fileName)
+        guard var root = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any] else {
+            throw ProjectError.unreadableManifest(folder, "It is not a JSON object.")
+        }
+        root["madeWithHydro"] = shown
+        let data = try JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys])
+        try (data + Data("\n".utf8)).write(to: url, options: .atomic)
+    }
+}
+
 public enum ProjectError: LocalizedError, Equatable {
     case notAProject(URL)
     case unreadableManifest(URL, String)

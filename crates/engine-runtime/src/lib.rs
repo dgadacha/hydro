@@ -10,6 +10,7 @@ pub mod scene;
 pub mod scripting;
 pub mod simulation;
 pub mod smoke;
+pub mod splash;
 
 use bevy::prelude::*;
 
@@ -43,6 +44,13 @@ impl Plugin for RuntimePlugin {
             // Not during a self-check: nobody plays it, and the mouse of
             // whoever is at the machine must neither be taken nor turn the view.
             app.add_plugins(behaviors::input::WindowPointerPlugin);
+            // The exported game opens on "Powered by Hydro", unless the
+            // project turned it off. Never during a self-check.
+            let shown = engine_core::ProjectFile::load(&self.options.project_root)
+                .map_or(true, |project| project.made_with_hydro);
+            if shown {
+                app.add_plugins(splash::SplashPlugin);
+            }
         }
         if let Some(smoke) = &self.options.smoke {
             app.add_plugins(SmokePlugin {

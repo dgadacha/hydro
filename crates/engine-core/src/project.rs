@@ -16,6 +16,13 @@ pub struct ProjectFile {
     pub name: String,
     /// Scene opened first, relative to the project folder.
     pub main_scene: String,
+    /// The exported game opens on a short "Made with Hydro" screen.
+    #[serde(default = "yes")]
+    pub made_with_hydro: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 impl ProjectFile {
@@ -59,6 +66,12 @@ mod tests {
         )
         .unwrap();
         assert_eq!(project.name, "Demo");
+        assert!(project.made_with_hydro, "on when the file does not say");
+        let off = ProjectFile::from_json(
+            r#"{"schemaVersion": 1, "name": "Demo", "mainScene": "scenes/Main.scene.json", "madeWithHydro": false}"#,
+        )
+        .unwrap();
+        assert!(!off.made_with_hydro);
         assert_eq!(
             project.main_scene_path(Path::new("/games/demo")),
             Path::new("/games/demo/scenes/Main.scene.json")

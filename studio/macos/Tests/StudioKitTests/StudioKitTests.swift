@@ -1115,3 +1115,29 @@ final class TemplateChooserTests: XCTestCase {
         XCTAssertEqual(c.selectedID, "iso", "nothing available to the left on this row")
     }
 }
+
+final class MadeWithHydroSettingTests: XCTestCase {
+    /// On when project.json does not say; written without touching the rest.
+    func testTheSettingIsOnByDefaultAndKeepsTheOtherKeys() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("hydro splash \(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent(ProjectManifest.fileName)
+        try Data(
+            #"{"schemaVersion": 1, "name": "Last Stand", "mainScene": "scenes/Main.scene.json", "template": {"id": "first-person", "version": "1.1.0"}}"#
+                .utf8
+        ).write(to: file)
+        XCTAssertTrue(ProjectManifest.showsMadeWithHydro(in: folder))
+        let before = try Data(contentsOf: file)
+        try ProjectManifest.setShowsMadeWithHydro(true, in: folder)
+        XCTAssertEqual(try Data(contentsOf: file), before, "already on: nothing written")
+
+        try ProjectManifest.setShowsMadeWithHydro(false, in: folder)
+        XCTAssertFalse(ProjectManifest.showsMadeWithHydro(in: folder))
+        let manifest = try ProjectManifest.read(from: folder)
+        XCTAssertEqual(manifest.name, "Last Stand")
+        XCTAssertEqual(manifest.template?.id, "first-person")
+        try ProjectManifest.setShowsMadeWithHydro(true, in: folder)
+        XCTAssertTrue(ProjectManifest.showsMadeWithHydro(in: folder))
+    }
+}

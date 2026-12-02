@@ -16,6 +16,7 @@ Made in docs/assets/brand/:
     hydro-<product>-on-dark.png       wordmarks with light text
     hydro-<product>-on-light.png      wordmarks with dark text
     hydro-studio-icon.png             the app icon, 256 px
+    hydro-powered-by.png              "POWERED BY", lettered like "ENGINE": the launch screen of games
 and studio/macos/Resources/AppIcon.png, the 1024 px app icon.
 
 The second line of the wordmarks ("ENGINE", "STUDIO", "RUNTIME") is set in
@@ -159,8 +160,22 @@ def app_icon(h):
     icon.resize((256, 256), Image.LANCZOS).save(OUT / "hydro-studio-icon.png", optimize=True)
 
 
+def powered_by():
+    """"POWERED BY", set like "ENGINE" in the wordmarks (same letters, same
+    cap height, same spacing), for the screen exported games open on."""
+    words = [line(word) for word in ("POWERED", "BY")]
+    space = LINE_GAP * 2
+    text = Image.new("L", (sum(w.width for w in words) + space, LINE_CAP), 0)
+    text.paste(words[0], (0, 0))
+    text.paste(words[1], (words[0].width + space, 0))
+    out = Image.new("RGBA", text.size, (255, 255, 255, 0))
+    out.paste(Image.new("RGBA", text.size, LINE_COLOR + (255,)), (0, 0), text)
+    out.save(OUT / "hydro-powered-by.png", optimize=True)
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     wordmarks()
+    powered_by()
     app_icon(symbol())
     print("brand written")
