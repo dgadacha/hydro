@@ -128,6 +128,7 @@ Lets physics move the object. Requires a Collider.
 | [Kill Zone](../../behaviors/kill-zone.md) | A volume that sends back to the last checkpoint, or kills |
 | [Checkpoint](../../behaviors/checkpoint.md) | A respawn point, taken by entering it |
 | [Mover](../../behaviors/mover.md) | Moves an object by an offset and back, smoothly: a sliding door, a bridge |
+| [Purchasable](../../behaviors/purchasable.md) | Bought with points: a door, a weapon, ammo |
 | [Spawner](../../behaviors/spawner.md) | Creates copies of a prefab around its object when asked: enemies, waves |
 | [Wave Director](../../behaviors/wave-director.md) | Sends waves of enemies through the Spawners, then announces the victory |
 | [Animator](../../behaviors/animator.md) | Plays the animations of a model: idle, walk, run, attack, hit, death |

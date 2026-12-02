@@ -1,5 +1,8 @@
-//! Follow Target: walks a character toward a target in a straight line,
-//! through its Character Motor. It only says where to go; the motor moves.
+//! Follow Target: walks a character toward a target, through its Character
+//! Motor. It only says where to go; the motor moves. With Navigate Around
+//! Walls, it follows a path around the walls of the level (`nav`), found
+//! again twice a second, or as soon as the walls change; without a path, it
+//! walks straight.
 
 use bevy::prelude::*;
 use engine_core::components::FollowTargetData;
@@ -20,7 +23,15 @@ pub struct FollowTarget {
     pub speed: f32,
     pub stop_distance: f32,
     pub detection_radius: f32,
+    /// Goes around walls instead of straight.
+    pub navigate: bool,
     chasing: bool,
+    /// The points still to walk through, the target's place last.
+    path: Vec<Vec2>,
+    /// Seconds before the path is found again.
+    repath_in: f32,
+    /// The grid version the path was found on.
+    grid_version: u64,
 }
 
 impl FollowTarget {
@@ -31,8 +42,17 @@ impl FollowTarget {
             speed: data.speed,
             stop_distance: data.stop_distance,
             detection_radius: data.detection_radius,
+            navigate: data.navigate,
             chasing: false,
+            path: Vec::new(),
+            repath_in: 0.0,
+            grid_version: 0,
         }
+    }
+
+    /// The points it walks through to reach its target, when navigating.
+    pub fn path(&self) -> &[Vec2] {
+        &self.path
     }
 
     /// Walking toward its target now.
@@ -43,10 +63,20 @@ impl FollowTarget {
 
 pub struct FollowPlugin;
 
+/// The system that turns targets into the intents of the motors.
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct FollowSet;
+
+/// Seconds between two searches for a path, at most.
+const REPATH_EVERY: f32 = 0.5;
+
 impl Plugin for FollowPlugin {
     fn build(&self, app: &mut App) {
         // Before the motors use the intents of the step.
-        app.add_systems(FixedUpdate, follow.before(super::motor::drive_motors));
+        app.add_systems(
+            FixedUpdate,
+            follow.in_set(FollowSet).before(super::motor::drive_motors),
+        );
     }
 }
 
@@ -61,7 +91,13 @@ fn follow(
     )>,
     places: Query<(&Transform, Option<&Health>)>,
     players: Query<Entity, With<PlayerInput>>,
+    time: Res<Time>,
+    nav: Option<Res<super::nav::NavGrid>>,
 ) {
+    let step = time.delta_secs();
+    let grid = nav
+        .as_ref()
+        .and_then(|nav| nav.grid.as_ref().map(|grid| (grid, nav.version)));
     // A target that is gone or dead is not followed.
     let alive = |entity: Entity| -> Option<Vec3> {
         let (place, health) = places.get(entity).ok()?;
@@ -104,6 +140,37 @@ fn follow(
             distance > follower.stop_distance && distance <= follower.detection_radius
         });
         follower.chasing = chase.is_some();
+        // Around the walls: toward the next point of the path.
+        let chase = match (chase, target, grid) {
+            (Some(direct), Some(at), Some((grid, version))) if follower.navigate => {
+                follower.repath_in -= step;
+                let goal = at.xz();
+                let moved_away = follower
+                    .path
+                    .last()
+                    .is_none_or(|last| last.distance(goal) > 1.0);
+                if follower.repath_in <= 0.0 || follower.grid_version != version || moved_away {
+                    follower.path = grid.path(here.xz(), goal).unwrap_or_default();
+                    follower.repath_in = REPATH_EVERY;
+                    follower.grid_version = version;
+                }
+                // Reached points are dropped; the last one is the target.
+                while follower.path.len() > 1 && follower.path[0].distance(here.xz()) < 0.3 {
+                    follower.path.remove(0);
+                }
+                match follower.path.first() {
+                    Some(next) if follower.path.len() > 1 => {
+                        let to = *next - here.xz();
+                        Some(if to.length() > 1e-3 { to } else { direct })
+                    }
+                    _ => Some(direct),
+                }
+            }
+            (chase, ..) => {
+                follower.path.clear();
+                chase
+            }
+        };
         match chase {
             Some(to) => {
                 let way = to.normalize();

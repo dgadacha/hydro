@@ -23,7 +23,8 @@ A link that will not run shows a warning and says why: target deleted, behavior 
 | Collectible | On Collected | |
 | Timer | On Finished | Start, Stop, Reset |
 | Death Action | On Executed | Execute |
-| Interactable | On Interact | |
+| Interactable | On Interact | Enable, Disable |
+| Purchasable | On Purchased, On Refused | Buy |
 | Weapon | On Fired, On Hit, On Reloaded | Fire, Reload, Refill, Add Ammo |
 | Contact Damage | On Hit | |
 | Mover | On Opened, On Closed | Open, Close, Toggle |

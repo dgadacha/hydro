@@ -17,6 +17,8 @@ Something the player can use: a button, a lever. What it triggers is decided by 
 
 **Event:** On Interact.
 
+**Actions:** Enable and Disable. Disabled, it can no longer be used and its prompt no longer shows: a door already paid for, a lever used once. Enable makes it usable again.
+
 ## Prompt
 
 In Press mode, while the player can use it (it is the nearest one within range), its **Prompt** is shown at the bottom center of the screen, on a dark background: `E  OPEN`, `E  TALK`. It goes away when the player steps back. The default font has unaccented ASCII letters only.

@@ -4,7 +4,8 @@
 use bevy::prelude::*;
 use bevy_rapier3d::prelude::*;
 use engine_core::components::{
-    Affects, CollectibleData, InteractMode, InteractableData, ScoreData, TimerData, TimerMode,
+    Affects, CollectibleData, InteractMode, InteractableData, PurchasableData, ScoreData,
+    TimerData, TimerMode,
 };
 
 use super::bindings::{ActionRequest, BehaviorEvent};
@@ -111,6 +112,8 @@ pub struct Interactable {
     pub mode: InteractMode,
     pub range: f32,
     pub prompt: String,
+    /// Off after its Disable action: not usable, no prompt.
+    pub enabled: bool,
 }
 
 impl Interactable {
@@ -119,7 +122,34 @@ impl Interactable {
             mode: data.mode,
             range: data.range,
             prompt: data.prompt.trim().to_owned(),
+            enabled: true,
         }
+    }
+}
+
+/// Runtime state of the `Purchasable` component.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Purchasable {
+    pub price: i64,
+    /// The object whose Score is spent.
+    pub wallet: Option<Entity>,
+    pub once: bool,
+    bought: bool,
+}
+
+impl Purchasable {
+    pub fn new(data: &PurchasableData, wallet: Option<Entity>) -> Self {
+        Self {
+            price: i64::from(data.price),
+            wallet,
+            once: data.once,
+            bought: false,
+        }
+    }
+
+    /// Bought at least once in this game.
+    pub fn is_bought(&self) -> bool {
+        self.bought
     }
 }
 
@@ -152,7 +182,7 @@ pub(crate) fn usable_from<'a>(
 ) -> Option<(Entity, &'a Interactable)> {
     interactables
         .filter(|(entity, _, item, disabled)| {
-            item.mode == InteractMode::Press && !disabled && !hidden(*entity)
+            item.mode == InteractMode::Press && item.enabled && !disabled && !hidden(*entity)
         })
         .map(|(entity, at, item, ..)| (entity, item, at.translation().distance(place)))
         .filter(|(_, item, distance)| *distance <= item.range)
@@ -167,7 +197,8 @@ impl Plugin for GameplayPlugin {
         app.add_systems(
             FixedUpdate,
             (
-                run_score_actions,
+                (run_score_actions, run_purchases).chain(),
+                run_interactable_actions,
                 run_timers,
                 // After the physics step that detected the contact.
                 collect.after(PhysicsSet::Writeback),
@@ -211,6 +242,83 @@ fn run_score_actions(
                 component: "Score",
                 event: "changed",
             });
+        }
+    }
+}
+
+/// Buy: the price leaves the Wallet's Score and the purchase is announced,
+/// in one step; without enough points, nothing is taken and the refusal is
+/// announced. Requests are handled one after the other: two purchases in
+/// the same step cannot spend the same points.
+fn run_purchases(
+    mut requests: MessageReader<ActionRequest>,
+    mut purchasables: Query<&mut Purchasable>,
+    mut scores: Query<&mut Score>,
+    mut events: MessageWriter<BehaviorEvent>,
+) {
+    for request in requests.read() {
+        if request.component != "Purchasable" || request.action != "buy" {
+            continue;
+        }
+        let Ok(mut item) = purchasables.get_mut(request.target) else {
+            continue;
+        };
+        if item.once && item.bought {
+            continue;
+        }
+        let paid = item
+            .wallet
+            .and_then(|wallet| scores.get_mut(wallet).ok().map(|score| (wallet, score)))
+            .filter(|(_, score)| score.value >= item.price)
+            .map(|(wallet, mut score)| {
+                let left = score.value - item.price;
+                (wallet, score.set(left))
+            });
+        match paid {
+            Some((wallet, changed)) => {
+                item.bought = true;
+                if changed {
+                    events.write(BehaviorEvent {
+                        source: wallet,
+                        component: "Score",
+                        event: "changed",
+                    });
+                }
+                events.write(BehaviorEvent {
+                    source: request.target,
+                    component: "Purchasable",
+                    event: "purchased",
+                });
+            }
+            None => {
+                if item.wallet.is_some_and(|wallet| !scores.contains(wallet)) {
+                    warn!("Purchasable: its Wallet has no Score to spend");
+                }
+                events.write(BehaviorEvent {
+                    source: request.target,
+                    component: "Purchasable",
+                    event: "refused",
+                });
+            }
+        }
+    }
+}
+
+/// Enable and Disable.
+fn run_interactable_actions(
+    mut requests: MessageReader<ActionRequest>,
+    mut interactables: Query<&mut Interactable>,
+) {
+    for request in requests.read() {
+        if request.component != "Interactable" {
+            continue;
+        }
+        if let Ok(mut item) = interactables.get_mut(request.target) {
+            match request.action.as_str() {
+                "enable" => item.enabled = true,
+                "disable" => item.enabled = false,
+                _ => {}
+            }
         }
     }
 }
@@ -344,7 +452,7 @@ fn walk_into_interactables(
             if characters.contains(other)
                 && interactables
                     .get(item)
-                    .is_ok_and(|item| item.mode == InteractMode::Trigger)
+                    .is_ok_and(|item| item.mode == InteractMode::Trigger && item.enabled)
             {
                 events.write(BehaviorEvent {
                     source: item,

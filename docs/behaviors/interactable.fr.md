@@ -17,6 +17,8 @@ Quelque chose que le joueur peut utiliser : un bouton, un levier. Ce que cela d�
 
 **Événement :** On Interact.
 
+**Actions :** Enable et Disable. Désactivé, il ne peut plus être utilisé et son texte ne s'affiche plus : une porte déjà payée, un levier à usage unique. Enable le rend de nouveau utilisable.
+
 ## Invite
 
 En mode Press, tant que le joueur peut l'utiliser (c'est le plus proche à portée), son **Prompt** s'affiche en bas au centre de l'écran, sur un fond sombre : `E  OUVRIR`, `E  PARLER`. Il disparaît quand le joueur s'éloigne. La police par défaut ne contient que les lettres sans accents.

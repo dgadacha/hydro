@@ -128,6 +128,7 @@ Laisse la physique déplacer l'objet. Demande un Collider.
 | [Kill Zone](../../behaviors/kill-zone.md) | Un volume qui renvoie au dernier checkpoint, ou qui tue |
 | [Checkpoint](../../behaviors/checkpoint.md) | Un point de réapparition, pris en y entrant |
 | [Mover](../../behaviors/mover.md) | Déplace un objet et le ramène, en douceur : une porte qui coulisse, un pont |
+| [Purchasable](../../behaviors/purchasable.md) | S'achète avec des points : une porte, une arme, des munitions |
 | [Spawner](../../behaviors/spawner.md) | Crée des copies d'un prefab autour de son objet quand on le lui demande : ennemis, vagues |
 | [Wave Director](../../behaviors/wave-director.md) | Envoie des vagues d'ennemis par les Spawners, puis annonce la victoire |
 | [Animator](../../behaviors/animator.md) | Joue les animations d'un modèle : repos, marche, course, attaque, coup reçu, mort |

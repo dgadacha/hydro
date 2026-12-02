@@ -20,6 +20,7 @@ pub mod input;
 pub mod interface;
 pub mod motor;
 pub mod mover;
+pub mod nav;
 pub mod spawner;
 pub mod waves;
 pub mod world;
@@ -45,6 +46,8 @@ mod interface_tests;
 #[cfg(test)]
 mod mover_tests;
 #[cfg(test)]
+mod purchase_tests;
+#[cfg(test)]
 mod spawner_tests;
 #[cfg(test)]
 mod tests;
@@ -66,7 +69,7 @@ pub use death::DeathAction;
 pub use first_person::FirstPersonCamera;
 pub use flow::{GameFlow, GameFlowState};
 pub use follow::FollowTarget;
-pub use gameplay::{Collectible, GameTimer, Interactable, Score};
+pub use gameplay::{Collectible, GameTimer, Interactable, Purchasable, Score};
 pub use health::{DamageApplied, DamageRequest, Died, HealRequest, Healed, Health, ReviveRequest};
 pub use input::{ActionMap, LookInput, MoveIntent, PlayerInput, PointerCapture};
 pub use interface::{Crosshair, InterfaceDrawingPlugin, InterfacePreview, UiText};
@@ -107,6 +110,7 @@ impl Plugin for BehaviorsPlugin {
             spawner::SpawnerPlugin,
             waves::WavesPlugin,
             animator::AnimatorPlugin,
+            nav::NavPlugin,
         ))
         .add_systems(Update, cameras::want_pointer);
     }
@@ -215,6 +219,9 @@ pub fn object_live(world: &World, entity: Entity) -> Map<String, Value> {
             values.insert("breakIn".into(), json!((left * 10.0).ceil() / 10.0));
         }
         components.insert("WaveDirector".into(), Value::Object(values));
+    }
+    if let Some(item) = object.get::<Purchasable>() {
+        components.insert("Purchasable".into(), json!({"bought": item.is_bought()}));
     }
     if let Some(spawner) = object.get::<Spawner>() {
         components.insert("Spawner".into(), json!({"spawned": spawner.spawned()}));

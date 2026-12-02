@@ -44,7 +44,8 @@ Un événement peut avoir autant de liaisons que nécessaire. Elles tournent **d
 | Contact Damage | On Hit | |
 | Death Action | On Executed | Execute |
 | Collectible | On Collected | |
-| Interactable | On Interact | |
+| Interactable | On Interact | Enable, Disable |
+| Purchasable | On Purchased, On Refused | Buy |
 | Kill Zone | On Entered | |
 | Checkpoint | On Reached | |
 | Mover | On Opened, On Closed | Open, Close, Toggle |

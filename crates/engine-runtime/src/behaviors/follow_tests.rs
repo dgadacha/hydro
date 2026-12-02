@@ -331,3 +331,79 @@ fn a_zombie_killed_while_walking_stops_there() {
     let slid = flat_distance(stopped, place(&app, ZOMBIE));
     assert!(slid < 0.02, "a dead zombie slid {slid} m");
 }
+
+/// A wall across the way, from x = -10 to x = 4 at z = -4: the zombie
+/// behind it must go round its end to reach the player at the origin.
+fn wall() -> String {
+    solid(60, "Wall", [-3.0, 1.5, -4.0], [14.0, 3.0, 0.5])
+}
+
+#[test]
+fn a_zombie_goes_round_a_wall_to_reach_the_player() {
+    let mut app = world(
+        60.0,
+        "{}",
+        &[wall(), zombie(ZOMBIE, [0.0, 0.95, -10.0], "{}", "{}")],
+    );
+    run(&mut app, 12.0, 60.0);
+    let player = position(&mut app);
+    let distance = flat_distance(place(&app, ZOMBIE), player);
+    assert!(
+        distance < 1.5,
+        "the zombie stayed {distance} m away, behind the wall"
+    );
+
+    // Straight toward the player, it stays stuck against the wall.
+    let mut app = world(
+        60.0,
+        "{}",
+        &[
+            wall(),
+            zombie(ZOMBIE, [0.0, 0.95, -10.0], "{}", r#"{"navigate":false}"#),
+        ],
+    );
+    run(&mut app, 12.0, 60.0);
+    assert!(
+        place(&app, ZOMBIE).z < -4.0,
+        "without navigation it cannot pass"
+    );
+}
+
+#[test]
+fn a_zombie_waits_behind_a_closed_door_and_comes_through_once_it_opens() {
+    // A wall from one edge of the floor to the other, with a door at
+    // x = 4..6 that slides up when asked.
+    let left = solid(60, "Left", [-48.0, 1.5, -4.0], [104.0, 3.0, 0.5]);
+    let right = solid(61, "Right", [53.0, 1.5, -4.0], [94.0, 3.0, 0.5]);
+    let door = solid(62, "Door", [5.0, 1.5, -4.0], [2.0, 3.0, 0.5]).replace(
+        r#""Collider":"#,
+        r#""Mover":{"offset":[0,4,0],"duration":0.5},"Collider":"#,
+    );
+    let mut app = world(
+        60.0,
+        "{}",
+        &[
+            left,
+            right,
+            door,
+            zombie(ZOMBIE, [0.0, 0.95, -10.0], "{}", "{}"),
+        ],
+    );
+    run(&mut app, 6.0, 60.0);
+    assert!(place(&app, ZOMBIE).z < -4.0, "closed: no way through");
+
+    let target = entity(&app, 62);
+    app.world_mut().write_message(ActionRequest {
+        target,
+        component: "Mover".into(),
+        action: "open".into(),
+        parameters: Default::default(),
+    });
+    run(&mut app, 12.0, 60.0);
+    let player = position(&mut app);
+    let distance = flat_distance(place(&app, ZOMBIE), player);
+    assert!(
+        distance < 1.5,
+        "the door is open, yet the zombie is {distance} m away"
+    );
+}

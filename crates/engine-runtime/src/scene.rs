@@ -14,9 +14,9 @@ use engine_core::components::{
     CheckpointData, CollectibleData, ColliderData, ColliderShape, ContactDamageData, CrosshairData,
     DeathActionData, DirectionalLightData, FirstPersonCameraData, FirstPersonControllerData,
     FollowTargetData, GameFlowData, HealthData, InteractableData, KillZoneData, MeshRendererData,
-    MeshSource, MoverData, PlayerInputData, PrimitiveShape, RigidBodyData, ScoreData, SpawnerData,
-    ThirdPersonCameraData, TimerData, TopDownCameraData, TransformData, UiTextData,
-    WaveDirectorData, WeaponData,
+    MeshSource, MoverData, PlayerInputData, PrimitiveShape, PurchasableData, RigidBodyData,
+    ScoreData, SpawnerData, ThirdPersonCameraData, TimerData, TopDownCameraData, TransformData,
+    UiTextData, WaveDirectorData, WeaponData,
 };
 use engine_core::scene::describe;
 
@@ -25,7 +25,7 @@ use crate::behaviors::world::trigger_bundle;
 use crate::behaviors::{
     AimController, Animator, Bindings, CharacterMotor, Checkpoint, Collectible, ContactDamage,
     Crosshair, DeathAction, FirstPersonCamera, FollowTarget, GameFlow, GameTimer, Health,
-    Interactable, KillZone, Layer, Mover, PlayerInput, RespawnPoint, Score, Spawner,
+    Interactable, KillZone, Layer, Mover, PlayerInput, Purchasable, RespawnPoint, Score, Spawner,
     ThirdPersonCamera, TopDownCamera, UiText, WaveDirector, Weapon,
 };
 use engine_core::{ProjectFile, SceneFile, Uuid, io};
@@ -435,6 +435,14 @@ pub fn spawn_scene(world: &mut World, scene: &SceneFile) -> Vec<Entity> {
         }
         if let Some(timer) = object.enabled_component::<TimerData>() {
             world.entity_mut(entity).insert(GameTimer::new(&timer));
+        }
+        if let Some(item) = object.enabled_component::<PurchasableData>() {
+            let wallet = item
+                .wallet
+                .and_then(|id| world.resource::<ObjectIndex>().get(id));
+            world
+                .entity_mut(entity)
+                .insert(Purchasable::new(&item, wallet));
         }
         if let Some(spawner) = object.enabled_component::<SpawnerData>() {
             // Seeded by the object: the same scene places copies the same way.

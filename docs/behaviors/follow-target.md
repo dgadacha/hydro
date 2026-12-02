@@ -10,6 +10,7 @@ Makes a character walk toward a target, in a straight line, through its Characte
 | Speed | `speed` | 3 m/s | greater than 0 |
 | Stop Distance | `stopDistance` | 0.8 m | 0 or more |
 | Detection Radius | `detectionRadius` | 30 m | greater than 0 |
+| Navigate Around Walls | `navigate` | yes | finds its way around walls; off: straight |
 
 ## In the game
 
@@ -18,6 +19,7 @@ Makes a character walk toward a target, in a straight line, through its Characte
 - **A dead target** (Health at zero) is not followed; once brought back to life, it is followed again.
 - **A dead follower** stops where it fell, even while its Death Action waits.
 - It only notices a target within Detection Radius, and stops at Stop Distance.
+- **Navigate Around Walls** (on by default): it walks around the walls of the level and through open doors. The ground is cut into cells of 25 cm; a cell is blocked where a solid collider stands within 40 cm at the height of the characters. The grid is built when the game starts and again when a solid thing moves or is switched on or off (a door that opens), at most four times a second. The path is found again twice a second, or as soon as the target moves away or the walls change. Characters, what they carry and moving bodies are not walls.
 - Its speed never exceeds the Character Motor's: Speed is a share of the motor's walk speed.
 - It does not turn: add an Aim Controller in Move Direction mode so it faces where it goes.
 - Characters block each other: a horde does not overlap.
@@ -37,5 +39,5 @@ The cost comes from the horde packed around the player: during the approach, 100
 
 ## Limitations
 
-- Straight line: no obstacle avoidance, no navigation.
+- Navigation knows one floor: no stairs, ramps or floors above one another. Without a path (a closed door), it walks straight toward the target and stops against the wall.
 - No events or actions declared.

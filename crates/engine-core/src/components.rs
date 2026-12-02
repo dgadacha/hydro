@@ -679,6 +679,8 @@ pub struct FollowTargetData {
     pub stop_distance: f32,
     /// It only notices a target this close, in meters.
     pub detection_radius: f32,
+    /// Finds its way around walls, on one floor.
+    pub navigate: bool,
 }
 
 impl Default for FollowTargetData {
@@ -688,6 +690,7 @@ impl Default for FollowTargetData {
             speed: 3.0,
             stop_distance: 0.8,
             detection_radius: 30.0,
+            navigate: true,
         }
     }
 }
@@ -1077,6 +1080,32 @@ impl ComponentData for AnimatorData {
     }
 }
 
+/// Something bought with the points of a Score: a door, a weapon, ammo.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PurchasableData {
+    /// Points taken when bought.
+    pub price: u32,
+    /// The object whose Score is spent.
+    pub wallet: Option<uuid::Uuid>,
+    /// Bought once only.
+    pub once: bool,
+}
+
+impl Default for PurchasableData {
+    fn default() -> Self {
+        Self {
+            price: 1000,
+            wallet: None,
+            once: true,
+        }
+    }
+}
+
+impl ComponentData for PurchasableData {
+    const NAME: &'static str = "Purchasable";
+}
+
 /// What a Kill Zone does to a character that enters it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -1294,6 +1323,7 @@ pub fn validate_component(name: &str, value: &serde_json::Value) -> Result<(), S
         InteractableData::NAME => check::<InteractableData>(value),
         MoverData::NAME => check::<MoverData>(value),
         SpawnerData::NAME => check::<SpawnerData>(value),
+        PurchasableData::NAME => check::<PurchasableData>(value),
         WaveDirectorData::NAME => check::<WaveDirectorData>(value),
         AnimatorData::NAME => check::<AnimatorData>(value),
         WeaponData::NAME => check::<WeaponData>(value),

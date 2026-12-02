@@ -10,6 +10,7 @@ Fait marcher un personnage vers une cible, en ligne droite, par son Character Mo
 | Speed | `speed` | 3 m/s | plus grand que 0 |
 | Stop Distance | `stopDistance` | 0,8 m | 0 ou plus |
 | Detection Radius | `detectionRadius` | 30 m | plus grand que 0 |
+| Navigate Around Walls | `navigate` | oui | trouve son chemin autour des murs ; décoché : tout droit |
 
 ## Dans le jeu
 
@@ -18,6 +19,7 @@ Fait marcher un personnage vers une cible, en ligne droite, par son Character Mo
 - **Une cible morte** (Health à zéro) n'est pas suivie ; rendue à la vie, elle l'est de nouveau.
 - **Un suiveur mort** s'arrête là où il est tombé, même pendant le délai de sa Death Action.
 - Il ne remarque une cible qu'à moins de Detection Radius, et s'arrête à Stop Distance.
+- **Navigate Around Walls** (coché par défaut) : il contourne les murs du niveau et passe par les portes ouvertes. Le sol est découpé en cases de 25 cm ; une case est bloquée là où un collider solide se trouve à moins de 40 cm, à la hauteur des personnages. La grille est construite au début de la partie, puis de nouveau quand un objet solide bouge ou est activé ou désactivé (une porte qui s'ouvre), au plus quatre fois par seconde. Le chemin est recalculé deux fois par seconde, ou dès que la cible s'éloigne ou que les murs changent. Les personnages, ce qu'ils portent et les corps en mouvement ne sont pas des murs.
 - Sa vitesse ne dépasse jamais celle du Character Motor : Speed est une part de la marche du moteur.
 - Il ne se tourne pas : ajoutez un Aim Controller en Move Direction pour qu'il regarde où il va.
 - Les personnages se bloquent entre eux : une horde ne se superpose pas.
@@ -37,5 +39,5 @@ Le coût vient de la horde serrée autour du joueur : pendant l'approche, 100 po
 
 ## Limites
 
-- Ligne droite : pas de contournement d'obstacle, pas de navigation.
+- La navigation connaît un seul étage : ni escaliers, ni rampes, ni étages superposés. Sans chemin (une porte fermée), il marche tout droit vers la cible et s'arrête contre le mur.
 - Ni événement ni action déclarés.

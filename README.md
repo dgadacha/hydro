@@ -105,6 +105,7 @@ Generic gameplay components, added with **Add Component** and set up in the insp
 | [Kill Zone](docs/behaviors/kill-zone.md) | A volume that sends a character back to its respawn point, or kills it |
 | [Checkpoint](docs/behaviors/checkpoint.md) | A respawn point, taken by walking into it |
 | [Mover](docs/behaviors/mover.md) | Moves an object by an offset and back, smoothly: a sliding door, a bridge |
+| [Purchasable](docs/behaviors/purchasable.md) | Bought with points: a door, a weapon, ammo |
 | [Spawner](docs/behaviors/spawner.md) | Creates copies of a prefab around its object when asked: enemies, waves |
 | [Wave Director](docs/behaviors/wave-director.md) | Sends waves of enemies through the Spawners, then announces the victory |
 | [Animator](docs/behaviors/animator.md) | Plays the animations of a model: idle, walk, run, attack, hit, death |

@@ -13,13 +13,13 @@ use crate::components::{
     CrosshairData, DeathActionData, DirectionalLightData, ENABLED_KEY, FirstPersonCameraData,
     FirstPersonControllerData, FollowTargetData, GameFlowData, HealthData, InteractableData,
     KillZoneData, MeshRendererData, MeshSource, MoverData, PROMPT_MAX_LENGTH, PlayerInputData,
-    PrimitiveShape, RigidBodyData, ScoreData, SpawnerData, ThirdPersonCameraData, TimerData,
-    TopDownCameraData, TransformData, UI_TEXT_MAX_LENGTH, UiTextData, WaveDirectorData, WeaponData,
-    to_value,
+    PrimitiveShape, PurchasableData, RigidBodyData, ScoreData, SpawnerData, ThirdPersonCameraData,
+    TimerData, TopDownCameraData, TransformData, UI_TEXT_MAX_LENGTH, UiTextData, WaveDirectorData,
+    WeaponData, to_value,
 };
 
 /// Bumped when the shape of the catalog changes.
-pub const CATALOG_VERSION: u32 = 18;
+pub const CATALOG_VERSION: u32 = 20;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -851,6 +851,7 @@ fn build() -> Vec<ComponentInfo> {
         death_action(),
         interactable(),
         mover(),
+        purchasable(),
         spawner(),
         wave_director(),
         animator(),
@@ -959,6 +960,9 @@ fn follow_target() -> ComponentInfo {
                 .help("It stops this close to the target."),
             field(&["detectionRadius"], "Detection Radius", length(Some(0.001)))
                 .help("It only notices a target this close, and gives up beyond."),
+            field(&["navigate"], "Navigate Around Walls", FieldKind::Bool).help(
+                "Finds its way around walls and through open doors, on one floor. Off: straight toward the target.",
+            ),
         ],
         live: vec![LiveInfo {
             key: "chasing",
@@ -1248,6 +1252,18 @@ fn interactable() -> ComponentInfo {
             "On Interact",
             "The player used it, or a character walked into it.",
         )],
+        actions: vec![
+            signal(
+                "enable",
+                "Enable",
+                "It can be used again, and its prompt shows again.",
+            ),
+            signal(
+                "disable",
+                "Disable",
+                "It can no longer be used, and its prompt no longer shows: a door already paid for.",
+            ),
+        ],
         ..behavior(
             "hydro.interactable",
             InteractableData::NAME,
@@ -1889,6 +1905,63 @@ fn mover() -> ComponentInfo {
             "World",
             "Moves the object by an offset and back, smoothly: a door that slides open, a bridge that comes down. Asked by links. It stays solid while it moves.",
             to_value(&MoverData::default()),
+        )
+    }
+}
+
+fn purchasable() -> ComponentInfo {
+    ComponentInfo {
+        synonyms: vec![
+            "buy", "purchase", "price", "cost", "shop", "pay", "points", "door", "wall buy",
+            "money",
+        ],
+        fields: vec![
+            field(
+                &["price"],
+                "Price",
+                FieldKind::Number {
+                    unit: "",
+                    min: Some(0.0),
+                },
+            )
+            .help("Points taken from the Wallet when bought."),
+            field(&["wallet"], "Wallet", FieldKind::Object { required: true })
+                .help("The object whose Score is spent: the player's points."),
+            field(&["once"], "Once", FieldKind::Bool)
+                .help("Bought once only: a door. Off: bought again and again, such as ammo."),
+        ],
+        live: vec![LiveInfo {
+            key: "bought",
+            label: "Bought",
+            unit: "",
+        }],
+        events: vec![
+            signal(
+                "purchased",
+                "On Purchased",
+                "The price was taken from the Wallet: open the door, give the weapon.",
+            ),
+            signal(
+                "refused",
+                "On Refused",
+                "Not enough points: nothing was taken.",
+            ),
+        ],
+        actions: vec![SignalInfo {
+            causes: vec!["purchased", "refused"],
+            ..signal(
+                "buy",
+                "Buy",
+                "Takes the price from the Wallet if it has enough, in one step. Once bought with Once on, nothing more happens.",
+            )
+        }],
+        ..behavior(
+            "hydro.purchasable",
+            PurchasableData::NAME,
+            "Purchasable",
+            "Gameplay",
+            "Something bought with points: a door, a weapon on a wall, ammo. Link the use of an Interactable to Buy, and On Purchased to what is bought.",
+            to_value(&PurchasableData::default()),
         )
     }
 }

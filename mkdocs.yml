@@ -166,6 +166,7 @@ nav:
           - Kill Zone: behaviors/kill-zone.md
           - Checkpoint: behaviors/checkpoint.md
           - Mover: behaviors/mover.md
+          - Purchasable: behaviors/purchasable.md
           - Spawner: behaviors/spawner.md
           - Wave Director: behaviors/wave-director.md
           - Animator: behaviors/animator.md
