@@ -1,0 +1,41 @@
+{
+ "schemaVersion": 1,
+ "scope": "HRGB Doom 3, scope version 1 (2026-12-03): the full game (campaign, tools, save, multiplayer); first slice single-player.",
+ "lots": [
+  {"id": "L0", "title": "Studio-first reset", "depends_on": [], "size": "done, not committed",
+   "exit": "Demo components removed, Rust and Swift tests green, self-test run, manual updated."},
+  {"id": "L1", "title": "HECT runner and Core 3D suite on what exists", "depends_on": ["L0"], "size": "M",
+   "exit": "`hect --profile core-3d` runs from the repository, writes a JSON report, a wrong assertion exits 1, existing capabilities have HECT tests."},
+  {"id": "L2", "title": "Shared identity, value types and asset registry", "depends_on": ["L1"], "size": "L",
+   "exit": "Assets have IDs and keep references through rename; one value type set used by catalog fields; export ships the closure; migrations tested."},
+  {"id": "L3", "title": "Hydro Logic core, runtime and adapters", "depends_on": ["L2"], "size": "L",
+   "exit": "Door, pickup and timer rules run headless and in an exported game; links migrated into rules; HECT Logic suite green."},
+  {"id": "L4", "title": "Logic in Studio: rule editor, debugger, problems panel", "depends_on": ["L3"], "size": "L",
+   "exit": "A rule built in the window plays, saves and reopens the same (self-test); traces visible in Play."},
+  {"id": "L5", "title": "Prefab v2 and Logic states", "depends_on": ["L3", "L4"], "size": "L",
+   "exit": "A door prefab with parameters is placed twice, edited at the source, overridden, spawned by a rule and exported."},
+  {"id": "L6", "title": "Laboratory slice (scenario 1)", "depends_on": ["L5"], "size": "XL",
+   "exit": "Scenario 1 built from a blank project in Studio: lights, locked door, 3D terminal, elevator, physics object, save during a transition; HECT scenario green in Play and in the exported game."},
+  {"id": "L7", "title": "Combat primitives", "depends_on": ["L6"], "size": "XL",
+   "exit": "Forces, surfaces, particles, decals, camera effects, animation graphs, perception, agent movement and Logic lists each pass their HECT tests and have their Studio surface."},
+  {"id": "L8", "title": "Combat slice (scenario 2) and prefab variants", "depends_on": ["L7"], "size": "L",
+   "exit": "Two weapons, pickups, melee and ranged enemies built as prefabs and rules only; scenario 2 green, exported."},
+  {"id": "L9", "title": "Packages v1 (local)", "depends_on": ["L4", "L5"], "size": "L",
+   "exit": "A kit exported from one project installs in a blank project and is used without engine change; security and rollback tests green."},
+  {"id": "L10", "title": "Narrative slice (scenario 3): sequencer, settings, localization", "depends_on": ["L8", "L6"], "size": "L",
+   "exit": "Three zones, objectives, dialogue with subtitles, ambush, checkpoint, menu and level end; exported and replayed on a clean machine."},
+  {"id": "L11", "title": "Fidelity: post, render to texture, joints, sound environment", "depends_on": ["L7"], "size": "L",
+   "exit": "Each primitive passes its image or measured HECT test; the laboratory gains fog, a monitor screen, a ragdoll and reverb."},
+  {"id": "L12", "title": "Campaign, performance and extensions (scenario 4)", "depends_on": ["L9", "L10", "L11"], "size": "XL",
+   "exit": "Several levels, persistent progression, saves at several states, options and credits; budgets measured; endurance run clean."},
+  {"id": "L13", "title": "Multiplayer (scenario 5)", "depends_on": ["L12"], "size": "XL",
+   "exit": "Two clients, session, rules, replication under simulated latency and disconnection, all in HECT."}
+ ],
+ "scenarios": [
+  "Laboratory: an original room, dynamic lighting, locked door, 3D terminal, elevator, physics object and a save during a transition.",
+  "Combat: FPS player, two weapons with different behaviors, pickups, melee and ranged enemy, navigation, animation, effects and HUD; test death, reload, obstacles and restore.",
+  "Narrative slice: three original zones, objectives, dialogue, ambush, checkpoint, menu and level end; export and replay on a clean machine.",
+  "Campaign: several levels, persistent progression, save and load at different states, options and original credits.",
+  "Multiplayer: at least two clients, session, rules, replication, simulated latency and disconnection."
+ ]
+}
