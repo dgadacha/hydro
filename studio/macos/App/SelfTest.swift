@@ -162,8 +162,11 @@ final class SelfTest {
         check("engine ticks from the display link", ticking, "\(ticks()) ticks")
         check(
             "backing layer is the CAMetalLayer the engine draws into",
-            view.metalLayer != nil && view.layer === view.metalLayer && (view.layer?.sublayers ?? []).isEmpty,
-            "sublayers: \(view.layer?.sublayers?.count ?? 0)")
+            view.metalLayer != nil && view.layer === view.metalLayer
+                && (view.layer?.sublayers ?? []).allSatisfy { sublayer in
+                    !(sublayer is CAMetalLayer) && view.subviews.contains { $0.layer === sublayer }
+                },
+            "sublayers: \(view.layer?.sublayers?.count ?? 0), all from the labels over the picture")
         verifyGeometry("at launch")
 
         // Window resizes, including the minimum size.
@@ -1016,7 +1019,12 @@ final class SelfTest {
 
             if let move = mouseEvent(.mouseMoved, view, x: handle.x, y: handle.y) { view.mouseMoved(with: move) }
             await pause(0.1)
+            // The test drag is shorter than a grid step: with snapping on, it
+            // would round to no move at all.
+            let snapped = model.edit.snap
+            model.setSnap(false)
             let dragged = await drag(from: handle, cancel: false)
+            model.setSnap(snapped)
             let after = model.snapshot?.object(cube.id)?.transform.position ?? []
             let changed = zip(before, after).enumerated().filter { abs($0.element.0 - $0.element.1) > 0.001 }.map(\.offset)
             check(
