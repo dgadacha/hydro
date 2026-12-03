@@ -1,0 +1,200 @@
+{
+  "schemaVersion": 1,
+  "id": "core-3d",
+  "version": "1.0.0",
+  "state": "frozen",
+  "frozenOn": "2026-12-04",
+  "description": "Core 3D: runtime loop, scenes, minimal rendering, camera, input, gameplay, essential assets and running a project. Requirements follow docs/specs/HECT.md section 5, not what the engine can do today.",
+  "includes": [],
+  "tests": [
+    {
+      "id": "HECT-CORE-001",
+      "suite": "core",
+      "title": "The main scene of a project loads once, with every object of its file",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-TIM-001",
+      "suite": "core",
+      "title": "The simulation runs 60 fixed steps per second at 30, 60 and 144 frames per second",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-TIM-002",
+      "suite": "core",
+      "title": "A slow frame runs at most 4 fixed steps and is counted as an overrun",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-CORE-003",
+      "suite": "core",
+      "title": "Pausing stops game time, resuming continues it",
+      "requirement": "mandatory",
+      "note": "No pause inside a game yet (lot L3). The Studio pause is an editor feature."
+    },
+    {
+      "id": "HECT-CORE-004",
+      "suite": "core",
+      "title": "The game quits cleanly on request",
+      "requirement": "mandatory",
+      "note": "No executable test yet."
+    },
+    {
+      "id": "HECT-CORE-002",
+      "suite": "scenes",
+      "title": "Objects keep their names, IDs and parents; a child's world place combines its parent's",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-SCN-003",
+      "suite": "scenes",
+      "title": "Respawning a scene replaces every object and leaves none behind",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-SCN-004",
+      "suite": "scenes",
+      "title": "Despawning a parent removes its children, and the index forgets both",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-SCN-001",
+      "suite": "scenes",
+      "title": "Loading another scene replaces the current one",
+      "requirement": "mandatory",
+      "note": "No scene change inside a game yet (lot L6)."
+    },
+    {
+      "id": "HECT-SCN-005",
+      "suite": "scenes",
+      "title": "A reference to a destroyed object reads as missing, never as another object",
+      "requirement": "mandatory",
+      "note": "No executable test yet."
+    },
+    {
+      "id": "HECT-REN-001",
+      "suite": "rendering",
+      "title": "The standalone player draws a lit scene: the picture is neither empty nor one color",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-REN-002",
+      "suite": "rendering",
+      "title": "A known material color is drawn with that color",
+      "requirement": "mandatory",
+      "note": "No executable test yet."
+    },
+    {
+      "id": "HECT-REN-003",
+      "suite": "rendering",
+      "title": "A near object hides a far one",
+      "requirement": "mandatory",
+      "note": "No executable test yet."
+    },
+    {
+      "id": "HECT-REN-004",
+      "suite": "rendering",
+      "title": "Resizing the window keeps the picture right",
+      "requirement": "mandatory",
+      "note": "No executable test yet."
+    },
+    {
+      "id": "HECT-CAM-001",
+      "suite": "camera",
+      "title": "A first person camera sits at eye height, ignores the mouse until the pointer is captured, then turns the view and the walk",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-CAM-002",
+      "suite": "camera",
+      "title": "Switching the active camera changes the view",
+      "requirement": "mandatory",
+      "note": "No executable test yet."
+    },
+    {
+      "id": "HECT-CAM-003",
+      "suite": "camera",
+      "title": "A point on screen gives the world ray through it",
+      "requirement": "mandatory",
+      "note": "No screen-to-world query exposed yet (lot L7, P-QUERY)."
+    },
+    {
+      "id": "HECT-INP-001",
+      "suite": "input",
+      "title": "Held keys move the player; opposite keys cancel; arrows act like letters",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-INP-002",
+      "suite": "input",
+      "title": "Losing the keyboard releases every held key",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-INP-003",
+      "suite": "input",
+      "title": "An action remapped to another key follows the new key",
+      "requirement": "mandatory",
+      "note": "No remapping yet (lot L6, P-INPUT)."
+    },
+    {
+      "id": "HECT-INP-004",
+      "suite": "input",
+      "title": "Mouse buttons are seen pressed, held and released",
+      "requirement": "mandatory",
+      "note": "No executable test yet."
+    },
+    {
+      "id": "HECT-LOG-020",
+      "suite": "gameplay",
+      "title": "A trigger crossed three times sends its event three times",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-LOG-011",
+      "suite": "gameplay",
+      "title": "A 1 s timer finishes once, on time, at 30, 60 and 144 frames per second",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-LOG-001",
+      "suite": "gameplay",
+      "title": "An object is spawned and destroyed while the game runs",
+      "requirement": "mandatory",
+      "note": "No executable test yet: the Spawner needs prefab files in a fixture."
+    },
+    {
+      "id": "HECT-AST-001",
+      "suite": "assets",
+      "title": "A GLB model with meshes, materials and animations loads",
+      "requirement": "mandatory",
+      "note": "No license-free test model in the repository yet."
+    },
+    {
+      "id": "HECT-AST-002",
+      "suite": "assets",
+      "title": "The model reader reports a broken or truncated model file as an error, without crashing",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-AST-003",
+      "suite": "assets",
+      "title": "A missing asset is reported and the game goes on",
+      "requirement": "mandatory",
+      "note": "No executable test yet."
+    },
+    {
+      "id": "HECT-BLD-001",
+      "suite": "build",
+      "title": "The standalone player runs a project folder, passes its smoke checks and exits cleanly",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-BLD-002",
+      "suite": "build",
+      "title": "An exported application starts outside Studio and plays",
+      "requirement": "mandatory",
+      "note": "Export exists only inside Studio; there is no command line export to drive yet."
+    }
+  ]
+}

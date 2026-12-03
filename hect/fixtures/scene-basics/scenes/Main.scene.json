@@ -1,0 +1,196 @@
+{
+  "schemaVersion": 1,
+  "id": "scene-main",
+  "name": "Main",
+  "objects": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Camera",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            3,
+            8
+          ],
+          "rotation": [
+            -0.130526,
+            0,
+            0,
+            0.991445
+          ]
+        },
+        "Camera": {}
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Sun",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            8,
+            0
+          ],
+          "rotation": [
+            -0.5,
+            0,
+            0,
+            0.8660254
+          ]
+        },
+        "DirectionalLight": {}
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "Floor",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            -0.5,
+            0
+          ],
+          "scale": [
+            20,
+            1,
+            20
+          ]
+        },
+        "MeshRenderer": {
+          "color": [
+            0.45,
+            0.47,
+            0.5,
+            1
+          ],
+          "mesh": {
+            "primitive": "cube"
+          }
+        },
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "name": "Crate",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            4,
+            0
+          ]
+        },
+        "MeshRenderer": {
+          "color": [
+            0.85,
+            0.45,
+            0.2,
+            1
+          ],
+          "mesh": {
+            "primitive": "cube"
+          }
+        },
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                1,
+                1,
+                1
+              ]
+            }
+          }
+        },
+        "RigidBody": {
+          "type": "dynamic"
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "name": "Pivot",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            -3,
+            1,
+            0
+          ],
+          "rotation": [
+            0,
+            0.7071068,
+            0,
+            0.7071068
+          ]
+        },
+        "MeshRenderer": {
+          "color": [
+            0.2,
+            0.5,
+            0.85,
+            1
+          ],
+          "mesh": {
+            "primitive": "sphere"
+          }
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "name": "Arm",
+      "parent": "00000000-0000-4000-8000-000000000005",
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            1,
+            0,
+            0
+          ],
+          "scale": [
+            0.5,
+            0.5,
+            0.5
+          ]
+        },
+        "MeshRenderer": {
+          "color": [
+            0.3,
+            0.75,
+            0.35,
+            1
+          ],
+          "mesh": {
+            "primitive": "cube"
+          }
+        }
+      }
+    }
+  ]
+}

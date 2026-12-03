@@ -5,7 +5,8 @@ The JSON files of docs/hrgb are the source of truth; the Markdown views are
 generated from them. Hydro statuses are checked against real test logs: a
 status the logs do not support is reported, never shown as a result.
 
-  python3 tools/hrgb.py collect   test logs in artifacts/hrgb -> docs/hrgb/runs/<date>.json
+  python3 tools/hrgb.py collect   test logs in artifacts/hrgb and HECT reports in
+                                  artifacts/hect -> docs/hrgb/runs/<date>.json
   python3 tools/hrgb.py check     validate everything; exit code 1 on a problem
   python3 tools/hrgb.py render    write the Markdown views of docs/hrgb
 
@@ -31,6 +32,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 HRGB = ROOT / "docs" / "hrgb"
 LOGS = ROOT / "artifacts" / "hrgb"
+HECT_REPORTS = ROOT / "artifacts" / "hect"
 DOOM3 = Path(os.environ.get("HRGB_DOOM3", Path.home() / "Documents/hydro-references/DOOM-3"))
 
 DOOM3_URL = "https://github.com/id-Software/DOOM-3"
@@ -124,10 +126,30 @@ def collect() -> int:
             "failed": [c["name"] for c in checks if not c.get("passed")],
             "notes": report.get("notes", []),
         }
+    # HECT: every report*.json of artifacts/hect. A test that fails or errs in
+    # any report counts as failed; NOT_IMPLEMENTED and BLOCKED are neither.
+    reports = sorted(HECT_REPORTS.glob("report*.json"))
+    if reports:
+        passed, failed, profiles = set(), set(), []
+        for path in reports:
+            report = json.loads(path.read_text())
+            profile = report.get("profile") or {}
+            profiles.append(f"{profile.get('id', 'no profile')} {profile.get('version', '')}".strip())
+            for test in report.get("tests", []):
+                if test["status"] == "PASS":
+                    passed.add(test["id"])
+                elif test["status"] in ("FAIL", "ERROR"):
+                    failed.add(test["id"])
+        run["hect"] = {
+            "command": "target/debug/hect --profile <profile> [--report <file>]",
+            "profiles": profiles,
+            "passed": sorted(passed - failed),
+            "failed": sorted(failed),
+        }
     out = HRGB / "runs" / f"{run['date']}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(run, indent=1, ensure_ascii=False) + "\n")
-    for key in ("cargo", "swift", "selftest"):
+    for key in ("cargo", "swift", "selftest", "hect"):
         if key in run:
             print(f"{key}: {len(run[key]['passed'])} passed, {len(run[key]['failed'])} failed")
         else:
@@ -476,7 +498,7 @@ def render_matrix(data) -> str:
         "## How to read it",
         "",
         "- R runtime, S Studio, N no-code, E export, T HECT. Statuses: PASS, PARTIAL, FAIL, NOT_IMPLEMENTED, BLOCKED, UNKNOWN, N/A.",
-        "- A PASS is shown only when the evidence run below holds a passing test of the right kind: a runtime test (cargo) or the Studio self-test for R; the Studio self-test, which drives the real window, for S, N and E. Swift API tests and code pointers support a PARTIAL, never a PASS. HECT does not exist yet: every T is NOT_IMPLEMENTED.",
+        "- A PASS is shown only when the evidence run below holds a passing test of the right kind: a runtime test (cargo) or the Studio self-test for R; the Studio self-test, which drives the real window, for S, N and E. Swift API tests and code pointers support a PARTIAL, never a PASS. T rests on a HECT report (`hect:<test ID>`); a HECT test that covers part of a row's acceptance gives a PARTIAL.",
         "- `tools/hrgb.py check` recomputes every status from the evidence and fails when a declared status is not supported.",
     ]
     if run:
@@ -484,10 +506,10 @@ def render_matrix(data) -> str:
             "",
             "## Evidence run",
             "",
-            f"- Date {run['date']}, Hydro commit `{run['hydroCommit']}`" + (" with uncommitted changes (the Studio-first reset)" if run.get("uncommittedChanges") else "") + ".",
+            f"- Date {run['date']}, Hydro commit `{run['hydroCommit']}`" + (" with uncommitted changes" if run.get("uncommittedChanges") else "") + ".",
             f"- Machine: {run['machine'].get('os')}, {run['machine'].get('arch')}, {run['machine'].get('cpu')}.",
         ]
-        for key, label in (("cargo", "Rust tests"), ("swift", "Swift tests"), ("selftest", "Studio self-test")):
+        for key, label in (("cargo", "Rust tests"), ("swift", "Swift tests"), ("selftest", "Studio self-test"), ("hect", "HECT")):
             if key in run:
                 out.append(f"- {label} (`{run[key]['command']}`): {len(run[key]['passed'])} passed, {len(run[key]['failed'])} failed" + (": " + "; ".join(run[key]['failed']) if run[key]['failed'] else "") + ".")
             else:
@@ -497,7 +519,7 @@ def render_matrix(data) -> str:
     for axis, (counts, applicable) in coverage(rows, run).items():
         share = f"{counts.get('PASS', 0)}/{applicable}" if applicable else "N/A"
         out.append(f"| {AXIS_NAMES[axis]} | {counts.get('PASS', 0)} | " + " | ".join(str(counts.get(s, 0)) for s in STATUSES if s != "PASS") + f" | {share} |")
-    out += ["", "No HRGB level is attributed: level L1 needs every mandatory primitive of the scope to pass its runtime tests, and HECT is not built yet.", ""]
+    out += ["", "No HRGB level is attributed: level L1 needs every mandatory primitive of the scope to pass its runtime tests, and no T cell is a PASS yet.", ""]
     out += ["## Matrix", "", "| ID | Capability | R | S | N | E | T | Priority | Lot |", "|---|---|---|---|---|---|---|---|---|"]
     for row_id in sorted(rows, key=sort_key):
         row = rows[row_id]

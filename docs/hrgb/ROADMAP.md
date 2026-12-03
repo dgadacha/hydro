@@ -20,7 +20,7 @@ This page is the plan, not a result. The inventory is in `HRGB_DOOM3.md`, Hydro'
   - It has a solid core: hierarchy, undo, save, a measured character controller, links, Timer, Score, Spawner, flat navigation, UI Text and export.
   - It has nothing yet for audio, lights other than the sun, materials, queries, forces, joints, particles, menus, save games or networking.
   - It has no Logic, no linked prefabs and no packages.
-  - HECT does not exist: every T column is NOT_IMPLEMENTED.
+  - HECT exists since 2026-12-04 (lot L1, `hect/`). Every row whose runtime is PASS has HECT tests. The Core 3D profile 1.0.0 has 29 mandatory tests: 14 have code and 15 have none yet. In the matrix, 24 rows have a T column at PARTIAL, none at PASS.
 
 ## Architecture rules
 
@@ -143,8 +143,6 @@ Each lot has an exit criterion in `roadmap.json`. A lot is not done while one of
 - **Lighter rows.** The internals of `dmap` and AAS are summarized, not inventoried.
 - **HCB.** Creation time, steps and errors are not measured yet.
 - **Studio rows not checked through the window.** Rows marked "not checked through the window for this row" have runtime evidence only, so their Studio axis stays PARTIAL.
-- **Pre-existing self-test failures.** Two checks of the self-test fail since 2026-12-02, before the reset:
-  - the move-handle drag, which is too short since 25 cm snapping became the default;
-  - the CAMetalLayer check, which sees the labels added to the viewport.
-  They count as FAIL in the matrix until the checks are updated.
-- **Frame cost.** On 2026-12-04, the frame cost check failed: p95 4.58 ms against 4.17 ms, while the battery was charging at 23 %. The day before it measured 1.34 ms. It counts as FAIL until it is measured again on a quiet machine.
+- **Self-test checks updated on 2026-12-04.** The move-handle drag turns snapping off (25 cm snapping made the 0.12 m drag round to zero), and the CAMetalLayer check accepts the sublayers of the viewport labels. The self-test then passed 138 of 138 checks.
+- **Frame cost depends on the machine's state.** On 2026-12-04 the frame cost check failed once (p95 4.58 ms against 4.17 ms, battery charging at 23 %), then passed with the Mac idle (p95 1.30 ms). The rows that rest on it stay PARTIAL.
+- **The self-test needs Studio in front.** A run where Studio lost the foreground failed the palette, viewport, sprint and crouch checks; the next run with the Mac idle passed them.

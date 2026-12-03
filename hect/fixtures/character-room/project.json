@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "name": "HECT Character Room",
+  "mainScene": "scenes/Main.scene.json",
+  "madeWithHydro": false
+}

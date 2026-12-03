@@ -1,0 +1,16 @@
+[package]
+name = "hect"
+description = "Hydro Engine Conformance Test: runs versioned conformance profiles against the engine."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+bevy = { workspace = true }
+bevy_rapier3d = { workspace = true }
+engine-core = { workspace = true }
+engine-runtime = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

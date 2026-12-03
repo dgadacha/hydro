@@ -17,6 +17,8 @@ From the repository root:
 | Studio self-test | `"dist/Hydro Studio.app/Contents/MacOS/HydroStudio" --project examples/basic-scene --self-test "$PWD/artifacts/studio-selftest.json"` |
 | Swift tests | `scripts/build-studio.sh test` |
 | Rust tests | `cargo test --workspace` |
+| HECT conformance (Core 3D) | `cargo build -p hect -p player && target/debug/hect --profile core-3d` |
+| HECT runner self-checks | `cargo test -p hect` |
 | Studio memory by category | `scripts/measure-memory.sh [project]` |
 | Runtime alone | `cargo run -p player` |
 | Runtime smoke test | `cargo run -p player -- --smoke-frames 240 --screenshot artifacts/player.png` |
@@ -238,18 +240,21 @@ M1 memory trials, built-in display only: editor shadows at 1024 instead of 2048,
 
 ## Run of 2026-12-04 (after the Studio-first reset)
 
-- `cargo test --workspace`: 237 passed, 0 failed. `cargo clippy --workspace --all-targets -- -D warnings`: clean.
+- `cargo test --workspace`: 252 passed, 0 failed (HECT included). `cargo clippy --workspace --all-targets -- -D warnings`: clean.
 - `scripts/build-studio.sh test`: 113 passed, 0 failed.
-- Studio self-test (release): 135 of 138 checks passed. Failed:
-  - the move-handle drag: since 25 cm snapping became the default (9d81391), the 0.12 m test drag rounds to zero. The check is out of date;
-  - the CAMetalLayer check: the labels added to the viewport (9d81391, 2165bc7) add sublayers. The check is out of date;
-  - frame cost p95: 4.58 ms against a 4.17 ms budget, battery charging at 23 %; 1.34 ms the day before. To measure again.
+- Studio self-test (release): 138 of 138 checks passed, after two out-of-date checks were updated (the move-handle drag now turns snapping off; the CAMetalLayer check accepts the labels' sublayers). Frame cost p95 1.30 ms with the Mac idle. An earlier run that day failed 5 checks: Studio had lost the foreground (palette, viewport, sprint, crouch), and the frame cost measured 4.58 ms on a charging battery.
+- HECT `--profile core-3d` 1.0.0, 29 mandatory tests: 14 have code, 15 have none yet (NOT_IMPLEMENTED). The exit code is 1, as expected while requirements have no test.
+  - First full run: 14 PASS.
+  - Last run: 13 PASS and HECT-REN-001 FAIL: the player's picture was all black. The same test passed earlier that day with a real picture. Likely cause, not proven: the player window opened under another window, and macOS does not draw a fully covered window (see the limits above).
+  - `--profile fps-modern` 0.1.0 (draft): 27 PASS, 1 FAIL (the same HECT-REN-001), 21 NOT_IMPLEMENTED.
+  - Report: `artifacts/hect/report.json`.
+- HECT checked against broken fixtures (a copy, through `HECT_DIR`): every test with code turned to FAIL or ERROR, except TIM-001 and TIM-002. A fixture cannot break those, nor the focus loss of INP-002. A runner whose verdict ignored failed assertions and timeouts failed 3 of its own tests.
 - `mkdocs build --strict`: no warning.
 - Evidence summary per capability: `docs/hrgb/runs/2026-12-04.json`, used by `docs/hrgb/HYDRO_CAPABILITY_MATRIX.md`.
 
 ## Next task
 
-Since 2026-12-03: lot L1 of `docs/hrgb/ROADMAP.md` (HECT runner and Core 3D suite). What follows is the task before the reset.
+Lot L1 (HECT) delivered on 2026-12-04, see `hect/README.md`. Next: lot L2 of `docs/hrgb/ROADMAP.md` (shared identity, value types and asset registry), with its HECT tests. What follows is the task before the reset.
 
 
 Empty 3D validated by the user on 2026-12-01. Phase 2 (`docs/PLAN.md`): game interface (P2a) done and tried by the user; end of game and restart (P2b) done and tried by the user; then INFERNO.

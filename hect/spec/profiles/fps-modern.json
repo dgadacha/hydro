@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 1,
+  "id": "fps-modern",
+  "version": "0.1.0",
+  "state": "draft",
+  "frozenOn": null,
+  "description": "FPS Modern (draft): Core 3D plus the first person controller, collisions, navigation, combat, animation, audio and HUD the Modern preset needs. Not frozen: it cannot qualify.",
+  "includes": [
+    "core-3d"
+  ],
+  "tests": [
+    {
+      "id": "HECT-CHR-001",
+      "suite": "character",
+      "title": "A Character Motor with its default settings walks at 5 m/s and sprints at 8 m/s at 30, 60 and 144 frames per second",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-CHR-006",
+      "suite": "character",
+      "title": "The Modern preset walks at 5 m/s, sprints at 7.5 m/s and crouches at 2 m/s, at 30, 60 and 144 frames per second",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-CHR-002",
+      "suite": "character",
+      "title": "A jump reaches v²/2g and lasts 2v/g, and the character lands",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-CHR-003",
+      "suite": "character",
+      "title": "A 0.2 m step is climbed; a 0.45 m step stops the character",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-CHR-004",
+      "suite": "character",
+      "title": "A 15° slope is climbed on the ground; a 60° slope, above the 45° limit, stops the character",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-CHR-005",
+      "suite": "character",
+      "title": "Standing up from a crouch needs room above the head",
+      "requirement": "mandatory",
+      "note": "No HECT test yet; covered by cargo tests only."
+    },
+    {
+      "id": "HECT-PHY-060",
+      "suite": "physics",
+      "title": "A wall stops a walking character, which keeps pushing at no speed",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-PHY-070",
+      "suite": "physics",
+      "title": "A dynamic body falls under gravity and comes to rest on the floor",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-PHY-001",
+      "suite": "physics",
+      "title": "A ray cast returns the first object hit and where",
+      "requirement": "mandatory",
+      "note": "No ray cast query for games yet (lot L7, P-QUERY)."
+    },
+    {
+      "id": "HECT-LOG-030",
+      "suite": "gameplay",
+      "title": "The player uses what is within range, once per press, at 30, 60 and 144 frames per second",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-LOG-040",
+      "suite": "gameplay",
+      "title": "A checkpoint crossed becomes the place the player comes back to",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-AI-010",
+      "suite": "navigation",
+      "title": "A follower walks round a wall to reach the player",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-AI-005",
+      "suite": "navigation",
+      "title": "A follower walks to the player at its own speed, stops at its distance and follows again when the player leaves",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-AI-011",
+      "suite": "navigation",
+      "title": "A follower waits behind a closed door and comes through once it opens",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-AI-001",
+      "suite": "navigation",
+      "title": "A follower notices a target only within its detection radius",
+      "requirement": "mandatory",
+      "note": "No HECT test yet; covered by cargo tests only."
+    },
+    {
+      "id": "HECT-UI-001",
+      "suite": "ui",
+      "title": "A HUD text shows a live value of the game and follows its changes",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-UI-003",
+      "suite": "ui",
+      "title": "A crosshair draws its four bars",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-CMB-001",
+      "suite": "combat",
+      "title": "A weapon hit removes health and a dead target stops",
+      "requirement": "mandatory",
+      "note": "No health or damage yet (lot L7)."
+    },
+    {
+      "id": "HECT-ANI-001",
+      "suite": "animation",
+      "title": "An animation clip plays, loops and stops",
+      "requirement": "mandatory",
+      "note": "No executable test yet; needs a test model (HECT-AST-001)."
+    },
+    {
+      "id": "HECT-AUD-001",
+      "suite": "audio",
+      "title": "A sound plays, loops, stops and follows its volume",
+      "requirement": "mandatory",
+      "note": "No audio yet (P-AUDIO)."
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "name": "HECT Step 0.2 m",
+  "mainScene": "scenes/Main.scene.json",
+  "madeWithHydro": false
+}

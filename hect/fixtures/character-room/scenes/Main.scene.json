@@ -1,0 +1,211 @@
+{
+  "schemaVersion": 1,
+  "id": "scene-main",
+  "name": "Main",
+  "objects": [
+    {
+      "id": "00000000-0000-4000-8000-00000000000a",
+      "name": "Floor",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            -0.5,
+            0
+          ]
+        },
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                60,
+                1,
+                60
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Player",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            0.95,
+            0
+          ]
+        },
+        "Collider": {
+          "shape": {
+            "capsule": {
+              "radius": 0.35,
+              "height": 1.8
+            }
+          }
+        },
+        "CharacterMotor": {},
+        "PlayerInput": {}
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Camera",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            5,
+            5
+          ]
+        },
+        "Camera": {},
+        "FirstPersonCamera": {
+          "target": "00000000-0000-4000-8000-000000000001"
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000001e",
+      "name": "Gate Count",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            9,
+            0
+          ]
+        },
+        "Score": {}
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000028",
+      "name": "Gate",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            1,
+            -4
+          ]
+        },
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                6,
+                2,
+                1
+              ]
+            }
+          }
+        },
+        "Interactable": {
+          "mode": "trigger",
+          "range": 2
+        },
+        "Bindings": {
+          "links": [
+            {
+              "component": "Interactable",
+              "event": "interacted",
+              "target": "00000000-0000-4000-8000-00000000001e",
+              "targetComponent": "Score",
+              "action": "add",
+              "parameters": {
+                "amount": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000003c",
+      "name": "Wall",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            6,
+            1.5,
+            0
+          ]
+        },
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                0.5,
+                3,
+                10
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000020",
+      "name": "Clock Count",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            9,
+            2
+          ]
+        },
+        "Score": {}
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000001f",
+      "name": "Clock",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            9,
+            3
+          ]
+        },
+        "Timer": {
+          "duration": 1
+        },
+        "Bindings": {
+          "links": [
+            {
+              "component": "Timer",
+              "event": "finished",
+              "target": "00000000-0000-4000-8000-000000000020",
+              "targetComponent": "Score",
+              "action": "add",
+              "parameters": {
+                "amount": 10
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

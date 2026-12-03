@@ -1,0 +1,161 @@
+{
+  "schemaVersion": 1,
+  "id": "scene-main",
+  "name": "Main",
+  "objects": [
+    {
+      "id": "00000000-0000-4000-8000-00000000000a",
+      "name": "Floor",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            -0.5,
+            0
+          ]
+        },
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                200,
+                1,
+                200
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Player",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            0.95,
+            0
+          ]
+        },
+        "Collider": {
+          "shape": {
+            "capsule": {
+              "radius": 0.35,
+              "height": 1.8
+            }
+          }
+        },
+        "CharacterMotor": {},
+        "PlayerInput": {}
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000003c",
+      "name": "Wall Left",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            -48,
+            1.5,
+            -4
+          ]
+        },
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                104,
+                3,
+                0.5
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000003d",
+      "name": "Wall Right",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            53,
+            1.5,
+            -4
+          ]
+        },
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                94,
+                3,
+                0.5
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000003e",
+      "name": "Door",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            5,
+            1.5,
+            -4
+          ]
+        },
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                2,
+                3,
+                0.5
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000032",
+      "name": "Follower",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            0.95,
+            -10
+          ]
+        },
+        "Collider": {
+          "shape": {
+            "capsule": {
+              "radius": 0.35,
+              "height": 1.8
+            }
+          }
+        },
+        "CharacterMotor": {},
+        "FollowTarget": {}
+      }
+    }
+  ]
+}

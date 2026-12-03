@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "name": "HECT Door Wall",
+  "mainScene": "scenes/Main.scene.json",
+  "madeWithHydro": false
+}

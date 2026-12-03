@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "id": "scene-main",
+  "name": "Main",
+  "objects": [
+    {
+      "id": "00000000-0000-4000-8000-00000000000a",
+      "name": "Floor",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            -0.5,
+            0
+          ]
+        },
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                400,
+                1,
+                400
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Player",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            0.92,
+            0
+          ]
+        },
+        "FirstPersonController": {
+          "basedOn": "modern",
+          "camera": "00000000-0000-4000-8000-000000000002",
+          "collision": {
+            "crouchHeight": 1.1,
+            "height": 1.8,
+            "radius": 0.3,
+            "slopeLimit": 0.7853982,
+            "stepHeight": 0.35
+          },
+          "jump": {
+            "autoBunnyHop": false,
+            "buffer": 0.1,
+            "coyoteTime": 0.08,
+            "enabled": true,
+            "gravity": 20.0,
+            "maxFallSpeed": 50.0,
+            "velocity": 5.5
+          },
+          "movement": {
+            "airAcceleration": 8.0,
+            "airSpeedLimit": 10.0,
+            "backwardMultiplier": 0.8,
+            "crouch": true,
+            "crouchSpeed": 2.0,
+            "groundAcceleration": 35.0,
+            "groundDeceleration": 45.0,
+            "model": "standard",
+            "sprint": true,
+            "sprintSpeed": 7.5,
+            "strafeMultiplier": 0.9,
+            "walkSpeed": 5.0
+          },
+          "pitchLimit": 1.4835298,
+          "preset": "modern",
+          "sensitivity": 1.0,
+          "view": {
+            "eyeHeight": 1.65,
+            "fovEffects": true,
+            "fovY": 1.134464,
+            "headBob": true,
+            "headBobAmplitude": 0.025,
+            "headBobFrequency": 2.0,
+            "landingDip": 0.05,
+            "sprintFovBoost": 0.13962634,
+            "tilt": true,
+            "tiltAngle": 0.02617994
+          }
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Camera",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            5,
+            5
+          ]
+        },
+        "Camera": {}
+      }
+    }
+  ]
+}

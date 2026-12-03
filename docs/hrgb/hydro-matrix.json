@@ -34,9 +34,12 @@
     ]
    },
    "T": {
-    "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
-    "evidence": []
+    "status": "PARTIAL",
+    "note": "Fixed steps measured at 30, 60 and 144 fps, and slow frames capped. No pause in a game yet.",
+    "evidence": [
+     "hect:HECT-TIM-001",
+     "hect:HECT-TIM-002"
+    ]
    },
    "primitives": [
     "P-TIME",
@@ -50,7 +53,8 @@
    "acceptance": "A rule pauses the game from a key; game timers stop, real-time ones go on; the same in the exported game.",
    "before_reset": "",
    "hect": [
-    "HECT-TIM-001"
+    "HECT-TIM-001",
+    "HECT-TIM-002"
    ]
   },
   {
@@ -88,9 +92,13 @@
     ]
    },
    "T": {
-    "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
-    "evidence": []
+    "status": "PARTIAL",
+    "note": "Hierarchy, respawn and despawn in a headless world loaded from disk. Not yet in Play or in an exported game.",
+    "evidence": [
+     "hect:HECT-CORE-002",
+     "hect:HECT-SCN-003",
+     "hect:HECT-SCN-004"
+    ]
    },
    "primitives": [
     "P-HECT"
@@ -103,7 +111,9 @@
    "acceptance": "HECT creates, reparents, deletes and resolves references in Play and in an exported game.",
    "before_reset": "",
    "hect": [
-    "HECT-CORE-002"
+    "HECT-CORE-002",
+    "HECT-SCN-003",
+    "HECT-SCN-004"
    ]
   },
   {
@@ -140,9 +150,11 @@
     ]
    },
    "T": {
-    "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
-    "evidence": []
+    "status": "PARTIAL",
+    "note": "A timer event fires once, on time, at 3 frame rates. No custom events yet.",
+    "evidence": [
+     "hect:HECT-LOG-011"
+    ]
    },
    "primitives": [
     "P-LOGIC-CORE",
@@ -192,7 +204,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -235,7 +247,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -285,9 +297,12 @@
     ]
    },
    "T": {
-    "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
-    "evidence": []
+    "status": "PARTIAL",
+    "note": "Held keys, opposite keys, arrows and focus loss. No remapping yet.",
+    "evidence": [
+     "hect:HECT-INP-001",
+     "hect:HECT-INP-002"
+    ]
    },
    "primitives": [
     "P-INPUT"
@@ -332,7 +347,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -376,7 +391,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -419,7 +434,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -460,7 +475,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -499,7 +514,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -543,7 +558,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -582,7 +597,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -623,7 +638,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -664,7 +679,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -705,7 +720,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -746,7 +761,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -787,7 +802,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -828,7 +843,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -854,8 +869,8 @@
     ]
    },
    "S": {
-    "status": "FAIL",
-    "note": "Wall drawing and grid exist, but the move-handle check of the self-test fails since snapping became the default (pre-existing, 9d81391): the test drag of 0.12 m rounds to 0.",
+    "status": "PARTIAL",
+    "note": "Wall drawing, the grid and move handles work in the window (self-test of 2026-12-04; its test drag now turns snapping off, since snapping became the default). No room, floor or stairs tools.",
     "evidence": [
      "selftest:dragging a move handle moves the object along that axis, as one undo step"
     ]
@@ -874,7 +889,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -919,9 +934,11 @@
     ]
    },
    "T": {
-    "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
-    "evidence": []
+    "status": "PARTIAL",
+    "note": "A box wall stops the character. No mesh collider yet.",
+    "evidence": [
+     "hect:HECT-PHY-060"
+    ]
    },
    "primitives": [
     "P-COLLIDER-MESH"
@@ -966,9 +983,11 @@
     ]
    },
    "T": {
-    "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
-    "evidence": []
+    "status": "PARTIAL",
+    "note": "A trigger counts each crossing. Enter, Exit and once mode are not tested.",
+    "evidence": [
+     "hect:HECT-LOG-020"
+    ]
    },
    "primitives": [
     "P-LOGIC-ADAPTERS"
@@ -1012,9 +1031,11 @@
     ]
    },
    "T": {
-    "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
-    "evidence": []
+    "status": "PARTIAL",
+    "note": "Use within range, once per press, at 3 frame rates. Choosing the object in the view center is not tested.",
+    "evidence": [
+     "hect:HECT-LOG-030"
+    ]
    },
    "primitives": [
     "P-HECT",
@@ -1027,7 +1048,9 @@
    "mode": "no-code",
    "acceptance": "The object in the view center is used, not a nearer one behind.",
    "before_reset": "",
-   "hect": []
+   "hect": [
+    "HECT-LOG-030"
+   ]
   },
   {
    "id": "D3-LEVEL-05",
@@ -1058,7 +1081,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -1101,7 +1124,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -1143,7 +1166,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -1185,7 +1208,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -1228,7 +1251,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -1272,7 +1295,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -1313,7 +1336,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -1359,9 +1382,11 @@
     ]
    },
    "T": {
-    "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
-    "evidence": []
+    "status": "PARTIAL",
+    "note": "A dynamic body falls and rests. No bounce or stack test yet.",
+    "evidence": [
+     "hect:HECT-PHY-070"
+    ]
    },
    "primitives": [
     "P-FORCE",
@@ -1402,7 +1427,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -1455,9 +1480,13 @@
     ]
    },
    "T": {
-    "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
-    "evidence": []
+    "status": "PARTIAL",
+    "note": "Steps, slopes and walls measured in a headless world. Not in an exported game.",
+    "evidence": [
+     "hect:HECT-CHR-003",
+     "hect:HECT-CHR-004",
+     "hect:HECT-PHY-060"
+    ]
    },
    "primitives": [
     "P-HECT",
@@ -1470,7 +1499,11 @@
    "mode": "no-code",
    "acceptance": "Measured movement in the exported game equals Play.",
    "before_reset": "",
-   "hect": []
+   "hect": [
+    "HECT-CHR-003",
+    "HECT-CHR-004",
+    "HECT-PHY-060"
+   ]
   },
   {
    "id": "D3-PHYS-04",
@@ -1496,7 +1529,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -1537,7 +1570,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -1578,7 +1611,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -1620,7 +1653,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -1662,7 +1695,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -1712,9 +1745,13 @@
     ]
    },
    "T": {
-    "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
-    "evidence": []
+    "status": "PARTIAL",
+    "note": "Walk and sprint of the default motor and the Modern preset (crouch too) at 3 frame rates, jump at 60 fps. Not in an exported game.",
+    "evidence": [
+     "hect:HECT-CHR-001",
+     "hect:HECT-CHR-002",
+     "hect:HECT-CHR-006"
+    ]
    },
    "primitives": [
     "P-HECT"
@@ -1726,7 +1763,11 @@
    "mode": "no-code",
    "acceptance": "The same measurements pass in the exported game.",
    "before_reset": "",
-   "hect": []
+   "hect": [
+    "HECT-CHR-001",
+    "HECT-CHR-002",
+    "HECT-CHR-006"
+   ]
   },
   {
    "id": "D3-PLAY-02",
@@ -1758,9 +1799,11 @@
     ]
    },
    "T": {
-    "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
-    "evidence": []
+    "status": "PARTIAL",
+    "note": "Eye height, pointer capture and turning. No view kick yet.",
+    "evidence": [
+     "hect:HECT-CAM-001"
+    ]
    },
    "primitives": [
     "P-CAMERA-FX"
@@ -1800,7 +1843,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -1843,7 +1886,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -1884,7 +1927,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -1923,7 +1966,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -1965,7 +2008,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -2005,7 +2048,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -2045,7 +2088,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -2093,7 +2136,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -2133,7 +2176,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -2173,7 +2216,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -2220,9 +2263,11 @@
     ]
    },
    "T": {
-    "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
-    "evidence": []
+    "status": "PARTIAL",
+    "note": "A follower goes round a wall on one floor. Several floors are not tested.",
+    "evidence": [
+     "hect:HECT-AI-010"
+    ]
    },
    "primitives": [
     "P-AI-MOVE"
@@ -2266,7 +2311,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -2307,7 +2352,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -2348,7 +2393,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -2391,9 +2436,12 @@
     ]
    },
    "T": {
-    "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
-    "evidence": []
+    "status": "PARTIAL",
+    "note": "Follow speed, stop distance, following again, going round a wall. Re-pathing around new obstacles is not tested.",
+    "evidence": [
+     "hect:HECT-AI-005",
+     "hect:HECT-AI-010"
+    ]
    },
    "primitives": [
     "P-AI-MOVE"
@@ -2405,7 +2453,10 @@
    "mode": "no-code",
    "acceptance": "The chaser re-paths around new obstacles.",
    "before_reset": "",
-   "hect": []
+   "hect": [
+    "HECT-AI-005",
+    "HECT-AI-010"
+   ]
   },
   {
    "id": "D3-AI-06",
@@ -2431,7 +2482,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -2472,7 +2523,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -2513,7 +2564,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -2558,7 +2609,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -2601,9 +2652,11 @@
     ]
    },
    "T": {
-    "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
-    "evidence": []
+    "status": "PARTIAL",
+    "note": "A follower waits at a closed door and passes once the door is deactivated. No Move To and no animated door.",
+    "evidence": [
+     "hect:HECT-AI-011"
+    ]
    },
    "primitives": [
     "P-AI-MOVE"
@@ -2647,7 +2700,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -2694,7 +2747,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -2735,7 +2788,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -2776,7 +2829,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -2817,7 +2870,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -2858,7 +2911,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -2897,7 +2950,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -2936,7 +2989,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -2975,7 +3028,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -3014,7 +3067,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -3055,7 +3108,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -3094,7 +3147,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -3134,7 +3187,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -3174,7 +3227,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -3214,7 +3267,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -3253,7 +3306,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -3292,7 +3345,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -3339,9 +3392,12 @@
     ]
    },
    "T": {
-    "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
-    "evidence": []
+    "status": "PARTIAL",
+    "note": "A HUD text follows a score and a crosshair draws its bars. No health bar; not checked in an exported game.",
+    "evidence": [
+     "hect:HECT-UI-001",
+     "hect:HECT-UI-003"
+    ]
    },
    "primitives": [
     "P-UI"
@@ -3353,7 +3409,10 @@
    "mode": "no-code",
    "acceptance": "A health bar and an ammo count follow their variables, exported.",
    "before_reset": "",
-   "hect": []
+   "hect": [
+    "HECT-UI-001",
+    "HECT-UI-003"
+   ]
   },
   {
    "id": "D3-UI-02",
@@ -3379,7 +3438,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -3418,7 +3477,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -3457,7 +3516,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -3496,7 +3555,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -3535,7 +3594,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -3580,9 +3639,11 @@
     ]
    },
    "T": {
-    "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
-    "evidence": []
+    "status": "PARTIAL",
+    "note": "Focus loss releases every key. No UI focus yet.",
+    "evidence": [
+     "hect:HECT-INP-002"
+    ]
    },
    "primitives": [
     "P-UI",
@@ -3628,9 +3689,11 @@
     ]
    },
    "T": {
-    "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
-    "evidence": []
+    "status": "PARTIAL",
+    "note": "A UI Text follows a component value. No Logic variables yet.",
+    "evidence": [
+     "hect:HECT-UI-001"
+    ]
    },
    "primitives": [
     "P-UI",
@@ -3644,7 +3707,8 @@
    "acceptance": "A bound widget follows its variable.",
    "before_reset": "",
    "hect": [
-    "HECT-UI-002"
+    "HECT-UI-002",
+    "HECT-UI-001"
    ]
   },
   {
@@ -3671,7 +3735,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -3711,7 +3775,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -3751,7 +3815,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -3796,9 +3860,11 @@
     ]
    },
    "T": {
-    "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
-    "evidence": []
+    "status": "PARTIAL",
+    "note": "A crossed checkpoint becomes the respawn point. No state is restored.",
+    "evidence": [
+     "hect:HECT-LOG-040"
+    ]
    },
    "primitives": [
     "P-SAVE"
@@ -3810,7 +3876,9 @@
    "mode": "no-code",
    "acceptance": "Resume at the point with the state of that moment.",
    "before_reset": "",
-   "hect": []
+   "hect": [
+    "HECT-LOG-040"
+   ]
   },
   {
    "id": "D3-GAME-05",
@@ -3838,7 +3906,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -3878,7 +3946,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -3923,7 +3991,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -3963,7 +4031,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -4002,7 +4070,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -4041,7 +4109,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -4080,7 +4148,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -4119,7 +4187,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -4158,7 +4226,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -4197,7 +4265,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -4241,7 +4309,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -4264,8 +4332,8 @@
     "evidence": []
    },
    "S": {
-    "status": "FAIL",
-    "note": "The move-handle check fails (pre-existing since 9d81391).",
+    "status": "PARTIAL",
+    "note": "The move-handle check passes again since the self-test turns snapping off during its drag (2026-12-04). No room, floor or kit tools.",
     "evidence": [
      "selftest:dragging a move handle moves the object along that axis, as one undo step"
     ]
@@ -4282,7 +4350,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -4290,7 +4358,7 @@
    ],
    "lot": "L6",
    "priority": "P0",
-   "gap": "No room, floor or kit tools; self-test check out of date.",
+   "gap": "No room, floor or kit tools.",
    "studio": "Level tools.",
    "mode": "engine",
    "acceptance": "A level is built and changed without code.",
@@ -4323,7 +4391,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -4362,7 +4430,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -4401,7 +4469,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -4442,7 +4510,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -4481,7 +4549,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -4523,7 +4591,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -4571,7 +4639,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -4591,8 +4659,8 @@
   {
    "id": "D3-STUDIO-10",
    "R": {
-    "status": "FAIL",
-    "note": "Self-test measures tick times and memory; frame rate shown in Play. The 2026-12-04 run measured p95 4.58 ms against a 4.17 ms budget (1.34 ms the day before), on battery at 23 % while charging: to measure again on a quiet machine.",
+    "status": "PARTIAL",
+    "note": "Self-test measures tick times and memory; frame rate shown in Play. Two self-test runs on 2026-12-04: p95 4.58 ms against the 4.17 ms half-frame budget on a battery charging at 23 % (FAIL), then 1.30 ms with the Mac idle (pass). The measure depends on the machine's state. No GPU time, stress scene or baselines.",
     "evidence": [
      "selftest:frame cost p95 leaves half the frame to the UI",
      "selftest:memory stable across the Play/Stop rounds (under 5 % growth)"
@@ -4615,7 +4683,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -4695,7 +4763,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -4734,7 +4802,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -4773,7 +4841,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -4812,7 +4880,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -4852,7 +4920,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -4891,7 +4959,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -4930,7 +4998,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -4969,7 +5037,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -5008,7 +5076,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -5047,7 +5115,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -5086,7 +5154,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -5125,7 +5193,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -5164,7 +5232,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -5203,7 +5271,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -5242,7 +5310,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -5281,7 +5349,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -5320,7 +5388,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -5359,7 +5427,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -5398,7 +5466,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -5437,7 +5505,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -5477,7 +5545,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -5516,7 +5584,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -5556,7 +5624,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -5596,7 +5664,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -5635,7 +5703,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -5674,7 +5742,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -5713,7 +5781,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -5752,7 +5820,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -5831,7 +5899,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -5871,7 +5939,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -5910,7 +5978,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -5950,7 +6018,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -5990,7 +6058,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -6029,7 +6097,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -6108,7 +6176,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -6188,7 +6256,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -6228,7 +6296,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -6268,7 +6336,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -6308,7 +6376,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -6348,7 +6416,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -6388,7 +6456,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -6428,7 +6496,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -6468,7 +6536,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -6508,7 +6576,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -6548,7 +6616,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -6588,7 +6656,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -6628,7 +6696,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -6667,7 +6735,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -6706,7 +6774,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -6746,7 +6814,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -6786,7 +6854,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -6826,7 +6894,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -6868,9 +6936,11 @@
     ]
    },
    "T": {
-    "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
-    "evidence": []
+    "status": "PARTIAL",
+    "note": "Catch-up is capped at 4 steps a frame. Resuming after a pause is not tested.",
+    "evidence": [
+     "hect:HECT-TIM-002"
+    ]
    },
    "primitives": [
     "P-JOINT"
@@ -6882,7 +6952,9 @@
    "mode": "engine",
    "acceptance": "On resume at most 10 steps run in the first frame and the game continues from there instead of fast-forwarding 2 seconds.",
    "before_reset": "",
-   "hect": []
+   "hect": [
+    "HECT-TIM-002"
+   ]
   },
   {
    "id": "D3-CORE-01c",
@@ -6912,7 +6984,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -6956,7 +7028,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -6995,7 +7067,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -7038,9 +7110,11 @@
     ]
    },
    "T": {
-    "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
-    "evidence": []
+    "status": "PARTIAL",
+    "note": "The index forgets despawned objects. Stale handles are not tested.",
+    "evidence": [
+     "hect:HECT-SCN-004"
+    ]
    },
    "primitives": [
     "P-LOGIC-ADAPTERS",
@@ -7054,7 +7128,9 @@
    "mode": "engine",
    "acceptance": "The handle returns nothing instead of the new entity.",
    "before_reset": "",
-   "hect": []
+   "hect": [
+    "HECT-SCN-004"
+   ]
   },
   {
    "id": "D3-CORE-02c",
@@ -7084,7 +7160,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -7123,7 +7199,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -7167,7 +7243,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -7206,7 +7282,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -7246,7 +7322,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -7286,7 +7362,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -7329,9 +7405,11 @@
     ]
    },
    "T": {
-    "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
-    "evidence": []
+    "status": "PARTIAL",
+    "note": "The model reader reports broken files. The default material is not tested.",
+    "evidence": [
+     "hect:HECT-AST-002"
+    ]
    },
    "primitives": [
     "P-ASSET",
@@ -7344,7 +7422,9 @@
    "mode": "engine",
    "acceptance": "A visible default material appears and the entity lookup reports a defaulted entry instead of crashing.",
    "before_reset": "",
-   "hect": []
+   "hect": [
+    "HECT-AST-002"
+   ]
   },
   {
    "id": "D3-CORE-04e",
@@ -7370,7 +7450,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -7412,7 +7492,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -7452,7 +7532,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -7492,7 +7572,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -7534,7 +7614,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -7574,7 +7654,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -7614,7 +7694,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -7653,7 +7733,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -7693,7 +7773,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -7732,7 +7812,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -7775,7 +7855,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -7814,7 +7894,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -7853,7 +7933,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -7896,7 +7976,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -7935,7 +8015,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -7974,7 +8054,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -8017,7 +8097,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -8056,7 +8136,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -8095,7 +8175,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -8216,7 +8296,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -8256,7 +8336,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -8295,7 +8375,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -8355,8 +8435,8 @@
   {
    "id": "D3-CORE-21",
    "R": {
-    "status": "FAIL",
-    "note": "Frame rate shown in Play; self-test measures tick times and memory. The 2026-12-04 run measured p95 4.58 ms against a 4.17 ms budget (1.34 ms the day before), on battery at 23 % while charging: to measure again on a quiet machine.",
+    "status": "PARTIAL",
+    "note": "Frame rate shown in Play; self-test measures tick times and memory. Two self-test runs on 2026-12-04: p95 4.58 ms against the 4.17 ms half-frame budget on a battery charging at 23 % (FAIL), then 1.30 ms with the Mac idle (pass). The measure depends on the machine's state. The console does not name an expensive entity.",
     "evidence": [
      "selftest:frame cost p95 leaves half the frame to the UI"
     ]
@@ -8380,7 +8460,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -8499,7 +8579,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -8577,7 +8657,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -8619,7 +8699,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -8659,7 +8739,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -8698,7 +8778,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -8737,7 +8817,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -8776,7 +8856,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -8815,7 +8895,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -8854,7 +8934,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -8893,7 +8973,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -8932,7 +9012,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -8971,7 +9051,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -9010,7 +9090,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -9049,7 +9129,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -9088,7 +9168,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -9127,7 +9207,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -9166,7 +9246,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -9205,7 +9285,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -9244,7 +9324,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -9283,7 +9363,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -9322,7 +9402,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -9361,7 +9441,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -9400,7 +9480,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -9443,7 +9523,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -9482,7 +9562,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -9522,7 +9602,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -9565,9 +9645,12 @@
     ]
    },
    "T": {
-    "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
-    "evidence": []
+    "status": "PARTIAL",
+    "note": "Speeds of the default motor and of the Modern preset at 3 frame rates. No friction or pushing test.",
+    "evidence": [
+     "hect:HECT-CHR-001",
+     "hect:HECT-CHR-006"
+    ]
    },
    "primitives": [
     "P-AI-MOVE"
@@ -9579,7 +9662,10 @@
    "mode": "no-code",
    "acceptance": "Speed ramps up, slides without friction on slick, pushes the light crate easily and slows strongly on the heavy one.",
    "before_reset": "",
-   "hect": []
+   "hect": [
+    "HECT-CHR-001",
+    "HECT-CHR-006"
+   ]
   },
   {
    "id": "D3-PHYS-03b",
@@ -9609,9 +9695,11 @@
     ]
    },
    "T": {
-    "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
-    "evidence": []
+    "status": "PARTIAL",
+    "note": "Jump height and time. Ledge, crouched gap and standing up are not tested.",
+    "evidence": [
+     "hect:HECT-CHR-002"
+    ]
    },
    "primitives": [
     "P-QUERY",
@@ -9624,7 +9712,9 @@
    "mode": "no-code",
    "acceptance": "The ledge is reached, the gap is passable crouched, and standing is refused until clear.",
    "before_reset": "",
-   "hect": []
+   "hect": [
+    "HECT-CHR-002"
+   ]
   },
   {
    "id": "D3-PHYS-03c",
@@ -9650,7 +9740,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -9689,7 +9779,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -9728,7 +9818,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -9771,7 +9861,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -9810,7 +9900,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -9849,7 +9939,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -9888,7 +9978,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -9927,7 +10017,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -9970,7 +10060,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -10009,7 +10099,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -10052,7 +10142,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -10132,7 +10222,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -10171,7 +10261,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -10210,7 +10300,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -10249,7 +10339,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -10289,7 +10379,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -10328,7 +10418,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -10367,7 +10457,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -10410,7 +10500,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -10449,7 +10539,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -10488,7 +10578,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -10527,7 +10617,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -10566,7 +10656,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -10605,7 +10695,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -10644,7 +10734,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -10683,7 +10773,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -10722,7 +10812,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -10761,7 +10851,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -10839,7 +10929,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -10878,7 +10968,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -10956,7 +11046,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -10995,7 +11085,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -11036,7 +11126,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -11075,7 +11165,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -11114,7 +11204,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -11153,7 +11243,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -11192,7 +11282,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -11232,7 +11322,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -11271,7 +11361,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -11310,7 +11400,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -11349,7 +11439,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -11388,7 +11478,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -11428,7 +11518,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -11468,7 +11558,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -11508,7 +11598,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -11547,7 +11637,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -11586,7 +11676,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -11625,7 +11715,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -11664,7 +11754,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -11703,7 +11793,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -11743,7 +11833,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -11782,7 +11872,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -11821,7 +11911,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -11861,7 +11951,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -11900,7 +11990,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -11939,7 +12029,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -11982,7 +12072,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -12021,7 +12111,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -12060,7 +12150,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -12100,7 +12190,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -12139,7 +12229,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -12178,7 +12268,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -12217,7 +12307,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -12257,7 +12347,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -12297,7 +12387,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -12336,7 +12426,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -12375,7 +12465,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -12414,7 +12504,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -12453,7 +12543,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -12492,7 +12582,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -12531,7 +12621,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -12573,7 +12663,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -12612,7 +12702,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -12651,7 +12741,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -12690,7 +12780,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -12729,7 +12819,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -12768,7 +12858,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -12810,7 +12900,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -12852,7 +12942,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -12894,7 +12984,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -12936,7 +13026,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -12975,7 +13065,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -13014,7 +13104,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -13056,7 +13146,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -13098,7 +13188,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -13137,7 +13227,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -13176,7 +13266,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -13216,7 +13306,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -13255,7 +13345,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -13297,7 +13387,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -13336,7 +13426,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -13378,7 +13468,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -13421,7 +13511,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -13460,7 +13550,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -13502,7 +13592,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -13544,7 +13634,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -13586,7 +13676,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -13628,7 +13718,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -13667,7 +13757,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -13706,7 +13796,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -13748,7 +13838,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -13996,7 +14086,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -14036,7 +14126,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -14117,7 +14207,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -14156,7 +14246,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -14200,7 +14290,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -14239,7 +14329,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -14281,7 +14371,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -14321,7 +14411,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -14360,7 +14450,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -14399,7 +14489,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -14439,7 +14529,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -14481,7 +14571,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -14520,7 +14610,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -14559,7 +14649,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -14638,7 +14728,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -14680,7 +14770,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -14719,7 +14809,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -14758,7 +14848,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -14797,7 +14887,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -14840,7 +14930,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -14882,7 +14972,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -14921,7 +15011,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -14960,7 +15050,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -14999,7 +15089,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -15039,7 +15129,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -15078,7 +15168,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -15118,7 +15208,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -15158,7 +15248,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -15198,7 +15288,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -15237,7 +15327,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -15276,7 +15366,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -15315,7 +15405,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -15354,7 +15444,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -15398,7 +15488,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -15479,7 +15569,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -15518,7 +15608,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -15562,7 +15652,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -15601,7 +15691,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -15682,7 +15772,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -15724,7 +15814,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -15923,7 +16013,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -15962,7 +16052,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -16001,7 +16091,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -16043,7 +16133,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -16083,7 +16173,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -16122,7 +16212,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -16164,7 +16254,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -16203,7 +16293,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -16242,7 +16332,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -16284,7 +16374,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -16366,7 +16456,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -16405,7 +16495,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -16444,7 +16534,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -16483,7 +16573,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -16527,7 +16617,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -16567,7 +16657,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -16606,7 +16696,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -16645,7 +16735,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -16685,7 +16775,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -16725,7 +16815,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -16767,7 +16857,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -16807,7 +16897,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -16891,7 +16981,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -16930,7 +17020,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -16973,7 +17063,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -17016,9 +17106,11 @@
     ]
    },
    "T": {
-    "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
-    "evidence": []
+    "status": "PARTIAL",
+    "note": "The respawn point moves to the last checkpoint. No versus spawn choice.",
+    "evidence": [
+     "hect:HECT-LOG-040"
+    ]
    },
    "primitives": [
     "P-QUERY",
@@ -17031,7 +17123,9 @@
    "mode": "no-code",
    "acceptance": "Single player always starts at the one point; in versus, respawns favour points away from opponents.",
    "before_reset": "",
-   "hect": []
+   "hect": [
+    "HECT-LOG-040"
+   ]
   },
   {
    "id": "D3-LEVEL-29",
@@ -17057,7 +17151,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -17096,7 +17190,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -17135,7 +17229,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -17174,7 +17268,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -17213,7 +17307,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -17253,7 +17347,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -17292,7 +17386,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -17334,7 +17428,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -17374,7 +17468,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -17413,7 +17507,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -17452,7 +17546,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -17492,7 +17586,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -17531,7 +17625,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -17575,7 +17669,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -17614,7 +17708,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -17654,7 +17748,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -17694,7 +17788,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
@@ -17734,7 +17828,7 @@
    },
    "T": {
     "status": "NOT_IMPLEMENTED",
-    "note": "HECT does not exist yet.",
+    "note": "No HECT test yet.",
     "evidence": []
    },
    "primitives": [
