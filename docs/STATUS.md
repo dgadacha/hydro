@@ -236,6 +236,20 @@ M1 memory trials, built-in display only: editor shadows at 1024 instead of 2048,
 - The script VM is not linked to any object. It is not a security sandbox.
 - Missing models do not have a magenta placeholder yet.
 
+## Run of 2026-12-04 (after the Studio-first reset)
+
+- `cargo test --workspace`: 237 passed, 0 failed. `cargo clippy --workspace --all-targets -- -D warnings`: clean.
+- `scripts/build-studio.sh test`: 113 passed, 0 failed.
+- Studio self-test (release): 135 of 138 checks passed. Failed:
+  - the move-handle drag: since 25 cm snapping became the default (9d81391), the 0.12 m test drag rounds to zero. The check is out of date;
+  - the CAMetalLayer check: the labels added to the viewport (9d81391, 2165bc7) add sublayers. The check is out of date;
+  - frame cost p95: 4.58 ms against a 4.17 ms budget, battery charging at 23 %; 1.34 ms the day before. To measure again.
+- `mkdocs build --strict`: no warning.
+- Evidence summary per capability: `docs/hrgb/runs/2026-12-04.json`, used by `docs/hrgb/HYDRO_CAPABILITY_MATRIX.md`.
+
 ## Next task
+
+Since 2026-12-03: lot L1 of `docs/hrgb/ROADMAP.md` (HECT runner and Core 3D suite). What follows is the task before the reset.
+
 
 Empty 3D validated by the user on 2026-12-01. Phase 2 (`docs/PLAN.md`): game interface (P2a) done and tried by the user; end of game and restart (P2b) done and tried by the user; then INFERNO.

@@ -13,6 +13,10 @@ Rules of conduct:
 - each template benefits from what the previous ones brought;
 - quality, stability, ergonomics and performance come before the number of features.
 
+## Since 2026-12-03: Studio-first reset and HRGB roadmap
+
+The reset (`docs/STUDIO_FIRST_RESET.md`) removed the components of the old demo; LAST STAND is abandoned. The order of work is now the dependency-ordered roadmap in `docs/hrgb/ROADMAP.md`: HECT first, then shared identity and assets, Hydro Logic, the Logic editor, linked prefabs, then vertical slices (laboratory, combat, packages, narrative, fidelity, campaign, multiplayer). Doom 3 (2004) is the functional reference; Hydro's real state is in `docs/hrgb/HYDRO_CAPABILITY_MATRIX.md`. The sections below are kept as history where they disagree.
+
 ## Strategy since 2026-12-01: one template at a time
 
 Templates are no longer developed in parallel. Each one is validated by creating a real game in Hydro Studio before moving on to the next. No work on the next template starts without explicit validation of the previous one.
