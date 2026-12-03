@@ -7,7 +7,7 @@
 use bevy::prelude::*;
 use engine_core::components::FollowTargetData;
 
-use super::health::Health;
+use super::gameplay::is_hidden;
 use super::input::{MoveIntent, PlayerInput};
 use super::motor::CharacterMotor;
 
@@ -89,7 +89,8 @@ fn follow(
         &mut MoveIntent,
         &CharacterMotor,
     )>,
-    places: Query<(&Transform, Option<&Health>)>,
+    places: Query<&Transform>,
+    shown: Query<(&Visibility, Option<&ChildOf>)>,
     players: Query<Entity, With<PlayerInput>>,
     time: Res<Time>,
     nav: Option<Res<super::nav::NavGrid>>,
@@ -98,10 +99,10 @@ fn follow(
     let grid = nav
         .as_ref()
         .and_then(|nav| nav.grid.as_ref().map(|grid| (grid, nav.version)));
-    // A target that is gone or dead is not followed.
+    // A target that is gone or switched off is not followed.
     let alive = |entity: Entity| -> Option<Vec3> {
-        let (place, health) = places.get(entity).ok()?;
-        (!health.is_some_and(Health::is_dead)).then_some(place.translation)
+        let place = places.get(entity).ok()?;
+        (!is_hidden(entity, &shown)).then_some(place.translation)
     };
     let players: Vec<(Entity, Vec3)> = players
         .iter()
@@ -109,11 +110,8 @@ fn follow(
         .collect();
 
     for (me, place, mut follower, mut intent, motor) in &mut followers {
-        // A dead character follows nothing: it stays where it fell.
-        if places
-            .get(me)
-            .is_ok_and(|(_, health)| health.is_some_and(Health::is_dead))
-        {
+        // A character switched off follows nothing: it stays where it is.
+        if is_hidden(me, &shown) {
             follower.chasing = false;
             intent.direction = Vec2::ZERO;
             continue;

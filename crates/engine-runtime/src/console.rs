@@ -22,7 +22,7 @@ pub const CONSOLE_CAPACITY: usize = 1000;
 /// What an entry is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ConsoleLevel {
-    /// An event of a behavior: "Game › Wave Director › On Wave Started".
+    /// An event of a behavior: "Clock › Timer › On Finished".
     Event,
     Warning,
     Error,
@@ -146,7 +146,7 @@ fn take_engine_messages(time: Res<Time>, mut console: ResMut<GameConsole>) {
     }
 }
 
-/// "Game › Wave Director › On Wave Started", with the titles of the catalog.
+/// "Clock › Timer › On Finished", with the titles of the catalog.
 fn note_events(
     time: Res<Time>,
     mut events: MessageReader<BehaviorEvent>,

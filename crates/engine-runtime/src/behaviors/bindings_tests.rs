@@ -15,9 +15,9 @@ use crate::scene::ObjectIndex;
 const GAME: u128 = 30;
 const CLOCK: u128 = 31;
 
-/// A player with health, as the motor argument of the test world.
-fn with_health(health: &str) -> String {
-    format!(r#"{{}},"Health":{health}"#)
+/// A player with a score, as the motor argument of the test world.
+fn with_score(score: &str) -> String {
+    format!(r#"{{}},"Score":{score}"#)
 }
 
 /// `"Bindings": {...}` with these links, to put after a component.
@@ -43,8 +43,9 @@ fn entity(app: &App, n: u128) -> Entity {
     app.world().resource::<ObjectIndex>().get(id(n)).unwrap()
 }
 
-fn health(app: &App) -> f32 {
-    app.world().get::<Health>(player(app)).unwrap().current()
+/// The score the player carries.
+fn points(app: &App) -> i64 {
+    app.world().get::<Score>(player(app)).unwrap().value()
 }
 
 fn score(app: &App) -> i64 {
@@ -85,7 +86,7 @@ fn the_catalog_declares_exactly_what_the_game_announces_and_runs() {
 #[test]
 fn an_event_runs_its_action_once_whatever_the_picture_rate() {
     for frame_hz in [30.0, 60.0, 120.0, 144.0] {
-        // Entering the pit costs 25 health.
+        // Entering the pit gives 25 points.
         let pit = zone(
             11,
             "Pit",
@@ -97,15 +98,15 @@ fn an_event_runs_its_action_once_whatever_the_picture_rate() {
                     "KillZone",
                     "entered",
                     PLAYER,
-                    "Health",
-                    "damage",
+                    "Score",
+                    "add",
                     r#"{"amount":25}"#
                 )])
             ),
         );
-        let mut app = world(frame_hz, &with_health("{}"), &[pit]);
+        let mut app = world(frame_hz, &with_score("{}"), &[pit]);
         walk_into_the_zone(&mut app, frame_hz);
-        assert_eq!(health(&app), 75.0, "{frame_hz} Hz");
+        assert_eq!(points(&app), 25, "{frame_hz} Hz");
         assert_eq!(stats(&app).asked, 1, "{frame_hz} Hz");
         assert!(
             position(&mut app).z > -1.0,
@@ -115,8 +116,8 @@ fn an_event_runs_its_action_once_whatever_the_picture_rate() {
 }
 
 #[test]
-fn a_checkpoint_can_heal_and_several_links_run_in_their_order() {
-    // Reaching the checkpoint heals 20, then takes 5: 50 + 20 - 5.
+fn several_links_of_one_event_run_in_their_order() {
+    // Reaching the checkpoint adds 20, then takes 5: 50 + 20 - 5.
     let checkpoint = zone(
         11,
         "Checkpoint",
@@ -129,146 +130,28 @@ fn a_checkpoint_can_heal_and_several_links_run_in_their_order() {
                     "Checkpoint",
                     "reached",
                     PLAYER,
-                    "Health",
-                    "heal",
+                    "Score",
+                    "add",
                     r#"{"amount":20}"#
                 ),
                 link(
                     "Checkpoint",
                     "reached",
                     PLAYER,
-                    "Health",
-                    "damage",
-                    r#"{"amount":5}"#
+                    "Score",
+                    "add",
+                    r#"{"amount":-5}"#
                 ),
             ])
         ),
     );
-    let mut app = world(60.0, &with_health(r#"{"initial":50}"#), &[checkpoint]);
+    let mut app = world(60.0, &with_score(r#"{"initial":50}"#), &[checkpoint]);
     key(&mut app, KeyCode::KeyW, true);
     run(&mut app, 2.0, 60.0);
     key(&mut app, KeyCode::KeyW, false);
     run(&mut app, 0.5, 60.0);
-    assert_eq!(health(&app), 65.0);
+    assert_eq!(points(&app), 65);
     assert_eq!(stats(&app).asked, 2);
-}
-
-#[test]
-fn a_coin_is_collected_once_and_a_chain_of_links_follows() {
-    // Coin -> Score.add(1) and Health.heal(10). Score.changed -> Timer.stop.
-    let coin = zone(
-        11,
-        "Coin",
-        [0.0, 1.0, -4.0],
-        [1.0, 2.0, 1.0],
-        &format!(
-            r#""Collectible":{{}},{}"#,
-            links(&[
-                link(
-                    "Collectible",
-                    "collected",
-                    GAME,
-                    "Score",
-                    "add",
-                    r#"{"amount":1}"#
-                ),
-                link(
-                    "Collectible",
-                    "collected",
-                    PLAYER,
-                    "Health",
-                    "heal",
-                    r#"{"amount":10}"#
-                ),
-            ])
-        ),
-    );
-    let game = object(
-        GAME,
-        "Game",
-        [0.0, 5.0, 0.0],
-        &format!(
-            r#","Score":{{"initial":3}},{}"#,
-            links(&[link("Score", "changed", CLOCK, "Timer", "stop", "{}")])
-        ),
-    );
-    let clock = object(
-        CLOCK,
-        "Clock",
-        [0.0, 5.0, 0.0],
-        r#","Timer":{"duration":600}"#,
-    );
-    let mut app = world(
-        60.0,
-        &with_health(r#"{"initial":50}"#),
-        &[coin, game, clock],
-    );
-    assert_eq!(score(&app), 3);
-    assert!(
-        app.world()
-            .get::<GameTimer>(entity(&app, CLOCK))
-            .unwrap()
-            .is_running()
-    );
-
-    // Through the coin, to the far side, and back through where it was.
-    key(&mut app, KeyCode::KeyW, true);
-    run(&mut app, 2.0, 60.0);
-    key(&mut app, KeyCode::KeyW, false);
-    assert!(position(&mut app).z < -6.0);
-    key(&mut app, KeyCode::KeyS, true);
-    run(&mut app, 2.0, 60.0);
-    key(&mut app, KeyCode::KeyS, false);
-    run(&mut app, 0.2, 60.0);
-
-    assert_eq!(score(&app), 4, "collected once");
-    assert_eq!(health(&app), 60.0);
-    let coin = entity(&app, 11);
-    assert!(app.world().get::<Collectible>(coin).unwrap().is_collected());
-    assert_eq!(
-        app.world().get::<Visibility>(coin),
-        Some(&Visibility::Hidden)
-    );
-    // The score changed, so its own link stopped the clock.
-    let clock = app.world().get::<GameTimer>(entity(&app, CLOCK)).unwrap();
-    assert!(!clock.is_running() && !clock.is_finished());
-    assert_eq!(stats(&app).asked, 3);
-}
-
-#[test]
-fn a_collectible_that_is_not_consumed_stays_but_still_counts_once() {
-    let coin = zone(
-        11,
-        "Switch",
-        [0.0, 1.0, -4.0],
-        [1.0, 2.0, 1.0],
-        &format!(
-            r#""Collectible":{{"consume":false}},{}"#,
-            links(&[link(
-                "Collectible",
-                "collected",
-                GAME,
-                "Score",
-                "add",
-                r#"{"amount":2.6}"#
-            )])
-        ),
-    );
-    let game = object(GAME, "Game", [0.0, 5.0, 0.0], r#","Score":{}"#);
-    let mut app = world(60.0, "{}", &[coin, game]);
-    key(&mut app, KeyCode::KeyW, true);
-    run(&mut app, 2.0, 60.0);
-    key(&mut app, KeyCode::KeyW, false);
-    key(&mut app, KeyCode::KeyS, true);
-    run(&mut app, 2.0, 60.0);
-    key(&mut app, KeyCode::KeyS, false);
-    run(&mut app, 0.2, 60.0);
-    // A score is a whole number: 2.6 adds 3.
-    assert_eq!(score(&app), 3);
-    assert_ne!(
-        app.world().get::<Visibility>(entity(&app, 11)),
-        Some(&Visibility::Hidden)
-    );
 }
 
 #[test]
@@ -377,7 +260,7 @@ fn score_actions_add_reset_and_stay_within_limits() {
     run(&mut app, 0.1, 60.0);
     assert_eq!(score(&app), 7);
     // An action for a behavior the object does not have is ignored.
-    ask(&mut app, target, "Health", "damage", Some(5.0));
+    ask(&mut app, target, "Timer", "start", None);
     ask(&mut app, target, "Score", "explode", None);
     run(&mut app, 0.1, 60.0);
     assert_eq!(score(&app), 7);
@@ -385,7 +268,7 @@ fn score_actions_add_reset_and_stay_within_limits() {
 
 #[test]
 fn a_loop_of_links_goes_around_without_hanging_or_growing() {
-    // Being healed hurts by 1, being hurt heals by 1; a checkpoint starts it.
+    // Each change of the player's score adds 1 to it; a checkpoint starts it.
     let checkpoint = zone(
         11,
         "Checkpoint",
@@ -397,32 +280,22 @@ fn a_loop_of_links_goes_around_without_hanging_or_growing() {
                 "Checkpoint",
                 "reached",
                 PLAYER,
-                "Health",
-                "heal",
+                "Score",
+                "add",
                 r#"{"amount":10}"#
             )])
         ),
     );
     let player_links = format!(
-        r#"{{}},"Health":{{"initial":50}},{}"#,
-        links(&[
-            link(
-                "Health",
-                "healed",
-                PLAYER,
-                "Health",
-                "damage",
-                r#"{"amount":1}"#
-            ),
-            link(
-                "Health",
-                "damaged",
-                PLAYER,
-                "Health",
-                "heal",
-                r#"{"amount":1}"#
-            ),
-        ])
+        r#"{{}},"Score":{{}},{}"#,
+        links(&[link(
+            "Score",
+            "changed",
+            PLAYER,
+            "Score",
+            "add",
+            r#"{"amount":1}"#
+        )])
     );
     let mut app = world(60.0, &player_links, &[checkpoint]);
     key(&mut app, KeyCode::KeyW, true);
@@ -435,7 +308,9 @@ fn a_loop_of_links_goes_around_without_hanging_or_growing() {
     // One action per physics step, never more: 180 steps in 3 s.
     assert!(turned > 100 && turned <= 181, "{turned} actions in 3 s");
     assert_eq!(stats(&app).dropped, 0);
-    assert!((58.0..=61.0).contains(&health(&app)), "{}", health(&app));
+    // The 10 of the checkpoint, then 1 for each turn of the loop; the last
+    // add asked waits for the next physics step.
+    assert_eq!(points(&app), 10 + (stats(&app).asked as i64 - 1) - 1);
     // The game still answers.
     key(&mut app, KeyCode::KeyS, true);
     run(&mut app, 0.5, 60.0);
@@ -494,17 +369,17 @@ fn a_link_to_nothing_is_skipped_and_a_switched_off_target_ignores_it() {
                     "KillZone",
                     "entered",
                     999,
-                    "Health",
-                    "damage",
+                    "Score",
+                    "add",
                     r#"{"amount":25}"#
                 ),
-                // Health switched off: it is not in the game.
+                // A score switched off: it is not in the game.
                 link(
                     "KillZone",
                     "entered",
                     PLAYER,
-                    "Health",
-                    "damage",
+                    "Score",
+                    "add",
                     r#"{"amount":25}"#
                 ),
                 // An action the game does not know.
@@ -521,9 +396,9 @@ fn a_link_to_nothing_is_skipped_and_a_switched_off_target_ignores_it() {
         ),
     );
     let game = object(GAME, "Game", [0.0, 5.0, 0.0], r#","Score":{}"#);
-    let mut app = world(60.0, &with_health(r#"{"enabled":false}"#), &[pit, game]);
+    let mut app = world(60.0, &with_score(r#"{"enabled":false}"#), &[pit, game]);
     walk_into_the_zone(&mut app, 60.0);
-    assert!(app.world().get::<Health>(player(&app)).is_none());
+    assert!(app.world().get::<Score>(player(&app)).is_none());
     assert_eq!(stats(&app).skipped, 1);
     assert_eq!(score(&app), 1, "the links after the bad ones still ran");
 }

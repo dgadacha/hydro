@@ -16,7 +16,6 @@ use bevy::prelude::*;
 use engine_core::components::{ComponentData as _, GameFlowData};
 
 use super::bindings::{ActionRequest, BehaviorEvent};
-use super::health::{DamageApplied, DamageRequest, Died, HealRequest, Healed, ReviveRequest};
 use super::world::{EnteredKillZone, ReachedCheckpoint, Respawned};
 use crate::scene::{SceneDocument, respawn_scene};
 
@@ -130,12 +129,6 @@ pub fn restart(world: &mut World) {
     // ones. Every message type of the behaviors is here.
     clear::<ActionRequest>(world);
     clear::<BehaviorEvent>(world);
-    clear::<DamageRequest>(world);
-    clear::<HealRequest>(world);
-    clear::<ReviveRequest>(world);
-    clear::<DamageApplied>(world);
-    clear::<Healed>(world);
-    clear::<Died>(world);
     clear::<EnteredKillZone>(world);
     clear::<ReachedCheckpoint>(world);
     clear::<Respawned>(world);

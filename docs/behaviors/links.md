@@ -1,6 +1,6 @@
 # Event → Action Links
 
-When a behavior on one object announces an event, a link requests an action from a behavior on another object. Example: when this coin is picked up, add 1 to the score of "Game".
+When a behavior on one object announces an event, a link requests an action from a behavior on another object. Example: when the player walks into this coin, add 1 to the score of "Game".
 
 This is not a visual scripting language: a link connects one event to one action, with fixed parameters.
 
@@ -16,21 +16,13 @@ A link that will not run shows a warning and says why: target deleted, behavior 
 
 | Behavior | Events | Actions |
 | --- | --- | --- |
-| Health | On Damaged, On Healed, On Died | Damage (amount), Heal (amount), Kill, Revive |
 | Kill Zone | On Entered | |
 | Checkpoint | On Reached | |
 | Score | On Changed | Add (amount), Reset |
-| Collectible | On Collected | |
 | Timer | On Finished | Start, Stop, Reset |
-| Death Action | On Executed | Execute |
 | Interactable | On Interact | Enable, Disable |
-| Purchasable | On Purchased, On Refused | Buy |
-| Weapon | On Fired, On Hit, On Reloaded | Fire, Reload, Refill, Add Ammo |
-| Contact Damage | On Hit | |
-| Mover | On Opened, On Closed | Open, Close, Toggle |
-| Spawner | On Spawned | Spawn |
-| Wave Director | On Wave Started, On Wave Cleared, On Enemy Killed, On Victory | Start |
-| Animator | On Finished | Attack, Hit |
+| Spawner | On Spawned | Spawn (count) |
+| Animator | On Finished | Attack, Hit, Die |
 | Game Flow | | End Game, Restart (delay) |
 | UI Text | | Show, Hide |
 | Any object (on its Transform) | | Activate, Deactivate |
@@ -43,7 +35,7 @@ An object's links are in its `Bindings` component, in the order they run. This c
 
 ```json
 "Bindings": {"links": [
-  {"component": "Collectible", "event": "collected",
+  {"component": "Interactable", "event": "interacted",
    "target": "<uuid>", "targetComponent": "Score", "action": "add",
    "parameters": {"amount": 1}}
 ]}
@@ -69,6 +61,5 @@ Everything is referenced by stable identifier. An identifier this version of the
 
 ## Limitations
 
-- Parameters are fixed numbers. The amount carried by an event (the damage received, for example) cannot be passed on yet.
+- Parameters are fixed numbers.
 - Links are made on one selected object at a time.
-- Kill goes through damage: an active invulnerability blocks it.

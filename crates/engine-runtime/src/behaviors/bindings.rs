@@ -11,9 +11,6 @@ use std::collections::BTreeMap;
 use bevy::prelude::*;
 use engine_core::bindings::BindingsData;
 
-use super::health::{
-    DamageApplied, DamageKind, DamageRequest, Died, HealRequest, Healed, Health, ReviveRequest,
-};
 use super::world::{EnteredKillZone, ReachedCheckpoint};
 
 /// A behavior announces something. `component` and `event` are the
@@ -104,58 +101,28 @@ pub struct BindingStats {
 /// Every event a behavior really announces, as (component, event). The
 /// catalog must declare exactly these: a test compares the two.
 pub const EVENTS: &[(&str, &str)] = &[
-    ("Health", "damaged"),
-    ("Health", "healed"),
-    ("Health", "died"),
     ("KillZone", "entered"),
     ("Checkpoint", "reached"),
     ("Score", "changed"),
-    ("Collectible", "collected"),
     ("Timer", "finished"),
-    ("DeathAction", "executed"),
     ("Interactable", "interacted"),
-    ("Weapon", "fired"),
-    ("Weapon", "hit"),
-    ("Weapon", "reloaded"),
-    ("Mover", "opened"),
-    ("Mover", "closed"),
-    ("ContactDamage", "hit"),
     ("Animator", "finished"),
-    ("Purchasable", "purchased"),
-    ("Purchasable", "refused"),
     ("Spawner", "spawned"),
-    ("WaveDirector", "waveStarted"),
-    ("WaveDirector", "waveCleared"),
-    ("WaveDirector", "enemyKilled"),
-    ("WaveDirector", "victory"),
 ];
 
 /// Every action a behavior really runs, as (component, action).
 pub const ACTIONS: &[(&str, &str)] = &[
-    ("Health", "damage"),
-    ("Health", "heal"),
-    ("Health", "kill"),
-    ("Health", "revive"),
     ("Score", "add"),
     ("Score", "reset"),
     ("Timer", "start"),
     ("Timer", "stop"),
     ("Timer", "reset"),
-    ("DeathAction", "execute"),
-    ("Weapon", "fire"),
-    ("Weapon", "reload"),
-    ("Weapon", "refill"),
-    ("Weapon", "addAmmo"),
-    ("Mover", "open"),
-    ("Mover", "close"),
-    ("Mover", "toggle"),
     ("Animator", "attack"),
     ("Animator", "hit"),
-    ("Purchasable", "buy"),
+    ("Animator", "die"),
     ("Interactable", "enable"),
     ("Interactable", "disable"),
     ("Spawner", "spawn"),
-    ("WaveDirector", "start"),
     ("Transform", "activate"),
     ("Transform", "deactivate"),
     ("GameFlow", "end"),
@@ -171,21 +138,13 @@ impl Plugin for BindingsPlugin {
         app.add_message::<BehaviorEvent>()
             .add_message::<ActionRequest>()
             .init_resource::<BindingStats>()
-            // Before Health applies its requests of the step.
-            .add_systems(
-                FixedUpdate,
-                ask_health.before(super::health::apply_health_requests),
-            )
             .add_systems(Last, (announce_built_ins, run_links).chain());
     }
 }
 
-/// Health and the zones announce with their own typed messages: say the
-/// same thing in the words of the catalog.
+/// The zones announce with their own typed messages: say the same thing in
+/// the words of the catalog.
 fn announce_built_ins(
-    mut damaged: MessageReader<DamageApplied>,
-    mut healed: MessageReader<Healed>,
-    mut died: MessageReader<Died>,
     mut entered: MessageReader<EnteredKillZone>,
     mut reached: MessageReader<ReachedCheckpoint>,
     mut events: MessageWriter<BehaviorEvent>,
@@ -197,16 +156,6 @@ fn announce_built_ins(
             event,
         });
     };
-    // In the order things happen to one object: hurt, then dead.
-    for message in damaged.read() {
-        say(message.target, "Health", "damaged");
-    }
-    for message in healed.read() {
-        say(message.target, "Health", "healed");
-    }
-    for message in died.read() {
-        say(message.entity, "Health", "died");
-    }
     for message in entered.read() {
         say(message.zone, "KillZone", "entered");
     }
@@ -255,51 +204,6 @@ fn run_links(
                 action: link.action.clone(),
                 parameters: link.parameters.clone(),
             });
-        }
-    }
-}
-
-/// The actions of Health, as the requests Health already understands. A
-/// target without Health, or with it switched off, ignores them.
-fn ask_health(
-    mut requests: MessageReader<ActionRequest>,
-    healths: Query<&Health>,
-    mut damage: MessageWriter<DamageRequest>,
-    mut heal: MessageWriter<HealRequest>,
-    mut revive: MessageWriter<ReviveRequest>,
-) {
-    for request in requests.read() {
-        if request.component != "Health" {
-            continue;
-        }
-        let target = request.target;
-        let amount = request.number("amount").unwrap_or(0.0);
-        match request.action.as_str() {
-            "damage" => {
-                damage.write(DamageRequest {
-                    target,
-                    source: None,
-                    amount,
-                    kind: DamageKind::Generic,
-                });
-            }
-            "heal" => {
-                heal.write(HealRequest { target, amount });
-            }
-            "kill" => {
-                if let Ok(health) = healths.get(target) {
-                    damage.write(DamageRequest {
-                        target,
-                        source: None,
-                        amount: health.max(),
-                        kind: DamageKind::Generic,
-                    });
-                }
-            }
-            "revive" => {
-                revive.write(ReviveRequest { target });
-            }
-            _ => {}
         }
     }
 }

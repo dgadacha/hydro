@@ -8,13 +8,12 @@ Un volume où un personnage ne doit pas rester : un trou, le vide sous un niveau
 
 | Propriété | Clé | Défaut | Effet |
 | --- | --- | --- | --- |
-| Mode | `mode` | Respawn | Respawn : le personnage est remis à son dernier Checkpoint, ou là où la scène le place s'il n'en a atteint aucun. Kill : il perd toute sa vie |
+| Mode | `mode` | Respawn | le seul mode : le personnage est remis à son dernier Checkpoint, ou là où la scène le place s'il n'en a atteint aucun |
 
 ## Dans le jeu
 
 - Concerne les objets qui ont un Character Motor.
-- En mode Respawn, le personnage est remis à l'arrêt : sa vitesse repart de zéro.
-- En mode Kill, le personnage qui a un Health meurt, une fois ; la suite dépend de ce qui réagira à sa mort. Un personnage sans Health est remis au point de réapparition, pour ne jamais tomber sans fin.
+- Le personnage est remis à l'arrêt : sa vitesse repart de zéro.
 - Événement : On Entered, quand un personnage entre.
 
 ## Limites

@@ -14,9 +14,9 @@ Pendant le jeu, le titre de la fenêtre indique « Playing » et le viewport est
 
 ## La scène n'est jamais touchée
 
-Le jeu tourne sur une **copie** de la scène. Ce qui se passe pendant la partie (une caisse détruite, un joueur déplacé, un score) disparaît au Stop : la scène revient exactement comme avant.
+Le jeu tourne sur une **copie** de la scène. Ce qui se passe pendant la partie (une porte ouverte, un joueur déplacé, un score) disparaît au Stop : la scène revient exactement comme avant.
 
-Pour la même raison, l'inspecteur est en lecture seule pendant le jeu. Il affiche en haut de chaque composant les **valeurs en direct** : santé, munitions, vitesse, temps d'un Timer, texte d'un UI Text…
+Pour la même raison, l'inspecteur est en lecture seule pendant le jeu. Il affiche en haut de chaque composant les **valeurs en direct** : score, vitesse, temps d'un Timer, texte d'un UI Text…
 
 Une valeur tapée dans un champ juste avant ⌘R est enregistrée avant que le jeu démarre.
 
@@ -30,7 +30,7 @@ Une valeur tapée dans un champ juste avant ⌘R est enregistrée avant que le j
 
 L'onglet **Console** du panneau du bas liste, dans l'ordre et avec l'heure du jeu :
 
-- chaque événement des comportements : `Game › Wave Director › On Wave Started`, `Walker › Health › On Died` ;
+- chaque événement des comportements : `Game › Timer › On Finished`, `Spawn Point › Spawner › On Spawned` ;
 - les avertissements et erreurs du moteur, comme un prefab illisible.
 
 Une liaison qui ne se déclenche pas ? Regardez si son événement apparaît. **Filter messages** et le menu à côté (All, Events, Warnings and Errors) réduisent la liste. La console reste lisible après Stop et se vide quand la partie suivante commence.

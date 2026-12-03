@@ -20,11 +20,11 @@ fn zombie_prefab() -> PrefabFile {
         {{"id": "{root}", "name": "Zombie", "components": {{
             "Transform": {{}},
             "Collider": {{"shape": {{"capsule": {{"radius": 0.35, "height": 1.8}}}}, "layer": "enemy"}},
-            "CharacterMotor": {{}}, "FollowTarget": {{}}, "Health": {{}}}}}},
+            "CharacterMotor": {{}}, "FollowTarget": {{}}, "Score": {{}}}}}},
         {{"id": "{bite}", "name": "Bite", "parent": "{root}", "components": {{
             "Transform": {{}},
-            "Bindings": {{"links": [{{"component": "Health", "event": "died", "target": "{root}",
-                "targetComponent": "Health", "action": "kill"}}]}}}}}}]}}"#
+            "Bindings": {{"links": [{{"component": "Score", "event": "changed", "target": "{root}",
+                "targetComponent": "Score", "action": "reset"}}]}}}}}}]}}"#
     ))
     .unwrap()
 }

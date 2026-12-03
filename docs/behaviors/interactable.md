@@ -2,7 +2,7 @@
 
 Identifier: `hydro.interactable`, version 1. Category: Gameplay.
 
-Something the player can use: a button, a lever. What it triggers is decided by its [links](links.md). It cannot be combined with Character Motor, First Person Controller, Kill Zone, Checkpoint or Collectible.
+Something the player can use: a button, a lever. What it triggers is decided by its [links](links.md). It cannot be combined with Character Motor, First Person Controller, Kill Zone or Checkpoint.
 
 | Property | Key | Default | Rule |
 | --- | --- | --- | --- |
@@ -17,7 +17,7 @@ Something the player can use: a button, a lever. What it triggers is decided by 
 
 **Event:** On Interact.
 
-**Actions:** Enable and Disable. Disabled, it can no longer be used and its prompt no longer shows: a door already paid for, a lever used once. Enable makes it usable again.
+**Actions:** Enable and Disable. Disabled, it can no longer be used and its prompt no longer shows: a lever used once, a door already open. Enable makes it usable again.
 
 ## Prompt
 

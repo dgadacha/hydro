@@ -2,7 +2,7 @@
 
 Identifiant : `hydro.interactable`, version 1. Catégorie : Gameplay.
 
-Quelque chose que le joueur peut utiliser : un bouton, un levier. Ce que cela déclenche se décide par ses [liaisons](links.md). Il ne cohabite pas avec Character Motor, First Person Controller, Kill Zone, Checkpoint ni Collectible.
+Quelque chose que le joueur peut utiliser : un bouton, un levier. Ce que cela déclenche se décide par ses [liaisons](links.md). Il ne cohabite pas avec Character Motor, First Person Controller, Kill Zone ni Checkpoint.
 
 | Propriété | Clé | Défaut | Règle |
 | --- | --- | --- | --- |
@@ -17,7 +17,7 @@ Quelque chose que le joueur peut utiliser : un bouton, un levier. Ce que cela d�
 
 **Événement :** On Interact.
 
-**Actions :** Enable et Disable. Désactivé, il ne peut plus être utilisé et son texte ne s'affiche plus : une porte déjà payée, un levier à usage unique. Enable le rend de nouveau utilisable.
+**Actions :** Enable et Disable. Désactivé, il ne peut plus être utilisé et son texte ne s'affiche plus : un levier à usage unique, une porte déjà ouverte. Enable le rend de nouveau utilisable.
 
 ## Invite
 

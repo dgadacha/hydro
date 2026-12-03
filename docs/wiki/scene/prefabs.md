@@ -2,7 +2,7 @@
 
 [Home](../../index.md) › Building a Scene
 
-A **prefab** is an object saved with everything below it, to be placed again later: a zombie with its body and its bite, a crate, a lamp. It is a file of the project, `assets/prefabs/<name>.prefab.json`, listed in the **Assets** panel.
+A **prefab** is an object saved with everything below it, to be placed again later: a zombie with its body, a crate, a lamp. It is a file of the project, `assets/prefabs/<name>.prefab.json`, listed in the **Assets** panel.
 
 ## Create a Prefab
 
@@ -28,7 +28,7 @@ The prefab with the name of the object is replaced. What is created from it from
 
 ## What a Prefab Can Point At
 
-A prefab only points at its own objects. A bite can hurt "its" zombie, a link can ask an action of a child: in each copy, these references point at the objects of that copy.
+A prefab only points at its own objects. A link can ask an action of a child, such as the Animator of its body: in each copy, these references point at the objects of that copy.
 
 A reference to an object outside the prefab (a Follow Target aimed at the player, a link toward the Game Flow of the scene) is left empty in the prefab. Studio lists them when it saves. The object in the scene is not changed.
 

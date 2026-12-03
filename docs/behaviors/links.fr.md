@@ -1,6 +1,6 @@
 # Liaisons événement → action
 
-Quand un comportement d'un objet annonce un événement, une liaison demande une action à un comportement d'un autre objet. Exemple : quand cette pièce est ramassée, ajouter 1 au score de « Game ».
+Quand un comportement d'un objet annonce un événement, une liaison demande une action à un comportement d'un autre objet. Exemple : quand le joueur touche cette pièce, ajouter 1 au score de « Game ».
 
 Ce n'est pas un langage visuel : une liaison relie un événement à une action, avec des paramètres fixes.
 
@@ -16,21 +16,13 @@ Un lien qui ne tournera pas porte un avertissement et dit pourquoi : cible suppr
 
 | Comportement | Événements | Actions |
 | --- | --- | --- |
-| Health | On Damaged, On Healed, On Died | Damage (amount), Heal (amount), Kill, Revive |
 | Kill Zone | On Entered | |
 | Checkpoint | On Reached | |
 | Score | On Changed | Add (amount), Reset |
-| Collectible | On Collected | |
 | Timer | On Finished | Start, Stop, Reset |
-| Death Action | On Executed | Execute |
 | Interactable | On Interact | Enable, Disable |
-| Purchasable | On Purchased, On Refused | Buy |
-| Weapon | On Fired, On Hit, On Reloaded | Fire, Reload, Refill, Add Ammo |
-| Contact Damage | On Hit | |
-| Mover | On Opened, On Closed | Open, Close, Toggle |
-| Spawner | On Spawned | Spawn |
-| Wave Director | On Wave Started, On Wave Cleared, On Enemy Killed, On Victory | Start |
-| Animator | On Finished | Attack, Hit |
+| Spawner | On Spawned | Spawn (count) |
+| Animator | On Finished | Attack, Hit, Die |
 | Game Flow | | End Game, Restart (delay) |
 | UI Text | | Show, Hide |
 | Tout objet (sur son Transform) | | Activate, Deactivate |
@@ -43,7 +35,7 @@ Les liaisons d'un objet sont dans son composant `Bindings`, dans l'ordre où ell
 
 ```json
 "Bindings": {"links": [
-  {"component": "Collectible", "event": "collected",
+  {"component": "Interactable", "event": "interacted",
    "target": "<uuid>", "targetComponent": "Score", "action": "add",
    "parameters": {"amount": 1}}
 ]}
@@ -69,6 +61,5 @@ Tout est désigné par identifiant stable. Un identifiant que cette version du m
 
 ## Limites
 
-- Les paramètres sont des nombres fixes. La quantité portée par un événement (les dégâts reçus, par exemple) ne se transmet pas encore.
+- Les paramètres sont des nombres fixes.
 - Une liaison se fait sur un seul objet sélectionné à la fois.
-- Kill passe par les dégâts : une invulnérabilité en cours le bloque.

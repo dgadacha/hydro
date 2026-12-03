@@ -205,8 +205,8 @@ mod tests {
     /// player.
     fn scene() -> SceneFile {
         let link = |target: u128| {
-            serde_json::json!({"links": [{"component": "Health", "event": "died", "target": id(target),
-                "targetComponent": "Health", "action": "kill"}]})
+            serde_json::json!({"links": [{"component": "Score", "event": "changed", "target": id(target),
+                "targetComponent": "Score", "action": "reset"}]})
         };
         SceneFile {
             objects: vec![
@@ -214,7 +214,7 @@ mod tests {
                     4,
                     "Player",
                     None,
-                    serde_json::json!({"Transform": {}, "Health": {}}),
+                    serde_json::json!({"Transform": {}, "Score": {}}),
                 ),
                 object(
                     1,
@@ -222,7 +222,7 @@ mod tests {
                     None,
                     serde_json::json!({
                         "Transform": {"position": [3, 1, -2], "scale": [2, 2, 2]},
-                        "Health": {},
+                        "Score": {},
                         "FollowTarget": {"target": id(4)},
                         "Bindings": link(4),
                     }),
@@ -233,7 +233,7 @@ mod tests {
                     "Bite",
                     Some(1),
                     serde_json::json!({
-                        "Transform": {}, "Health": {}, "Bindings": link(1),
+                        "Transform": {}, "Score": {}, "Bindings": link(1),
                     }),
                 ),
             ],

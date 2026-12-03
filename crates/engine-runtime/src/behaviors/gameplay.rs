@@ -1,17 +1,13 @@
-//! Small gameplay behaviors that links tie together: Score counts,
-//! Collectible is picked up, Timer says when time is up.
+//! Small gameplay behaviors that links tie together: Score counts, Timer
+//! says when time is up, Interactable is used by the player.
 
 use bevy::prelude::*;
 use bevy_rapier3d::prelude::*;
-use engine_core::components::{
-    Affects, CollectibleData, InteractMode, InteractableData, PurchasableData, ScoreData,
-    TimerData, TimerMode,
-};
+use engine_core::components::{InteractMode, InteractableData, ScoreData, TimerData, TimerMode};
 
 use super::bindings::{ActionRequest, BehaviorEvent};
 use super::input::{MoveIntent, PlayerInput};
 use super::motor::CharacterMotor;
-use super::world::{Layer, concerns};
 
 /// The furthest a score goes, either way.
 pub const SCORE_LIMIT: i64 = 999_999_999;
@@ -42,28 +38,6 @@ impl Score {
         let changed = value != self.value;
         self.value = value;
         changed
-    }
-}
-
-/// Runtime state of the `Collectible` component.
-#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Collectible {
-    pub consume: bool,
-    pub affects: Affects,
-    collected: bool,
-}
-
-impl Collectible {
-    pub fn new(data: &CollectibleData) -> Self {
-        Self {
-            consume: data.consume,
-            affects: data.affects,
-            collected: false,
-        }
-    }
-
-    pub fn is_collected(&self) -> bool {
-        self.collected
     }
 }
 
@@ -127,32 +101,6 @@ impl Interactable {
     }
 }
 
-/// Runtime state of the `Purchasable` component.
-#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Purchasable {
-    pub price: i64,
-    /// The object whose Score is spent.
-    pub wallet: Option<Entity>,
-    pub once: bool,
-    bought: bool,
-}
-
-impl Purchasable {
-    pub fn new(data: &PurchasableData, wallet: Option<Entity>) -> Self {
-        Self {
-            price: i64::from(data.price),
-            wallet,
-            once: data.once,
-            bought: false,
-        }
-    }
-
-    /// Bought at least once in this game.
-    pub fn is_bought(&self) -> bool {
-        self.bought
-    }
-}
-
 /// The entities an Interactable is looked for among: where it is, what it
 /// is, and whether its collider is switched off (a deactivated object).
 pub(crate) type InteractableItem<'a> = (Entity, &'a GlobalTransform, &'a Interactable, bool);
@@ -197,11 +145,10 @@ impl Plugin for GameplayPlugin {
         app.add_systems(
             FixedUpdate,
             (
-                (run_score_actions, run_purchases).chain(),
+                run_score_actions,
                 run_interactable_actions,
                 run_timers,
                 // After the physics step that detected the contact.
-                collect.after(PhysicsSet::Writeback),
                 press_interactables,
                 walk_into_interactables.after(PhysicsSet::Writeback),
             ),
@@ -242,64 +189,6 @@ fn run_score_actions(
                 component: "Score",
                 event: "changed",
             });
-        }
-    }
-}
-
-/// Buy: the price leaves the Wallet's Score and the purchase is announced,
-/// in one step; without enough points, nothing is taken and the refusal is
-/// announced. Requests are handled one after the other: two purchases in
-/// the same step cannot spend the same points.
-fn run_purchases(
-    mut requests: MessageReader<ActionRequest>,
-    mut purchasables: Query<&mut Purchasable>,
-    mut scores: Query<&mut Score>,
-    mut events: MessageWriter<BehaviorEvent>,
-) {
-    for request in requests.read() {
-        if request.component != "Purchasable" || request.action != "buy" {
-            continue;
-        }
-        let Ok(mut item) = purchasables.get_mut(request.target) else {
-            continue;
-        };
-        if item.once && item.bought {
-            continue;
-        }
-        let paid = item
-            .wallet
-            .and_then(|wallet| scores.get_mut(wallet).ok().map(|score| (wallet, score)))
-            .filter(|(_, score)| score.value >= item.price)
-            .map(|(wallet, mut score)| {
-                let left = score.value - item.price;
-                (wallet, score.set(left))
-            });
-        match paid {
-            Some((wallet, changed)) => {
-                item.bought = true;
-                if changed {
-                    events.write(BehaviorEvent {
-                        source: wallet,
-                        component: "Score",
-                        event: "changed",
-                    });
-                }
-                events.write(BehaviorEvent {
-                    source: request.target,
-                    component: "Purchasable",
-                    event: "purchased",
-                });
-            }
-            None => {
-                if item.wallet.is_some_and(|wallet| !scores.contains(wallet)) {
-                    warn!("Purchasable: its Wallet has no Score to spend");
-                }
-                events.write(BehaviorEvent {
-                    source: request.target,
-                    component: "Purchasable",
-                    event: "refused",
-                });
-            }
         }
     }
 }
@@ -364,45 +253,6 @@ fn run_timers(
                 component: "Timer",
                 event: "finished",
             });
-        }
-    }
-}
-
-/// A character touching a collectible collects it, once.
-fn collect(
-    mut commands: Commands,
-    mut collisions: MessageReader<CollisionEvent>,
-    mut collectibles: Query<&mut Collectible>,
-    characters: Query<Option<&Layer>, With<CharacterMotor>>,
-    mut events: MessageWriter<BehaviorEvent>,
-) {
-    for event in collisions.read() {
-        let CollisionEvent::Started(a, b, _) = *event else {
-            continue;
-        };
-        for (item, other) in [(a, b), (b, a)] {
-            let Ok(layer) = characters.get(other) else {
-                continue;
-            };
-            let Ok(mut collectible) = collectibles.get_mut(item) else {
-                continue;
-            };
-            if collectible.collected || !concerns(collectible.affects, layer) {
-                continue;
-            }
-            collectible.collected = true;
-            events.write(BehaviorEvent {
-                source: item,
-                component: "Collectible",
-                event: "collected",
-            });
-            if collectible.consume {
-                // Gone from the game, but still an object: what points at it
-                // keeps pointing at something.
-                commands
-                    .entity(item)
-                    .insert((Visibility::Hidden, ColliderDisabled));
-            }
         }
     }
 }

@@ -11,7 +11,6 @@ The crosshair at the exact center of the screen: four bars around a gap. The edi
 | Gap | `gap` | 4 pt | gap at the center, from 0 to 200 |
 | Color | `color` | white at 90% | |
 
-- The center of the screen is the point a Weapon aims at with Aim set to Camera.
 - It disappears with its object.
 
-Limitation: a single shape, the cross. No dot, no circle, no spread while firing.
+Limitation: a single shape, the cross. No dot, no circle.

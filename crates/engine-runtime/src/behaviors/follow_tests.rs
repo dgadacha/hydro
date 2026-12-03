@@ -3,7 +3,6 @@
 
 use bevy::prelude::*;
 
-use super::health::{DamageKind, DamageRequest, ReviveRequest};
 use super::tests::{id, key, motor, object, player, position, run, solid, world};
 use super::*;
 use crate::scene::ObjectIndex;
@@ -141,28 +140,36 @@ fn without_a_target_it_follows_the_nearest_player() {
     );
 }
 
+/// Switches an object on or off, as a link would.
+fn switch(app: &mut App, target: Entity, on: bool) {
+    app.world_mut().write_message(ActionRequest {
+        target,
+        component: "Transform".into(),
+        action: if on { "activate" } else { "deactivate" }.into(),
+        parameters: Default::default(),
+    });
+}
+
 #[test]
-fn a_dead_target_is_not_followed_and_a_new_life_is() {
+fn a_switched_off_target_is_not_followed_until_it_is_switched_on() {
     let mut app = world(
         60.0,
-        r#"{},"Health":{}"#,
+        "{}",
         &[zombie(ZOMBIE, [0.0, 0.95, -10.0], "{}", "{}")],
     );
     run(&mut app, 0.5, 60.0);
     assert!(follower(&app, ZOMBIE).0.is_chasing());
     let me = player(&app);
-    app.world_mut().write_message(DamageRequest {
-        target: me,
-        source: None,
-        amount: 1000.0,
-        kind: DamageKind::Generic,
-    });
+    switch(&mut app, me, false);
     run(&mut app, 0.5, 60.0);
     let (chase, speed) = follower(&app, ZOMBIE);
-    assert!(!chase.is_chasing() && speed < 0.01, "the player is dead");
-    app.world_mut().write_message(ReviveRequest { target: me });
+    assert!(
+        !chase.is_chasing() && speed < 0.01,
+        "the player is switched off"
+    );
+    switch(&mut app, me, true);
     run(&mut app, 0.5, 60.0);
-    assert!(follower(&app, ZOMBIE).0.is_chasing(), "alive again");
+    assert!(follower(&app, ZOMBIE).0.is_chasing(), "on again");
 }
 
 #[test]
@@ -234,102 +241,24 @@ fn the_inspector_shows_whether_it_chases() {
     let _ = motor(&app);
 }
 
-/// A zombie bites through a child volume that moves with it: the player
-/// it reaches loses health once per interval. Both characters are
-/// kinematic bodies, a pair the physics engine leaves out by default.
-#[test]
-fn a_bite_carried_by_a_walking_zombie_hurts_the_player_it_reaches() {
-    const BITE: u128 = 51;
-    // The player of these tests is not on the Player layer: Anything.
-    let bite = object(
-        BITE,
-        "Bite",
-        [0.0, 0.0, 0.0],
-        r#","Collider":{"shape":{"box":{"size":[1.2,1.8,1.2]}}},"ContactDamage":{"damage":20}"#,
-    )
-    .replace(r#""parent":null"#, &format!(r#""parent":"{}""#, id(ZOMBIE)));
-    let mut app = world(
-        60.0,
-        r#"{},"Health":{}"#,
-        &[zombie(ZOMBIE, [0.0, 0.95, -6.0], "{}", "{}"), bite],
-    );
-    // About 2 s to walk the 5 m, then bites at once and every second.
-    run(&mut app, 4.0, 60.0);
-    let health = app.world().get::<Health>(player(&app)).unwrap().current();
-    assert!(
-        (40.0..=80.0).contains(&health),
-        "the bite never reached the player, or too often: {health}"
-    );
-}
-
-/// A zombie that dies stops where it is and its bite stops hurting, even
-/// while its Death Action waits before taking it away.
-#[test]
-fn a_dead_zombie_stops_walking_and_biting() {
-    const BITE: u128 = 51;
-    let bite = object(
-        BITE,
-        "Bite",
-        [0.0, 0.0, 0.0],
-        r#","Collider":{"shape":{"box":{"size":[1.2,1.8,1.2]}}},"ContactDamage":{"damage":20}"#,
-    )
-    .replace(r#""parent":null"#, &format!(r#""parent":"{}""#, id(ZOMBIE)));
-    let zombie = zombie(ZOMBIE, [0.0, 0.95, -4.0], "{}", "{}").replace(
-        r#""FollowTarget":{}"#,
-        r#""FollowTarget":{},"Health":{},"DeathAction":{"mode":"destroy","delay":5}"#,
-    );
-    let mut app = world(60.0, r#"{},"Health":{}"#, &[zombie, bite]);
-    // It reaches the player and bites.
-    run(&mut app, 2.0, 60.0);
-    let bitten = app.world().get::<Health>(player(&app)).unwrap().current();
-    assert!(bitten < 100.0, "the zombie should have bitten first");
-    let target = entity(&app, ZOMBIE);
-    app.world_mut().write_message(DamageRequest {
-        target,
-        amount: 500.0,
-        source: None,
-        kind: DamageKind::Weapon,
-    });
-    run(&mut app, 0.1, 60.0);
-    let fallen = place(&app, ZOMBIE);
-    // The player walks away and back: a dead zombie neither follows nor bites.
-    run(&mut app, 3.0, 60.0);
-    let now = place(&app, ZOMBIE);
-    assert!(
-        flat_distance(fallen, now) < 0.05,
-        "a dead zombie walked {} m",
-        flat_distance(fallen, now)
-    );
-    assert!(!follower(&app, ZOMBIE).0.is_chasing());
-    assert_eq!(
-        app.world().get::<Health>(player(&app)).unwrap().current(),
-        bitten,
-        "a dead zombie bit"
-    );
-}
-
 /// Killed on its way, a zombie does not slide on toward the player.
 #[test]
-fn a_zombie_killed_while_walking_stops_there() {
-    let zombie = zombie(ZOMBIE, [0.0, 0.95, -10.0], "{}", "{}").replace(
-        r#""FollowTarget":{}"#,
-        r#""FollowTarget":{},"Health":{},"DeathAction":{"mode":"destroy","delay":5}"#,
+fn a_follower_switched_off_while_walking_stops_there() {
+    let mut app = world(
+        60.0,
+        "{}",
+        &[zombie(ZOMBIE, [0.0, 0.95, -10.0], "{}", "{}")],
     );
-    let mut app = world(60.0, "{}", &[zombie]);
     run(&mut app, 0.5, 60.0);
     let target = entity(&app, ZOMBIE);
-    app.world_mut().write_message(DamageRequest {
-        target,
-        amount: 500.0,
-        source: None,
-        kind: DamageKind::Weapon,
-    });
+    switch(&mut app, target, false);
     // The motor slows down over a few steps, then nothing more.
     run(&mut app, 0.5, 60.0);
     let stopped = place(&app, ZOMBIE);
     run(&mut app, 2.0, 60.0);
     let slid = flat_distance(stopped, place(&app, ZOMBIE));
-    assert!(slid < 0.02, "a dead zombie slid {slid} m");
+    assert!(slid < 0.02, "a switched-off follower slid {slid} m");
+    assert!(!follower(&app, ZOMBIE).0.is_chasing());
 }
 
 /// A wall across the way, from x = -10 to x = 4 at z = -4: the zombie
@@ -372,13 +301,10 @@ fn a_zombie_goes_round_a_wall_to_reach_the_player() {
 #[test]
 fn a_zombie_waits_behind_a_closed_door_and_comes_through_once_it_opens() {
     // A wall from one edge of the floor to the other, with a door at
-    // x = 4..6 that slides up when asked.
+    // x = 4..6 that is switched off to open the way.
     let left = solid(60, "Left", [-48.0, 1.5, -4.0], [104.0, 3.0, 0.5]);
     let right = solid(61, "Right", [53.0, 1.5, -4.0], [94.0, 3.0, 0.5]);
-    let door = solid(62, "Door", [5.0, 1.5, -4.0], [2.0, 3.0, 0.5]).replace(
-        r#""Collider":"#,
-        r#""Mover":{"offset":[0,4,0],"duration":0.5},"Collider":"#,
-    );
+    let door = solid(62, "Door", [5.0, 1.5, -4.0], [2.0, 3.0, 0.5]);
     let mut app = world(
         60.0,
         "{}",
@@ -392,13 +318,8 @@ fn a_zombie_waits_behind_a_closed_door_and_comes_through_once_it_opens() {
     run(&mut app, 6.0, 60.0);
     assert!(place(&app, ZOMBIE).z < -4.0, "closed: no way through");
 
-    let target = entity(&app, 62);
-    app.world_mut().write_message(ActionRequest {
-        target,
-        component: "Mover".into(),
-        action: "open".into(),
-        parameters: Default::default(),
-    });
+    let door = entity(&app, 62);
+    switch(&mut app, door, false);
     run(&mut app, 12.0, 60.0);
     let player = position(&mut app);
     let distance = flat_distance(place(&app, ZOMBIE), player);

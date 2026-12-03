@@ -60,8 +60,7 @@ An object's icon tells you what it is for:
 | Aa | a text on screen (UI Text) |
 | crosshair | a crosshair (Crosshair) |
 | checkered flag | Game Flow |
-| heart | an object with health (Health) |
-| star, flag, octagon, flame, hand | Collectible, Checkpoint, Kill Zone, Contact Damage, Interactable |
+| flag, octagon, hand | Checkpoint, Kill Zone, Interactable |
 | timer, # | Timer, Score |
 | cube | a visible object |
 | dotted square | an invisible volume (Collider only) |

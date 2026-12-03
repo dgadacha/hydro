@@ -2,7 +2,7 @@
 
 Identifier: `hydro.spawner`, version 1. Category: Gameplay.
 
-Creates copies of a [prefab](../wiki/scene/prefabs.md) around its object when asked: by a [link](links.md), or by a Wave Director. Put one at each place enemies come from, on an empty object.
+Creates copies of a [prefab](../wiki/scene/prefabs.md) around its object when a [link](links.md) asks. Put one at each place enemies come from, on an empty object.
 
 | Property | Key | Default | Rule |
 | --- | --- | --- | --- |
@@ -16,12 +16,12 @@ Creates copies of a [prefab](../wiki/scene/prefabs.md) around its object when as
 - Copies belong to the game: Restart takes them away. During Play, the inspector shows "Spawned", the number of copies created.
 - Play refuses to start when the prefab is not chosen, or its file is missing or unreadable.
 
-## Example: a zombie each time the target is hit
+## Example: a zombie each time a button is pressed
 
-On an empty object **Spawn Point**: a **Spawner** with Prefab **Walker**, Radius 2. On the target: link **Health › On Damaged** → **Spawn Point › Spawner › Spawn**.
+On an empty object **Spawn Point**: a **Spawner** with Prefab **Walker**, Radius 2. On a **Button**: an [Interactable](interactable.md) with Prompt `E  CALL`, and the link **Interactable › On Interact** → **Spawn Point › Spawner › Spawn**.
 
 ## Limitations
 
-- No limit on the number of copies alive: the Wave Director takes care of it.
+- No limit on the number of copies alive.
 - Copies take the spawner's place, not its rotation.
 - A copy is not checked for room: in a wall, it is pushed out by the physics or stays stuck.

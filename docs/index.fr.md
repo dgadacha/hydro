@@ -31,10 +31,6 @@ Ce manuel explique comment créer un jeu dans Studio, sans écrire de code : con
 - [Jouer dans Studio](wiki/play-and-export/play.md)
 - [Exporter son jeu](wiki/play-and-export/export.md)
 
-## Tutoriels
-
-- [Un petit FPS : une cible, des munitions, une victoire](wiki/tutorials/first-fps.md)
-
 ## Aide
 
 - [Raccourcis clavier](wiki/help/shortcuts.md)

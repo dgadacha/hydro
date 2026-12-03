@@ -221,7 +221,7 @@ pub struct ColliderData {
     pub layer: CollisionLayer,
 }
 
-/// What kind of thing a collider is. Zones, checkpoints and collectibles
+/// What kind of thing a collider is. Zones and checkpoints
 /// can be told to react to one kind only.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -232,7 +232,7 @@ pub enum CollisionLayer {
     Enemy,
 }
 
-/// Which characters a zone, a checkpoint or a collectible reacts to.
+/// Which characters a zone, or a checkpoint reacts to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Affects {
@@ -302,43 +302,6 @@ pub const ENABLED_KEY: &str = "enabled";
 /// True unless the component data says `"enabled": false`.
 pub fn is_enabled(value: &serde_json::Value) -> bool {
     value.get(ENABLED_KEY).and_then(serde_json::Value::as_bool) != Some(false)
-}
-
-/// Hit points of an object. Anything can have health: a character, a crate, a door.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct HealthData {
-    /// Largest amount of health.
-    pub max: f32,
-    /// Health when the game starts. Above `max`, the game starts at `max`.
-    pub initial: f32,
-    /// Seconds without damage after each hit.
-    pub invulnerability: f32,
-}
-
-impl Default for HealthData {
-    fn default() -> Self {
-        Self {
-            max: 100.0,
-            initial: 100.0,
-            invulnerability: 0.0,
-        }
-    }
-}
-
-impl ComponentData for HealthData {
-    const NAME: &'static str = "Health";
-
-    fn validate(&self) -> Result<(), String> {
-        positive("max", self.max)?;
-        // `initial` may be above `max`: the game then starts at `max`. Refusing
-        // it would block lowering the maximum before the initial value.
-        positive("initial", self.initial)?;
-        if !(self.invulnerability.is_finite() && self.invulnerability >= 0.0) {
-            return Err("invulnerability must be 0 or more".into());
-        }
-        Ok(())
-    }
 }
 
 /// Moves an object like a character: it walks on the ground, climbs slopes
@@ -603,29 +566,6 @@ impl ComponentData for ScoreData {
     const NAME: &'static str = "Score";
 }
 
-/// Something a character picks up by touching it. Its collider becomes a
-/// trigger. It is collected once.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct CollectibleData {
-    /// Whether the object disappears once collected.
-    pub consume: bool,
-    pub affects: Affects,
-}
-
-impl Default for CollectibleData {
-    fn default() -> Self {
-        Self {
-            consume: true,
-            affects: Affects::default(),
-        }
-    }
-}
-
-impl ComponentData for CollectibleData {
-    const NAME: &'static str = "Collectible";
-}
-
 /// Which way a Timer counts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -708,143 +648,6 @@ impl ComponentData for FollowTargetData {
     }
 }
 
-/// Where a Weapon shoots from, and which way.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum WeaponAim {
-    /// From the object, the way it faces. For a character seen from above,
-    /// or a turret.
-    #[default]
-    Object,
-    /// From the active camera, the way it looks. For a first person view.
-    Camera,
-}
-
-/// Shoots in a straight line: the first solid thing on the way is hit at
-/// once. Held by the player (left mouse button), or fired by a link.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[serde(default, rename_all = "camelCase")]
-pub struct WeaponData {
-    pub aim: WeaponAim,
-    /// Health taken by one shot.
-    pub damage: f32,
-    /// Shots per second while the trigger is held.
-    pub fire_rate: f32,
-    /// Farthest a shot goes, in meters.
-    pub range: f32,
-    /// Shots before reloading. 0 never reloads.
-    pub magazine: u32,
-    /// Seconds a reload takes.
-    pub reload_time: f32,
-    /// Which characters it hurts. Anything solid stops a shot either way.
-    pub affects: Affects,
-    /// Reloads take from a reserve of ammo instead of an endless supply.
-    pub limited_reserve: bool,
-    /// Ammo in the reserve when the game starts, outside the magazine.
-    pub reserve: u32,
-    /// Most ammo the reserve holds.
-    pub max_reserve: u32,
-}
-
-impl Default for WeaponData {
-    fn default() -> Self {
-        Self {
-            aim: WeaponAim::default(),
-            damage: 25.0,
-            fire_rate: 4.0,
-            range: 50.0,
-            magazine: 12,
-            reload_time: 1.2,
-            affects: Affects::default(),
-            limited_reserve: false,
-            reserve: 48,
-            max_reserve: 96,
-        }
-    }
-}
-
-impl ComponentData for WeaponData {
-    const NAME: &'static str = "Weapon";
-
-    fn validate(&self) -> Result<(), String> {
-        positive("damage", self.damage)?;
-        positive("fireRate", self.fire_rate)?;
-        positive("range", self.range)?;
-        if !(self.reload_time.is_finite() && self.reload_time >= 0.0) {
-            return Err("reloadTime must be 0 or more".into());
-        }
-        if self.reserve > self.max_reserve {
-            return Err("reserve must be maxReserve or less".into());
-        }
-        Ok(())
-    }
-}
-
-/// Hurts what stays in its volume, at most once per interval for each
-/// target. Its collider becomes a trigger.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct ContactDamageData {
-    /// Health taken each time.
-    pub damage: f32,
-    /// Seconds between two hits on the same target.
-    pub interval: f32,
-    pub affects: Affects,
-}
-
-impl Default for ContactDamageData {
-    fn default() -> Self {
-        Self {
-            damage: 10.0,
-            interval: 1.0,
-            affects: Affects::default(),
-        }
-    }
-}
-
-impl ComponentData for ContactDamageData {
-    const NAME: &'static str = "ContactDamage";
-
-    fn validate(&self) -> Result<(), String> {
-        positive("damage", self.damage)?;
-        positive("interval", self.interval)
-    }
-}
-
-/// What a Death Action does to its object.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum DeathMode {
-    /// Hidden and out of the simulation, but still there.
-    #[default]
-    Disable,
-    /// Removed from the game, with everything under it.
-    Destroy,
-    /// Given a new life where it started, or at its last checkpoint.
-    Respawn,
-}
-
-/// What happens to an object when its Health reaches zero.
-#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
-#[serde(default)]
-pub struct DeathActionData {
-    pub mode: DeathMode,
-    /// Seconds between the death and what follows.
-    pub delay: f32,
-}
-
-impl ComponentData for DeathActionData {
-    const NAME: &'static str = "DeathAction";
-
-    fn validate(&self) -> Result<(), String> {
-        if self.delay.is_finite() && self.delay >= 0.0 {
-            Ok(())
-        } else {
-            Err("delay must be 0 or more".into())
-        }
-    }
-}
-
 /// How an Interactable is used.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -895,38 +698,7 @@ impl ComponentData for InteractableData {
     }
 }
 
-/// Moves its object by an offset and back, smoothly: a door that slides
-/// open, a bridge that comes down, a hidden wall. Asked by links.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct MoverData {
-    /// Where the object goes when opened, from where it starts, in meters,
-    /// in the space of its parent.
-    pub offset: [f32; 3],
-    /// Seconds a move takes.
-    pub duration: f32,
-}
-
-impl Default for MoverData {
-    fn default() -> Self {
-        Self {
-            offset: [0.0, 4.0, 0.0],
-            duration: 1.0,
-        }
-    }
-}
-
-impl ComponentData for MoverData {
-    const NAME: &'static str = "Mover";
-
-    fn validate(&self) -> Result<(), String> {
-        finite("offset", &self.offset)?;
-        positive("duration", self.duration)
-    }
-}
-
-/// Creates copies of a prefab around its object when asked: by a link, or
-/// by a Wave Director.
+/// Creates copies of a prefab around its object when asked by a link.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct SpawnerData {
@@ -965,68 +737,6 @@ impl ComponentData for SpawnerData {
         }
         if !(self.radius.is_finite() && self.radius >= 0.0) {
             return Err("radius must be 0 or more".into());
-        }
-        Ok(())
-    }
-}
-
-/// Runs waves of enemies through the active Spawners of the scene: each
-/// wave bigger than the last, a break between them, a victory after the
-/// last one.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[serde(default, rename_all = "camelCase")]
-pub struct WaveDirectorData {
-    /// Waves to clear for the victory; 0 for no end.
-    pub waves: u32,
-    /// Enemies of the first wave.
-    pub first_wave: u32,
-    /// Enemies added at each wave after the first.
-    pub per_wave: u32,
-    /// Enemies of a wave alive at the same time, at most.
-    pub max_alive: u32,
-    /// Seconds between two enemies.
-    pub spawn_interval: f32,
-    /// Seconds between the end of a wave and the next one.
-    pub break_time: f32,
-    /// Seconds before the first wave.
-    pub start_delay: f32,
-    /// Starts by itself when the game starts; otherwise, with its Start action.
-    pub auto_start: bool,
-}
-
-impl Default for WaveDirectorData {
-    fn default() -> Self {
-        Self {
-            waves: 3,
-            first_wave: 5,
-            per_wave: 3,
-            max_alive: 20,
-            spawn_interval: 1.5,
-            break_time: 10.0,
-            start_delay: 3.0,
-            auto_start: true,
-        }
-    }
-}
-
-impl ComponentData for WaveDirectorData {
-    const NAME: &'static str = "WaveDirector";
-
-    fn validate(&self) -> Result<(), String> {
-        if self.first_wave == 0 {
-            return Err("firstWave must be 1 or more".into());
-        }
-        if self.max_alive == 0 {
-            return Err("maxAlive must be 1 or more".into());
-        }
-        positive("spawnInterval", self.spawn_interval)?;
-        for (label, value) in [
-            ("breakTime", self.break_time),
-            ("startDelay", self.start_delay),
-        ] {
-            if !(value.is_finite() && value >= 0.0) {
-                return Err(format!("{label} must be 0 or more"));
-            }
         }
         Ok(())
     }
@@ -1080,32 +790,6 @@ impl ComponentData for AnimatorData {
     }
 }
 
-/// Something bought with the points of a Score: a door, a weapon, ammo.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct PurchasableData {
-    /// Points taken when bought.
-    pub price: u32,
-    /// The object whose Score is spent.
-    pub wallet: Option<uuid::Uuid>,
-    /// Bought once only.
-    pub once: bool,
-}
-
-impl Default for PurchasableData {
-    fn default() -> Self {
-        Self {
-            price: 1000,
-            wallet: None,
-            once: true,
-        }
-    }
-}
-
-impl ComponentData for PurchasableData {
-    const NAME: &'static str = "Purchasable";
-}
-
 /// What a Kill Zone does to a character that enters it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -1113,9 +797,6 @@ pub enum KillZoneMode {
     /// Puts the character back at its last checkpoint.
     #[default]
     Respawn,
-    /// Takes all the health of the character; what happens next is up to
-    /// what listens to its death.
-    Kill,
 }
 
 /// A volume that characters must not stay in: a pit, the void under a
@@ -1171,7 +852,7 @@ pub enum UiAnchor {
 /// Longest text a UI Text accepts, in characters.
 pub const UI_TEXT_MAX_LENGTH: usize = 200;
 
-/// A line of text drawn over the game: a score, a health count, a message.
+/// A line of text drawn over the game: a score, a time, a message.
 /// Shown while the game runs, never in the editing view.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -1180,7 +861,7 @@ pub struct UiTextData {
     pub text: String,
     /// The object whose value is shown. Empty: this object.
     pub source: Option<uuid::Uuid>,
-    /// The value followed, `Component.key`, as `Health.current`. Empty:
+    /// The value followed, `Component.key`, as `Score.value`. Empty:
     /// the text is shown as it is.
     pub value: String,
     /// Digits after the decimal point of a number.
@@ -1307,7 +988,6 @@ pub fn validate_component(name: &str, value: &serde_json::Value) -> Result<(), S
         return Err(format!("{ENABLED_KEY} must be true or false"));
     }
     match name {
-        HealthData::NAME => check::<HealthData>(value),
         CharacterMotorData::NAME => check::<CharacterMotorData>(value),
         PlayerInputData::NAME => check::<PlayerInputData>(value),
         FirstPersonCameraData::NAME => check::<FirstPersonCameraData>(value),
@@ -1317,17 +997,10 @@ pub fn validate_component(name: &str, value: &serde_json::Value) -> Result<(), S
         AimControllerData::NAME => check::<AimControllerData>(value),
         BindingsData::NAME => check::<BindingsData>(value),
         ScoreData::NAME => check::<ScoreData>(value),
-        CollectibleData::NAME => check::<CollectibleData>(value),
         TimerData::NAME => check::<TimerData>(value),
-        DeathActionData::NAME => check::<DeathActionData>(value),
         InteractableData::NAME => check::<InteractableData>(value),
-        MoverData::NAME => check::<MoverData>(value),
         SpawnerData::NAME => check::<SpawnerData>(value),
-        PurchasableData::NAME => check::<PurchasableData>(value),
-        WaveDirectorData::NAME => check::<WaveDirectorData>(value),
         AnimatorData::NAME => check::<AnimatorData>(value),
-        WeaponData::NAME => check::<WeaponData>(value),
-        ContactDamageData::NAME => check::<ContactDamageData>(value),
         FollowTargetData::NAME => check::<FollowTargetData>(value),
         KillZoneData::NAME => check::<KillZoneData>(value),
         CheckpointData::NAME => check::<CheckpointData>(value),

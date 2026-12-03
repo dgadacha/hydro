@@ -66,6 +66,4 @@
 | Space | Jump |
 | Shift | Sprint |
 | C | Crouch |
-| Left-click | Shoot (with a Weapon) |
-| R | Reload |
 | E | Use (Interactable) |

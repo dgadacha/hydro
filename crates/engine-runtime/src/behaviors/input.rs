@@ -24,8 +24,6 @@ pub struct ActionMap {
     pub sprint: Vec<KeyCode>,
     pub crouch: Vec<KeyCode>,
     pub interact: Vec<KeyCode>,
-    pub fire: Vec<MouseButton>,
-    pub reload: Vec<KeyCode>,
 }
 
 impl Default for ActionMap {
@@ -39,8 +37,6 @@ impl Default for ActionMap {
             sprint: vec![KeyCode::ShiftLeft, KeyCode::ShiftRight],
             crouch: vec![KeyCode::KeyC, KeyCode::ControlLeft, KeyCode::ControlRight],
             interact: vec![KeyCode::KeyE],
-            fire: vec![MouseButton::Left],
-            reload: vec![KeyCode::KeyR],
         }
     }
 }
@@ -65,14 +61,6 @@ pub struct MoveIntent {
     /// The interact key went down. Kept until a physics step has seen it,
     /// like a jump press; what uses it clears it.
     pub interact_pressed: bool,
-    /// The fire button is held, and the press that started it was meant
-    /// for the game: a click that takes the pointer does not fire.
-    pub fire_held: bool,
-    /// The fire button went down for the game. Kept until a physics step
-    /// has seen it, so a click shorter than a picture still fires.
-    pub fire_pressed: bool,
-    /// The reload key went down. Kept until a step has used it.
-    pub reload_pressed: bool,
 }
 
 /// Marks an object driven by the player.
@@ -239,11 +227,8 @@ pub fn move_axes(map: &ActionMap, keys: &ButtonInput<KeyCode>) -> Vec2 {
 fn read_player_input(
     map: Res<ActionMap>,
     keys: Option<Res<ButtonInput<KeyCode>>>,
-    buttons: Option<Res<ButtonInput<MouseButton>>>,
-    capture: Res<PointerCapture>,
     cameras: Query<(&Camera, &GlobalTransform)>,
     mut players: Query<&mut MoveIntent, With<PlayerInput>>,
-    mut press_counts: Local<bool>,
 ) {
     let Some(keys) = keys else {
         return;
@@ -260,30 +245,7 @@ fn read_player_input(
     let held = keys.any_pressed(map.jump.iter().copied());
     let sprint = keys.any_pressed(map.sprint.iter().copied());
     let crouch = keys.any_pressed(map.crouch.iter().copied());
-    // While the game wants the pointer and does not have it, a click is
-    // for taking it, not for the game. A press counts from its start.
-    let pointer_is_the_game_s = !capture.wanted || capture.granted;
-    let mut fire_pressed = false;
-    let fire = buttons.as_ref().is_some_and(|buttons| {
-        if buttons.any_just_pressed(map.fire.iter().copied()) {
-            *press_counts = pointer_is_the_game_s;
-            fire_pressed = pointer_is_the_game_s;
-        }
-        let held = buttons.any_pressed(map.fire.iter().copied());
-        if !held {
-            *press_counts = false;
-        }
-        held && *press_counts && pointer_is_the_game_s
-    });
-    let reload = keys.any_just_pressed(map.reload.iter().copied());
     for mut intent in &mut players {
-        intent.fire_held = fire;
-        if fire_pressed {
-            intent.fire_pressed = true;
-        }
-        if reload {
-            intent.reload_pressed = true;
-        }
         intent.direction = direction;
         intent.facing = forward;
         intent.sprint = sprint;

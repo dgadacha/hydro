@@ -7,10 +7,10 @@
 | **Action** | What you can ask a behavior to do: Add on a Score, Show on a UI Text, End Game… |
 | **Anchor** | The corner, edge or center of the screen that a text is attached to. |
 | **Asset** | A project file used by the scene, such as a 3D model. |
-| **Behavior** | A component that acts during the game (Health, Weapon, Timer…). It can be turned off with its checkbox. |
+| **Behavior** | A component that acts during the game (Timer, Score, Spawner…). It can be turned off with its checkbox. |
 | **Collider** | The solid shape of an object. |
 | **Component** | A block of settings on an object, which says what it is or what it does. |
-| **Event** | What a behavior announces: On Died, On Collected, On Finished… |
+| **Event** | What a behavior announces: On Interact, On Entered, On Finished… |
 | **Export** | Turning the project into a standalone macOS application. |
 | **Group** | An empty object that contains other objects, to keep the list organized. |
 | **HUD** | The interface shown on top of the game: texts, crosshair. |

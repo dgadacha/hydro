@@ -60,8 +60,7 @@ L'icône d'un objet dit à quoi il sert :
 | Aa | un texte à l'écran (UI Text) |
 | viseur | un viseur (Crosshair) |
 | drapeau à damier | Game Flow |
-| cœur | un objet qui a de la santé (Health) |
-| étoile, drapeau, octogone, flamme, main | Collectible, Checkpoint, Kill Zone, Contact Damage, Interactable |
+| drapeau, octogone, main | Checkpoint, Kill Zone, Interactable |
 | minuteur, # | Timer, Score |
 | cube | un objet visible |
 | carré pointillé | un volume invisible (Collider seul) |

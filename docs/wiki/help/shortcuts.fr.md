@@ -66,6 +66,4 @@
 | Espace | Sauter |
 | Maj | Sprinter |
 | C | S'accroupir |
-| Clic gauche | Tirer (avec une Weapon) |
-| R | Recharger |
 | E | Utiliser (Interactable) |

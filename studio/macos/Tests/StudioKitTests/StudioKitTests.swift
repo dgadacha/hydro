@@ -465,7 +465,7 @@ final class SceneSnapshotTests: XCTestCase {
         XCTAssertEqual(try object(["Transform", "UIText"]).systemImage, "textformat")
         XCTAssertEqual(try object(["Transform", "Crosshair"]).systemImage, "plus.viewfinder")
         XCTAssertEqual(try object(["Transform", "GameFlow"]).systemImage, "flag.checkered")
-        XCTAssertEqual(try object(["MeshRenderer", "Health", "Collider"]).systemImage, "heart")
+        XCTAssertEqual(try object(["MeshRenderer", "Score", "Collider"]).systemImage, "number")
         XCTAssertEqual(try object(["MeshRenderer", "Collider", "FirstPersonController"]).systemImage, "figure.walk")
         XCTAssertEqual(try object(["Collider", "KillZone"]).kind, "Kill Zone")
     }
@@ -722,22 +722,22 @@ final class CatalogTests: XCTestCase {
     func testBehaviorMetadataAndSynonymSearch() throws {
         let json = """
             {"version":2,"components":[
-              {"id":"hydro.health","version":1,"name":"Health","title":"Health","category":"Combat","description":"Hit points.",
-               "default":{"max":100},"requires":[],"removable":true,"behavior":true,"synonyms":["hp","life"],
-               "fields":[{"path":["max"],"label":"Maximum","kind":"number","unit":"","min":0.001}],
-               "live":[{"key":"current","label":"Current","unit":""}],
-               "events":[{"id":"died","label":"On Died","description":"Zero.","parameters":[]}],
-               "actions":[{"id":"damage","label":"Damage","description":"Hit.","parameters":[{"name":"amount","label":"Amount","kind":"number"}]}]}
+              {"id":"hydro.score","version":1,"name":"Score","title":"Score","category":"Gameplay","description":"A number.",
+               "default":{"initial":0},"requires":[],"removable":true,"behavior":true,"synonyms":["points","counter"],
+               "fields":[{"path":["initial"],"label":"Initial","kind":"number","unit":""}],
+               "live":[{"key":"value","label":"Value","unit":""}],
+               "events":[{"id":"changed","label":"On Changed","description":"Changed.","parameters":[]}],
+               "actions":[{"id":"add","label":"Add","description":"Adds.","parameters":[{"name":"amount","label":"Amount","kind":"number"}]}]}
             ]}
             """
         let catalog = try ComponentCatalog.decode(json)
-        let health = try XCTUnwrap(catalog.component("Health"))
-        XCTAssertEqual(health.stableID, "hydro.health")
-        XCTAssertTrue(health.behavior)
-        XCTAssertEqual(health.live.map(\.key), ["current"])
-        XCTAssertEqual(health.events.map(\.id), ["died"])
-        XCTAssertEqual(health.actions.first?.parameters.first?.name, "amount")
-        XCTAssertEqual(catalog.addable(to: [], matching: "hp").flatMap(\.items).map(\.name), ["Health"])
+        let score = try XCTUnwrap(catalog.component("Score"))
+        XCTAssertEqual(score.stableID, "hydro.score")
+        XCTAssertTrue(score.behavior)
+        XCTAssertEqual(score.live.map(\.key), ["value"])
+        XCTAssertEqual(score.events.map(\.id), ["changed"])
+        XCTAssertEqual(score.actions.first?.parameters.first?.name, "amount")
+        XCTAssertEqual(catalog.addable(to: [], matching: "points").flatMap(\.items).map(\.name), ["Score"])
         // The older catalog shape still decodes, with plain defaults.
         let old = try ComponentCatalog.decode(self.json)
         XCTAssertFalse(try XCTUnwrap(old.component("Camera")).behavior)
@@ -767,7 +767,7 @@ final class CatalogTests: XCTestCase {
     func testSectionsHelpDimmingAndComputedValues() throws {
         let json = """
             {"version":5,"components":[
-              {"name":"Mover","title":"Mover","category":"Movement","description":"Moves.",
+              {"name":"Jumper","title":"Jumper","category":"Movement","description":"Jumps.",
                "default":{"preset":"fast","basedOn":"fast","jump":{"on":true,"velocity":5,"gravity":10},"model":"arena","limit":3},
                "fields":[
                  {"path":["jump","velocity"],"label":"Velocity","kind":"number","unit":"m/s","section":"Jump","help":"Upward speed.",
@@ -784,7 +784,7 @@ final class CatalogTests: XCTestCase {
                           "values":[{"value":"fast","label":"Fast","data":{"jump":{}}}]}}
             ]}
             """
-        let mover = try XCTUnwrap(try ComponentCatalog.decode(json).component("Mover"))
+        let mover = try XCTUnwrap(try ComponentCatalog.decode(json).component("Jumper"))
         // Ungrouped properties first, then the sections in the order they appear.
         XCTAssertEqual(mover.groups.map(\.section), [nil, "Jump", "Advanced"])
         XCTAssertEqual(mover.groups[1].fields.map(\.label), ["Velocity", "Jump"])
@@ -812,23 +812,23 @@ final class CatalogTests: XCTestCase {
     func testLinksAreReadFromTheSceneAndWrittenAsCommands() throws {
         let target = UUID()
         let json = """
-            {"id":"\(UUID().uuidString)","name":"Coin","parent":null,"active":true,"components":{
-              "Collectible":{},
+            {"id":"\(UUID().uuidString)","name":"Button","parent":null,"active":true,"components":{
+              "Interactable":{},
               "Bindings":{"links":[
-                {"component":"Collectible","event":"collected","target":"\(target.uuidString.lowercased())",
+                {"component":"Interactable","event":"interacted","target":"\(target.uuidString.lowercased())",
                  "targetComponent":"Score","action":"add","parameters":{"amount":3}},
-                {"component":"Collectible","event":"collected","target":null,"targetComponent":"Health","action":"kill"},
+                {"component":"Interactable","event":"interacted","target":null,"targetComponent":"Timer","action":"stop"},
                 {"broken":true}]}}}
             """
-        let coin = try JSONDecoder().decode(SceneObject.self, from: Data(json.utf8))
-        let links = coin.bindings(in: "Bindings")
+        let button = try JSONDecoder().decode(SceneObject.self, from: Data(json.utf8))
+        let links = button.bindings(in: "Bindings")
         // What is not a link is left out; the others keep their place in the list.
         XCTAssertEqual(links.map(\.index), [0, 1])
         XCTAssertEqual(links[0].binding.target, target)
         XCTAssertEqual(links[0].binding.parameters, ["amount": .number(3)])
         XCTAssertNil(links[1].binding.target)
         XCTAssertEqual(links[1].binding.parameters, [:])
-        XCTAssertTrue(coin.bindings(in: "Elsewhere").isEmpty)
+        XCTAssertTrue(button.bindings(in: "Elsewhere").isEmpty)
 
         let object = UUID()
         let add = try SceneTransaction("Link", [.addBinding(object, links[0].binding)]).json()

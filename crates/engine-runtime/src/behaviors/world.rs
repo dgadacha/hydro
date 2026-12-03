@@ -5,7 +5,6 @@ use bevy::prelude::*;
 use bevy_rapier3d::prelude::*;
 use engine_core::components::{Affects, CollisionLayer, KillZoneData, KillZoneMode};
 
-use super::health::{DamageKind, DamageRequest, Health};
 use super::motor::{CharacterMotor, PhysicsPose};
 
 /// Where a character is put back. It starts as the place the character has
@@ -115,10 +114,8 @@ fn handle_triggers(
         &mut CharacterMotor,
         &mut PhysicsPose,
         &mut RespawnPoint,
-        Option<&Health>,
         Option<&Layer>,
     )>,
-    mut damage: MessageWriter<DamageRequest>,
     mut entered: MessageWriter<EnteredKillZone>,
     mut reached: MessageWriter<ReachedCheckpoint>,
     mut respawned: MessageWriter<Respawned>,
@@ -129,7 +126,7 @@ fn handle_triggers(
         };
         // The pair comes in either order.
         for (trigger, other) in [(a, b), (b, a)] {
-            let Ok((mut transform, mut motor, mut pose, mut point, health, layer)) =
+            let Ok((mut transform, mut motor, mut pose, mut point, layer)) =
                 characters.get_mut(other)
             else {
                 continue;
@@ -155,20 +152,10 @@ fn handle_triggers(
                     zone: trigger,
                     character: other,
                 });
-                match (zone.mode, health) {
-                    // With health to lose, the character dies; what follows
-                    // is decided by whatever reacts to its death.
-                    (KillZoneMode::Kill, Some(health)) => {
-                        damage.write(DamageRequest {
-                            target: other,
-                            source: Some(trigger),
-                            amount: health.max(),
-                            kind: DamageKind::Zone,
-                        });
-                    }
-                    // Without health there is nothing to kill: it is put back,
-                    // so that it never falls forever.
-                    _ => {
+                // Put back where it last was safe, so that it never falls
+                // forever.
+                match zone.mode {
+                    KillZoneMode::Respawn => {
                         respawn(&mut transform, &mut motor, &mut pose, &point);
                         respawned.write(Respawned { character: other });
                     }

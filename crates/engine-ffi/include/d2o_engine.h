@@ -225,7 +225,7 @@ int32_t d2o_play_stop(D2OSession *session);
 /* Freezes or resumes the simulation; the game keeps being drawn. */
 int32_t d2o_play_set_paused(D2OSession *session, uint32_t paused);
 /* Values of the running game, by object then component:
- *   {"<object id>": {"Transform": {"position": [x, y, z]}, "Health": {"current": 80, "dead": false}}}
+ *   {"<object id>": {"Transform": {"position": [x, y, z]}, "Score": {"value": 3}}}
  * "{}" when the game is not running. Free with d2o_string_free. */
 int32_t d2o_play_values_json(D2OSession *session, char **out_json);
 

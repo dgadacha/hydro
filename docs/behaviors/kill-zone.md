@@ -8,13 +8,12 @@ A volume where a character must not stay: a pit, the void below a level. It requ
 
 | Property | Key | Default | Effect |
 | --- | --- | --- | --- |
-| Mode | `mode` | Respawn | Respawn: the character is put back at its last Checkpoint, or where the scene places it if it has reached none. Kill: it loses all its health |
+| Mode | `mode` | Respawn | the only mode: the character is put back at its last Checkpoint, or where the scene places it if it has reached none |
 
 ## In the game
 
 - Affects objects that have a Character Motor.
-- In Respawn mode, the character is put back at rest: its velocity restarts from zero.
-- In Kill mode, a character with a Health dies, once; what follows depends on what reacts to its death. A character without Health is put back at the respawn point, so it never falls forever.
+- The character is put back at rest: its velocity restarts from zero.
 - Event: On Entered, when a character enters.
 
 ## Limitations

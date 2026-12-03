@@ -1,5 +1,4 @@
-//! Death Action, Interactable and the layers triggers react to, in a real
-//! physics world.
+//! Interactable and the layers triggers react to, in a real physics world.
 
 use std::time::Duration;
 
@@ -74,23 +73,6 @@ fn score(app: &App) -> i64 {
         .value()
 }
 
-fn health(app: &App, n: u128) -> Health {
-    app.world()
-        .get::<Health>(entity(app, n).unwrap())
-        .unwrap()
-        .clone()
-}
-
-fn ask(app: &mut App, n: u128, component: &str, action: &str) {
-    let target = entity(app, n).unwrap();
-    app.world_mut().write_message(ActionRequest {
-        target,
-        component: component.into(),
-        action: action.into(),
-        parameters: Default::default(),
-    });
-}
-
 fn pit(mode: &str, affects: &str) -> String {
     zone(
         11,
@@ -99,131 +81,6 @@ fn pit(mode: &str, affects: &str) -> String {
         [20.0, 2.0, 1.0],
         &format!(r#""KillZone":{{"mode":"{mode}","affects":"{affects}"}}"#),
     )
-}
-
-#[test]
-fn a_death_action_gives_a_killed_character_a_new_life_at_its_start() {
-    // A zone that kills, and a player that respawns when it dies.
-    let player_components = r#","Health":{"max":80,"initial":80},"DeathAction":{"mode":"respawn"}"#;
-    let links = counts("DeathAction", "executed");
-    let mut app = arena(
-        60.0,
-        "default",
-        &format!("{player_components}{links}"),
-        &[pit("kill", "anything")],
-    );
-    key(&mut app, KeyCode::KeyW, true);
-    let mut farthest = 0.0_f32;
-    let mut died = 0;
-    for _ in 0..120 {
-        app.update();
-        farthest = farthest.min(position(&mut app).z);
-        died += count::<Died>(&mut app);
-    }
-    key(&mut app, KeyCode::KeyW, false);
-    run(&mut app, 0.2, 60.0);
-    assert!(died >= 1, "the zone killed it");
-    assert!(
-        farthest > -4.2 && farthest < -3.0,
-        "it reached the zone: {farthest}"
-    );
-    // Alive again, with its initial health, back before the zone.
-    let health = health(&app, PLAYER);
-    assert!(!health.is_dead() && health.current() == 80.0);
-    assert!(position(&mut app).z > -3.0);
-    assert_eq!(
-        score(&app),
-        i64::from(died as i32),
-        "one execution per death"
-    );
-    assert_eq!(
-        count::<Respawned>(&mut app),
-        0,
-        "the zone itself did not respawn it"
-    );
-}
-
-#[test]
-fn disabling_waits_for_its_delay_then_takes_the_object_out() {
-    let mut app = arena(
-        60.0,
-        "default",
-        r#","Health":{},"DeathAction":{"mode":"disable","delay":0.5}"#,
-        &[],
-    );
-    let me = player(&app);
-    ask(&mut app, PLAYER, "Health", "kill");
-    run(&mut app, 0.3, 60.0);
-    assert!(health(&app, PLAYER).is_dead());
-    assert!(app.world().get::<DeathAction>(me).unwrap().is_pending());
-    assert_ne!(app.world().get::<Visibility>(me), Some(&Visibility::Hidden));
-    run(&mut app, 0.4, 60.0);
-    assert_eq!(app.world().get::<Visibility>(me), Some(&Visibility::Hidden));
-    assert!(app.world().get::<PlayerInput>(me).is_none());
-    assert!(!app.world().get::<DeathAction>(me).unwrap().is_pending());
-    // The keys no longer move it.
-    let place = position(&mut app);
-    key(&mut app, KeyCode::KeyW, true);
-    run(&mut app, 0.5, 60.0);
-    assert!(position(&mut app).distance(place) < 0.01);
-}
-
-#[test]
-fn destroying_runs_the_links_of_its_last_event_then_removes_the_object() {
-    let thing = object(
-        THING,
-        "Barrel",
-        [5.0, 1.0, 0.0],
-        &format!(
-            r#","Health":{{}},"DeathAction":{{"mode":"destroy"}}{}"#,
-            counts("DeathAction", "executed")
-        ),
-    );
-    let child = format!(
-        r#"{{"id":"{}","name":"Lid","parent":"{}","active":true,"components":{{}}}}"#,
-        id(THING + 1),
-        id(THING)
-    );
-    let mut app = arena(60.0, "default", "", &[thing, child]);
-    assert!(entity(&app, THING).is_some() && entity(&app, THING + 1).is_some());
-    ask(&mut app, THING, "Health", "kill");
-    run(&mut app, 0.2, 60.0);
-    assert!(entity(&app, THING).is_none(), "gone");
-    assert!(entity(&app, THING + 1).is_none(), "with what was under it");
-    assert_eq!(score(&app), 1, "its last link still ran");
-    // Asking a destroyed object for something is ignored.
-    run(&mut app, 0.2, 60.0);
-    assert_eq!(score(&app), 1);
-}
-
-#[test]
-fn execute_acts_without_a_death_and_an_object_without_motor_goes_back_to_its_start() {
-    let thing = object(
-        THING,
-        "Statue",
-        [5.0, 1.0, 0.0],
-        &format!(
-            r#","Health":{{}},"DeathAction":{{"mode":"respawn","delay":0.2}}{}"#,
-            counts("DeathAction", "executed")
-        ),
-    );
-    let mut app = arena(60.0, "default", "", &[thing]);
-    let statue = entity(&app, THING).unwrap();
-    app.world_mut()
-        .get_mut::<Transform>(statue)
-        .unwrap()
-        .translation = Vec3::new(9.0, 3.0, 2.0);
-    // Twice during the delay: once.
-    ask(&mut app, THING, "DeathAction", "execute");
-    run(&mut app, 0.1, 60.0);
-    ask(&mut app, THING, "DeathAction", "execute");
-    run(&mut app, 0.05, 60.0);
-    assert_eq!(score(&app), 0, "not before the delay");
-    run(&mut app, 0.3, 60.0);
-    assert_eq!(score(&app), 1);
-    let place = app.world().get::<Transform>(statue).unwrap().translation;
-    assert!(place.distance(Vec3::new(5.0, 1.0, 0.0)) < 1e-4, "{place}");
-    assert!(!health(&app, THING).is_dead());
 }
 
 fn button(n: u128, z: f32, mode: &str) -> String {
@@ -308,19 +165,7 @@ fn walking_into_a_trigger_counts_every_time() {
 
 #[test]
 fn triggers_react_only_to_the_layer_they_affect() {
-    let coin = |affects: &str| {
-        zone(
-            12,
-            "Coin",
-            [0.0, 1.0, -2.0],
-            [20.0, 2.0, 0.5],
-            &format!(
-                r#""Collectible":{{"affects":"{affects}"}}{}"#,
-                counts("Collectible", "collected")
-            ),
-        )
-    };
-    // (layer of the character, what the triggers affect) -> do they react?
+    // (layer of the character, what the trigger affects) -> does it react?
     for (layer, affects, reacts) in [
         ("default", "anything", true),
         ("player", "anything", true),
@@ -329,15 +174,14 @@ fn triggers_react_only_to_the_layer_they_affect() {
         ("enemy", "player", false),
         ("enemy", "enemy", true),
     ] {
-        let mut app = arena(60.0, layer, "", &[coin(affects), pit("respawn", affects)]);
+        let mut app = arena(60.0, layer, "", &[pit("respawn", affects)]);
         key(&mut app, KeyCode::KeyW, true);
         let mut respawns = 0;
         for _ in 0..90 {
             app.update();
             respawns += count::<Respawned>(&mut app);
         }
-        let label = format!("{layer} character, triggers for {affects}");
-        assert_eq!(score(&app) == 1, reacts, "{label}: the coin");
+        let label = format!("{layer} character, trigger for {affects}");
         assert_eq!(respawns > 0, reacts, "{label}: the zone");
         if !reacts {
             assert!(position(&mut app).z < -5.0, "{label}: it walked through");

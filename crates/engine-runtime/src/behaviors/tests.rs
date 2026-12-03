@@ -679,39 +679,6 @@ fn a_checkpoint_becomes_the_respawn_point() {
 }
 
 #[test]
-fn a_kill_zone_in_kill_mode_takes_the_health_instead() {
-    let pit = zone(
-        11,
-        "Lava",
-        [0.0, 1.0, -4.0],
-        [20.0, 2.0, 1.0],
-        r#""KillZone":{"mode":"kill"}"#,
-    );
-    let mut objects = vec![pit];
-    // A second character, without health, to show the fallback.
-    objects.push(object(
-        13,
-        "Bystander",
-        [8.0, 0.95, -3.4],
-        r#","Collider":{"shape":{"capsule":{"radius":0.35,"height":1.8}}},"CharacterMotor":{}"#,
-    ));
-    let mut app = world(60.0, r#"{},"Health":{"max":80,"initial":80}"#, &objects);
-    key(&mut app, KeyCode::KeyW, true);
-    let mut deaths = 0;
-    for _ in 0..120 {
-        app.update();
-        deaths += count::<Died>(&mut app);
-    }
-    assert_eq!(deaths, 1, "it dies once, even though it stays in the zone");
-    let health = app.world().get::<Health>(player(&app)).unwrap();
-    assert!(health.is_dead() && health.current() == 0.0);
-    assert!(
-        position(&mut app).z < -3.0,
-        "it is not sent back: it died there"
-    );
-}
-
-#[test]
 fn zones_do_nothing_when_switched_off() {
     let pit = zone(
         11,

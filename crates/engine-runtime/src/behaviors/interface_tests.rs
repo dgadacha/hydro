@@ -46,28 +46,28 @@ fn nodes(app: &mut App, n: u128) -> (Entity, Entity) {
 }
 
 #[test]
-fn a_text_follows_the_health_of_another_object() {
+fn a_text_follows_a_value_of_another_object() {
     let hud = object(
         HUD,
-        "Health Display",
+        "Points Display",
         [0.0, 0.0, 0.0],
         &format!(
-            r#","UIText":{{"text":"HP {{value}}","source":"{}","value":"Health.current","anchor":"bottomLeft"}}"#,
+            r#","UIText":{{"text":"PTS {{value}}","source":"{}","value":"Score.value","anchor":"bottomLeft"}}"#,
             id(PLAYER)
         ),
     );
-    let mut app = world(60.0, r#"{},"Health":{"max":100}"#, &[hud]);
+    let mut app = world(60.0, r#"{},"Score":{"initial":100}"#, &[hud]);
     run(&mut app, 0.1, 60.0);
     let (root, label) = nodes(&mut app, HUD);
     let text = |app: &App| app.world().get::<Text>(label).unwrap().0.clone();
-    assert_eq!(text(&app), "HP 100");
+    assert_eq!(text(&app), "PTS 100");
     let target = player(&app);
-    ask(&mut app, target, "Health", "damage", Some(25.0));
+    ask(&mut app, target, "Score", "add", Some(-25.0));
     run(&mut app, 0.1, 60.0);
-    assert_eq!(text(&app), "HP 75");
+    assert_eq!(text(&app), "PTS 75");
     // The inspector sees what is drawn.
     let live = live_values(app.world_mut());
-    assert_eq!(live[id(HUD).to_string()]["UIText"]["text"], "HP 75");
+    assert_eq!(live[id(HUD).to_string()]["UIText"]["text"], "PTS 75");
 
     let hud = entity(&app, HUD);
     ask(&mut app, hud, "UIText", "hide", None);
@@ -100,18 +100,18 @@ fn a_text_without_value_or_with_a_missing_one() {
     );
     let missing = object(
         SIGHT,
-        "Ammo",
+        "Clock",
         [0.0, 0.0, 0.0],
-        r#","UIText":{"text":"Ammo {value}","value":"Weapon.ammo"}"#,
+        r#","UIText":{"text":"Time {value}","value":"Timer.time"}"#,
     );
     let mut app = world(60.0, "{}", &[plain, missing]);
     run(&mut app, 0.1, 60.0);
     let title = app.world().get::<UiText>(entity(&app, HUD)).unwrap();
     assert_eq!(title.shown(), "INFERNO");
     assert!(!title.is_visible());
-    // No Weapon on that object: a dash, not a crash.
-    let ammo = app.world().get::<UiText>(entity(&app, SIGHT)).unwrap();
-    assert_eq!(ammo.shown(), "Ammo -");
+    // No Timer on that object: a dash, not a crash.
+    let clock = app.world().get::<UiText>(entity(&app, SIGHT)).unwrap();
+    assert_eq!(clock.shown(), "Time -");
 }
 
 #[test]
@@ -147,7 +147,7 @@ fn an_inactive_object_draws_no_interface() {
 #[test]
 fn a_text_fills_several_values_of_its_source() {
     let live: serde_json::Map<String, serde_json::Value> = serde_json::from_str(
-        r#"{"Weapon":{"ammo":12,"reserve":24},"Health":{"current":75.5,"dead":false}}"#,
+        r#"{"Spawner":{"spawned":12},"Score":{"value":24},"Timer":{"time":75.5,"running":false}}"#,
     )
     .unwrap();
     let fill = |text: &str, followed: Option<(&str, &str)>, decimals: u32| {
@@ -155,42 +155,46 @@ fn a_text_fills_several_values_of_its_source() {
         super::interface::fill_text(text, &live, followed.as_ref(), decimals)
     };
     assert_eq!(
-        fill("AMMO {Weapon.ammo} / {Weapon.reserve}", None, 0),
-        "AMMO 12 / 24"
+        fill("SPAWNED {Spawner.spawned} / {Score.value}", None, 0),
+        "SPAWNED 12 / 24"
     );
     // {value} still works, next to other values; Decimals applies to all.
     assert_eq!(
-        fill("{value} HP {Health.current}", Some(("Weapon", "ammo")), 1),
-        "12.0 HP 75.5"
+        fill("{value} T {Timer.time}", Some(("Spawner", "spawned")), 1),
+        "12.0 T 75.5"
     );
     // A value that does not exist is a dash.
-    assert_eq!(fill("{Weapon.range} {Score.value}", None, 0), "- -");
+    assert_eq!(fill("{Spawner.range} {Score.best}", None, 0), "- -");
     // Other braces stay as written, and so does {value} with no Value set.
     assert_eq!(
         fill("{value} {name} {} {a b.c} {open", None, 0),
         "{value} {name} {} {a b.c} {open"
     );
-    assert_eq!(fill("{Health.dead}", None, 0), "No");
+    assert_eq!(fill("{Timer.running}", None, 0), "No");
 }
 
 #[test]
 fn a_text_shows_two_live_values_on_one_line() {
     let hud = object(
         HUD,
-        "Health Display",
+        "Status",
         [0.0, 0.0, 0.0],
         &format!(
-            r#","UIText":{{"text":"HP {{Health.current}} DEAD {{Health.dead}}","source":"{}"}}"#,
+            r#","UIText":{{"text":"PTS {{Score.value}} RUN {{Timer.running}}","source":"{}"}}"#,
             id(PLAYER)
         ),
     );
-    let mut app = world(60.0, r#"{},"Health":{"max":100}"#, &[hud]);
+    let mut app = world(
+        60.0,
+        r#"{},"Score":{"initial":100},"Timer":{"autoStart":false}"#,
+        &[hud],
+    );
     run(&mut app, 0.1, 60.0);
     let target = player(&app);
-    ask(&mut app, target, "Health", "damage", Some(25.0));
+    ask(&mut app, target, "Score", "add", Some(-25.0));
     run(&mut app, 0.1, 60.0);
     let text = app.world().get::<UiText>(entity(&app, HUD)).unwrap();
-    assert_eq!(text.shown(), "HP 75 DEAD No");
+    assert_eq!(text.shown(), "PTS 75 RUN No");
 }
 
 /// The root node of the UI Text of `n` is drawn.
@@ -208,10 +212,10 @@ fn drawn(app: &App, n: u128) -> bool {
 fn the_editor_previews_the_interface_with_its_switch_and_selection() {
     let hp = object(
         HUD,
-        "Health Text",
+        "Points Text",
         [0.0, 0.0, 0.0],
         &format!(
-            r#","UIText":{{"text":"HP {{Health.current}}","source":"{}"}}"#,
+            r#","UIText":{{"text":"PTS {{Score.value}}","source":"{}"}}"#,
             id(PLAYER)
         ),
     );
@@ -221,11 +225,11 @@ fn the_editor_previews_the_interface_with_its_switch_and_selection() {
         [0.0, 0.0, 0.0],
         r#","UIText":{"text":"GAME OVER","visible":false},"Crosshair":{}"#,
     );
-    let mut app = world(60.0, r#"{},"Health":{"max":100}"#, &[hp, over]);
+    let mut app = world(60.0, r#"{},"Score":{"initial":100}"#, &[hp, over]);
     app.insert_resource(InterfacePreview::default());
     run(&mut app, 0.1, 60.0);
     let text = app.world().get::<UiText>(entity(&app, HUD)).unwrap();
-    assert_eq!(text.shown(), "HP 100");
+    assert_eq!(text.shown(), "PTS 100");
     assert!(drawn(&app, HUD));
     // Hidden at start: hidden in the preview too, until selected.
     assert!(!drawn(&app, SIGHT));

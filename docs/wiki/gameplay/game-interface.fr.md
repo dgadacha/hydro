@@ -2,9 +2,9 @@
 
 [Accueil](../../index.md) › Donner vie au jeu
 
-L'**interface de jeu** (le HUD) est ce qui s'affiche par-dessus la vue : la santé, les munitions, un score, un message, le viseur. Elle se construit avec deux composants, **UI Text** et **Crosshair**, posés sur des objets vides.
+L'**interface de jeu** (le HUD) est ce qui s'affiche par-dessus la vue : un score, le temps restant, un message, le viseur. Elle se construit avec deux composants, **UI Text** et **Crosshair**, posés sur des objets vides.
 
-La vue d'édition la montre aussi, telle qu'elle est au début de la partie : les valeurs à leur point de départ (`HP 100`), un texte caché au départ visible seulement quand son objet est sélectionné. **View › Show Game Interface** la cache pendant la construction du niveau.
+La vue d'édition la montre aussi, telle qu'elle est au début de la partie : les valeurs à leur point de départ (`SCORE 0`), un texte caché au départ visible seulement quand son objet est sélectionné. **View › Show Game Interface** la cache pendant la construction du niveau.
 
 Astuce : rangez ces objets dans un groupe « HUD » (⌘G).
 
@@ -13,7 +13,7 @@ Astuce : rangez ces objets dans un groupe « HUD » (⌘G).
 1. **Object › New › Empty**, nommez-le « Crosshair ».
 2. **Add Component › Interface › Crosshair**.
 
-Quatre petites barres apparaissent au centre exact de l'écran, là où vise une arme en Aim Camera. Réglages : **Size** (longueur des barres), **Thickness**, **Gap** (le vide au centre), **Color**.
+Quatre petites barres apparaissent au centre exact de l'écran. Réglages : **Size** (longueur des barres), **Thickness**, **Gap** (le vide au centre), **Color**.
 
 ## Un texte fixe
 
@@ -27,26 +27,26 @@ La police fournie n'a pas d'accents : écrivez « NIVEAU TERMINE », pas « NIVE
 
 ## Un texte qui suit une valeur du jeu
 
-Un UI Text peut afficher une valeur qui change pendant la partie : les munitions, la santé, le score, le temps.
+Un UI Text peut afficher une valeur qui change pendant la partie : un score, le temps restant.
 
-1. **Source** : l'objet qui porte la valeur (le joueur, pour ses munitions). Vide : l'objet du texte lui-même.
-2. **Text** : écrivez `{value}` là où la valeur doit apparaître, par exemple `AMMO {value}`.
-3. **Value** : le menu propose les valeurs des comportements de la source : Weapon › Ammo, Health › Current, Score › Value, Timer › Time…
+1. **Source** : l'objet qui porte la valeur (l'objet Game, pour son score). Vide : l'objet du texte lui-même.
+2. **Text** : écrivez `{value}` là où la valeur doit apparaître, par exemple `SCORE {value}`.
+3. **Value** : le menu propose les valeurs des comportements de la source : Score › Value, Timer › Time, Spawner › Spawned…
 4. **Decimals** : le nombre de chiffres après la virgule (0 à 3).
 
 Pendant Play, sélectionnez l'objet du texte : l'inspecteur montre **Shown**, le texte tel qu'il est dessiné.
 
-Si la valeur n'existe plus (source supprimée), le texte affiche un tiret : `AMMO -`.
+Si la valeur n'existe plus (source supprimée), le texte affiche un tiret : `SCORE -`.
 
 ### Plusieurs valeurs sur une ligne
 
-Écrivez chaque valeur en `{Composant.clé}` dans **Text**, ou choisissez-la dans le menu **{ }** à côté du champ : il liste les valeurs en direct de la Source et ajoute celle choisie à la fin du texte. Pour les munitions et la réserve de l'arme du joueur :
+Écrivez chaque valeur en `{Composant.clé}` dans **Text**, ou choisissez-la dans le menu **{ }** à côté du champ : il liste les valeurs en direct de la Source et ajoute celle choisie à la fin du texte. Pour le score et le temps de l'objet Game :
 
-1. **Source** : le joueur.
-2. **Text** : `AMMO {Weapon.ammo} / {Weapon.reserve}`.
+1. **Source** : Game.
+2. **Text** : `SCORE {Score.value} / TIME {Timer.time}`.
 3. **Value** peut rester vide.
 
-En Play, la ligne affiche `AMMO 12 / 24`. Les clés s'écrivent comme Value les enregistre : `Health.current`, `Score.value`, `Timer.time`. **Decimals** s'applique à tous les nombres de la ligne, et `{value}` marche toujours à côté.
+En Play, la ligne affiche `SCORE 3 / TIME 42`. Les clés s'écrivent comme Value les enregistre : `Score.value`, `Timer.time`, `Spawner.spawned`. **Decimals** s'applique à tous les nombres de la ligne, et `{value}` marche toujours à côté.
 
 ## Montrer ou cacher un texte pendant le jeu
 

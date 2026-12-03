@@ -49,7 +49,7 @@ fn game() -> App {
         r#","Collider":{"shape":{"box":{"size":[1,1,1]}}},"RigidBody":{"type":"dynamic"}"#,
     );
     let score = object(GAME, "Score", [0.0, 0.0, 0.0], r#","Score":{}"#);
-    world(60.0, r#"{},"Health":{"max":100}"#, &[flow, falling, score])
+    world(60.0, "{}", &[flow, falling, score])
 }
 
 fn height(app: &App, n: u128) -> f32 {
@@ -94,14 +94,7 @@ fn restart_starts_the_scene_again_with_the_same_objects_and_no_ghost() {
     let bodies = colliders(&mut app);
     let start = position(&mut app);
     let player_before = player(&app);
-    // Changes a restart must undo: health, score, a walk, a lost crate.
-    let target = player(&app);
-    app.world_mut().write_message(DamageRequest {
-        target,
-        amount: 40.0,
-        source: None,
-        kind: Default::default(),
-    });
+    // Changes a restart must undo: a score, a walk, a lost crate.
     ask(&mut app, GAME, "Score", "add", Some(("amount", 7.0)));
     key(&mut app, KeyCode::KeyW, true);
     run(&mut app, 0.5, 60.0);
@@ -122,8 +115,6 @@ fn restart_starts_the_scene_again_with_the_same_objects_and_no_ghost() {
     assert_eq!(state(&app), GameFlowState::default(), "the end is lifted");
     assert_ne!(player(&app), player_before, "new objects");
     assert!(entity(&app, CRATE).is_some(), "the destroyed crate is back");
-    let health = app.world().get::<Health>(player(&app)).unwrap().current();
-    assert_eq!(health, 100.0);
     let score = app
         .world()
         .get::<Score>(entity(&app, GAME).unwrap())

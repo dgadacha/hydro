@@ -7,10 +7,10 @@
 | **Action** | Ce qu'on peut demander à un comportement : Add d'un Score, Show d'un UI Text, End Game… |
 | **Anchor** | Le coin, le bord ou le centre de l'écran auquel un texte se rattache. |
 | **Asset** | Un fichier du projet utilisé par la scène, comme un modèle 3D. |
-| **Comportement** | Un composant qui agit pendant le jeu (Health, Weapon, Timer…). Il peut être éteint avec sa case. |
+| **Comportement** | Un composant qui agit pendant le jeu (Timer, Score, Spawner…). Il peut être éteint avec sa case. |
 | **Collider** | La forme solide d'un objet. |
 | **Composant** | Un bloc de réglages d'un objet, qui dit ce qu'il est ou ce qu'il fait. |
-| **Événement** | Ce qu'un comportement annonce : On Died, On Collected, On Finished… |
+| **Événement** | Ce qu'un comportement annonce : On Interact, On Entered, On Finished… |
 | **Export** | Transformer le projet en application macOS autonome. |
 | **Groupe** | Un objet vide qui contient d'autres objets, pour ranger la liste. |
 | **HUD** | L'interface affichée par-dessus le jeu : textes, viseur. |

@@ -16,8 +16,8 @@ Makes a character walk toward a target, in a straight line, through its Characte
 
 - **Without a target**, it follows the nearest player-driven character. This is what an enemy that does not know the scene needs, such as one a Spawner will create.
 - **With a target**, it follows only that target. If the target disappears, it stops: it does not fall back to the player.
-- **A dead target** (Health at zero) is not followed; once brought back to life, it is followed again.
-- **A dead follower** stops where it fell, even while its Death Action waits.
+- **An inactive target** is not followed: its Active box is unchecked, it was deactivated during the game (**Transform › Deactivate**), or one of its parents was. Once activated again, it is followed again.
+- **An inactive follower** stops where it is.
 - It only notices a target within Detection Radius, and stops at Stop Distance.
 - **Navigate Around Walls** (on by default): it walks around the walls of the level and through open doors. The ground is cut into cells of 25 cm; a cell is blocked where a solid collider stands within 40 cm at the height of the characters. The grid is built when the game starts and again when a solid thing moves or is switched on or off (a door that opens), at most four times a second. The path is found again twice a second, or as soon as the target moves away or the walls change. Characters, what they carry and moving bodies are not walls.
 - Its speed never exceeds the Character Motor's: Speed is a share of the motor's walk speed.

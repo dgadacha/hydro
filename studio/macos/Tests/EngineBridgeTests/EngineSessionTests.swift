@@ -134,12 +134,10 @@ final class EngineSessionTests: XCTestCase {
         XCTAssertEqual(
             names,
             [
-                "Transform", "MeshRenderer", "Camera", "DirectionalLight", "Collider", "RigidBody", "Health",
+                "Transform", "MeshRenderer", "Camera", "DirectionalLight", "Collider", "RigidBody",
                 "CharacterMotor", "PlayerInput", "FirstPersonCamera", "FirstPersonController", "ThirdPersonCamera",
-                "TopDownCamera", "AimController", "Score", "Collectible", "Timer", "FollowTarget", "Weapon",
-                "ContactDamage", "DeathAction", "Interactable", "Mover", "Purchasable", "Spawner", "WaveDirector", "Animator", "GameFlow", "UIText", "Crosshair",
-                "KillZone",
-                "Checkpoint",
+                "TopDownCamera", "AimController", "Score", "Timer", "FollowTarget", "Interactable", "Spawner",
+                "Animator", "GameFlow", "UIText", "Crosshair", "KillZone", "Checkpoint",
             ])
     }
 
@@ -172,7 +170,7 @@ final class EngineSessionTests: XCTestCase {
         XCTAssertEqual(sprintSpeed.enabledBy?.isMet(in: controller.default), true)
         XCTAssertNotNil(controller.fields.first { $0.label == "Jump Velocity" }?.help)
         // Components without sections are one ungrouped list, as before.
-        XCTAssertEqual(catalog.component("Health")?.groups.map(\.section), [nil])
+        XCTAssertEqual(catalog.component("Score")?.groups.map(\.section), [nil])
         // The color of a Mesh Renderer counts for a primitive, not for a model.
         let renderer = try XCTUnwrap(catalog.component("MeshRenderer"))
         let color = try XCTUnwrap(renderer.fields.first { $0.label == "Color" })
@@ -198,12 +196,12 @@ final class EngineSessionTests: XCTestCase {
         XCTAssertEqual(flow.actions[1].parameters.map(\.name), ["delay"])
 
         let player: [String: JSONValue] = [
-            "Transform": .object([:]), "Health": .object([:]), "Weapon": .object([:]),
+            "Transform": .object([:]), "Score": .object([:]), "Timer": .object([:]),
         ]
         let choices = catalog.liveChoices(for: player)
-        XCTAssertEqual(choices.first, ComponentCatalog.LiveChoice(value: "Health.current", label: "Health › Current"))
-        XCTAssertTrue(choices.contains { $0.value == "Weapon.ammo" })
-        XCTAssertFalse(choices.contains { $0.value.hasPrefix("Score.") })
+        XCTAssertEqual(choices.first, ComponentCatalog.LiveChoice(value: "Score.value", label: "Score › Value"))
+        XCTAssertTrue(choices.contains { $0.value == "Timer.time" })
+        XCTAssertFalse(choices.contains { $0.value.hasPrefix("Spawner.") })
     }
 
     /// The action picker lists the object that holds the link first, then
@@ -618,7 +616,7 @@ final class EngineSessionTests: XCTestCase {
         let cube = try id(named: "Cube", in: session)
         // An unsaved edit: Play must use the scene as it is now.
         _ = try session.execute(
-            requestJSON: #"{"label":"Add Health","commands":[{"type":"addComponent","id":"\#(cube)","component":"Health"},{"type":"setProperty","id":"\#(cube)","component":"Health","path":["initial"],"value":40}]}"#)
+            requestJSON: #"{"label":"Add Score","commands":[{"type":"addComponent","id":"\#(cube)","component":"Score"},{"type":"setProperty","id":"\#(cube)","component":"Score","path":["initial"],"value":40}]}"#)
         let before = try session.sceneSnapshotJSON()
         XCTAssertEqual(try session.playValuesJSON(), "{}")
 
@@ -628,8 +626,8 @@ final class EngineSessionTests: XCTestCase {
         for _ in 0..<30 { try session.tick() }
         let values = try XCTUnwrap(
             JSONSerialization.jsonObject(with: Data(try session.playValuesJSON().utf8)) as? [String: [String: [String: Any]]])
-        XCTAssertEqual(values[cube.lowercased()]?["Health"]?["current"] as? Double, 40)
-        XCTAssertEqual(values.filter { $0.value["Health"] != nil }.count, 1, "only the object with Health reports it")
+        XCTAssertEqual(values[cube.lowercased()]?["Score"]?["value"] as? Double, 40)
+        XCTAssertEqual(values.filter { $0.value["Score"] != nil }.count, 1, "only the object with a Score reports it")
         XCTAssertEqual(values.count, 8, "every object reports its position")
 
         // The scene cannot be edited while the game runs.
@@ -713,10 +711,10 @@ final class EngineSessionTests: XCTestCase {
         defer { session.close() }
         let cube = try id(named: "Cube", in: session)
         _ = try session.execute(
-            requestJSON: #"{"label":"Health off","commands":[{"type":"addComponent","id":"\#(cube)","component":"Health"},{"type":"setProperty","id":"\#(cube)","component":"Health","path":["enabled"],"value":false}]}"#)
+            requestJSON: #"{"label":"Score off","commands":[{"type":"addComponent","id":"\#(cube)","component":"Score"},{"type":"setProperty","id":"\#(cube)","component":"Score","path":["enabled"],"value":false}]}"#)
         try session.play()
         try session.tick()
-        XCTAssertFalse(try session.playValuesJSON().contains("Health"))
+        XCTAssertFalse(try session.playValuesJSON().contains("Score"))
         try session.stop()
     }
 

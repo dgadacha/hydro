@@ -280,9 +280,8 @@ impl EditorSession {
     pub fn push_input(&mut self, input: ViewportInput) {
         if let Some(play) = &mut self.play {
             // The editor camera and tools rest while the game runs. The
-            // game only learns where the pointer is, to aim with.
-            // The game learns where the pointer is, to aim with, and its
-            // buttons, to fire with.
+            // game only learns where the pointer is, to aim with, and its
+            // buttons.
             match input {
                 ViewportInput::PointerMoved { x, y } => {
                     if let Some(mut pointer) = play

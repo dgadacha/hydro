@@ -63,7 +63,7 @@ La forme solide de l'objet : ce que les autres touchent.
 | --- | --- |
 | Shape | Box (Size), Sphere (Radius) ou Capsule (Radius, Height), en mètres |
 | Sensor | Le volume ne bloque rien : il détecte seulement ce qui y entre |
-| Layer | Default, Player ou Enemy : le genre de chose que c'est. Les zones, checkpoints et objets à ramasser peuvent ne réagir qu'à un genre |
+| Layer | Default, Player ou Enemy : le genre de chose que c'est. Les kill zones et les checkpoints peuvent ne réagir qu'à un genre |
 
 Un objet avec un Collider et sans Rigid Body est un décor solide qui ne bouge pas : un mur, un sol.
 
@@ -95,21 +95,11 @@ Laisse la physique déplacer l'objet. Demande un Collider.
 | [Third Person Camera](../../behaviors/third-person-camera.md) | La caméra en orbite derrière une cible |
 | [Top Down Camera](../../behaviors/top-down-camera.md) | La caméra au-dessus d'une cible |
 
-## Combat
-
-| Composant | Rôle |
-| --- | --- |
-| [Health](../../behaviors/health.md) | Des points de vie ; l'objet meurt une fois à zéro |
-| [Weapon](../../behaviors/weapon.md) | Un tir instantané en ligne droite, avec cadence et chargeur |
-| [Contact Damage](../../behaviors/contact-damage.md) | Un volume qui blesse ce qui y reste : pics, lave |
-| [Death Action](../../behaviors/death-action.md) | Ce qui arrive à la mort : désactivé, détruit ou réapparu |
-
 ## Gameplay
 
 | Composant | Rôle |
 | --- | --- |
 | [Score](../../behaviors/score.md) | Un nombre entier qui compte : points, pièces |
-| [Collectible](../../behaviors/collectible.md) | Un objet ramassé en le touchant |
 | [Timer](../../behaviors/timer.md) | Compte le temps et annonce sa fin |
 | [Interactable](../../behaviors/interactable.md) | Un objet que le joueur utilise avec E |
 | [Game Flow](../../behaviors/game-flow.md) | Termine la partie et la relance |
@@ -125,12 +115,9 @@ Laisse la physique déplacer l'objet. Demande un Collider.
 
 | Composant | Rôle |
 | --- | --- |
-| [Kill Zone](../../behaviors/kill-zone.md) | Un volume qui renvoie au dernier checkpoint, ou qui tue |
+| [Kill Zone](../../behaviors/kill-zone.md) | Un volume qui renvoie au dernier checkpoint |
 | [Checkpoint](../../behaviors/checkpoint.md) | Un point de réapparition, pris en y entrant |
-| [Mover](../../behaviors/mover.md) | Déplace un objet et le ramène, en douceur : une porte qui coulisse, un pont |
-| [Purchasable](../../behaviors/purchasable.md) | S'achète avec des points : une porte, une arme, des munitions |
-| [Spawner](../../behaviors/spawner.md) | Crée des copies d'un prefab autour de son objet quand on le lui demande : ennemis, vagues |
-| [Wave Director](../../behaviors/wave-director.md) | Envoie des vagues d'ennemis par les Spawners, puis annonce la victoire |
+| [Spawner](../../behaviors/spawner.md) | Crée des copies d'un prefab autour de son objet quand on le lui demande : des ennemis, par exemple |
 | [Animator](../../behaviors/animator.md) | Joue les animations d'un modèle : repos, marche, course, attaque, coup reçu, mort |
 
 Les liaisons entre comportements sont décrites dans [Les liaisons](../gameplay/links.md) et dans la [fiche technique des liaisons](../../behaviors/links.md).

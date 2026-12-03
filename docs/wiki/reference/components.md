@@ -63,7 +63,7 @@ The solid shape of the object: what other objects touch.
 | --- | --- |
 | Shape | Box (Size), Sphere (Radius) or Capsule (Radius, Height), in meters |
 | Sensor | The volume blocks nothing: it only detects what enters it |
-| Layer | Default, Player or Enemy: the kind of thing it is. Zones, checkpoints and collectible objects can react to one kind only |
+| Layer | Default, Player or Enemy: the kind of thing it is. Kill zones and checkpoints can react to one kind only |
 
 An object with a Collider and no Rigid Body is solid scenery that does not move: a wall, a floor.
 
@@ -95,21 +95,11 @@ Lets physics move the object. Requires a Collider.
 | [Third Person Camera](../../behaviors/third-person-camera.md) | The camera orbiting behind a target |
 | [Top Down Camera](../../behaviors/top-down-camera.md) | The camera above a target |
 
-## Combat
-
-| Component | Role |
-| --- | --- |
-| [Health](../../behaviors/health.md) | Health points; the object dies once it reaches zero |
-| [Weapon](../../behaviors/weapon.md) | An instant straight-line shot, with fire rate and magazine |
-| [Contact Damage](../../behaviors/contact-damage.md) | A volume that hurts whatever stays in it: spikes, lava |
-| [Death Action](../../behaviors/death-action.md) | What happens on death: disabled, destroyed or respawned |
-
 ## Gameplay
 
 | Component | Role |
 | --- | --- |
 | [Score](../../behaviors/score.md) | A whole number that counts: points, coins |
-| [Collectible](../../behaviors/collectible.md) | An object picked up by touching it |
 | [Timer](../../behaviors/timer.md) | Counts time and announces when it ends |
 | [Interactable](../../behaviors/interactable.md) | An object the player uses with E |
 | [Game Flow](../../behaviors/game-flow.md) | Ends the game and restarts it |
@@ -125,12 +115,9 @@ Lets physics move the object. Requires a Collider.
 
 | Component | Role |
 | --- | --- |
-| [Kill Zone](../../behaviors/kill-zone.md) | A volume that sends back to the last checkpoint, or kills |
+| [Kill Zone](../../behaviors/kill-zone.md) | A volume that sends back to the last checkpoint |
 | [Checkpoint](../../behaviors/checkpoint.md) | A respawn point, taken by entering it |
-| [Mover](../../behaviors/mover.md) | Moves an object by an offset and back, smoothly: a sliding door, a bridge |
-| [Purchasable](../../behaviors/purchasable.md) | Bought with points: a door, a weapon, ammo |
-| [Spawner](../../behaviors/spawner.md) | Creates copies of a prefab around its object when asked: enemies, waves |
-| [Wave Director](../../behaviors/wave-director.md) | Sends waves of enemies through the Spawners, then announces the victory |
+| [Spawner](../../behaviors/spawner.md) | Creates copies of a prefab around its object when asked: enemies, for example |
 | [Animator](../../behaviors/animator.md) | Plays the animations of a model: idle, walk, run, attack, hit, death |
 
 Links between behaviors are described in [Links: When This Happens, Do That](../gameplay/links.md) and in the [links reference page](../../behaviors/links.md).

@@ -54,7 +54,7 @@ open "dist/Hydro Studio.app"
 
 Then **New Project…**, template **First Person**, and **⌘R**. A click in the viewport captures the mouse; Escape releases it.
 
-To learn how to build a game: [the manual](https://dgadacha.github.io/hydro/) ([source](docs/index.md)), and its [small FPS tutorial](https://dgadacha.github.io/hydro/wiki/tutorials/first-fps/). The manual is also available in French.
+To learn how to build a game: [the manual](https://dgadacha.github.io/hydro/) ([source](docs/index.md)). The manual is also available in French.
 
 | Action | Keys |
 | --- | --- |
@@ -86,7 +86,6 @@ Generic gameplay components, added with **Add Component** and set up in the insp
 
 | Behavior | Role |
 | --- | --- |
-| [Health](docs/behaviors/health.md) | Hit points, damage, healing, death announced once |
 | [First Person Controller](docs/behaviors/first-person-controller.md) | A complete first person character, set up by the Modern preset; Tactical, Arena, Realistic and Retro coming soon |
 | [Character Motor](docs/behaviors/character-motor.md) | Moves a character: ground, slopes, steps, walls, jumps |
 | [Player Input](docs/behaviors/player-input.md) | The player's keyboard drives the Character Motor |
@@ -95,22 +94,15 @@ Generic gameplay components, added with **Add Component** and set up in the insp
 | [Top Down Camera](docs/behaviors/top-down-camera.md) | Camera above a target, at a fixed angle |
 | [Aim Controller](docs/behaviors/aim-controller.md) | Turns the object toward its movement, the camera or the pointer |
 | [Score](docs/behaviors/score.md) | A whole number that counts: points, coins |
-| [Collectible](docs/behaviors/collectible.md) | Picked up once by a character that touches it |
 | [Timer](docs/behaviors/timer.md) | Counts game time and announces its end once |
 | [Follow Target](docs/behaviors/follow-target.md) | Walks a character toward a target or the nearest player |
-| [Weapon](docs/behaviors/weapon.md) | Instant straight-line shot, fire rate, magazine, reload |
-| [Contact Damage](docs/behaviors/contact-damage.md) | A volume that hurts what stays in it: spikes, lava |
-| [Death Action](docs/behaviors/death-action.md) | What happens to an object when it dies: disabled, destroyed or respawned |
 | [Interactable](docs/behaviors/interactable.md) | An object the player uses with E, or by walking into it |
-| [Kill Zone](docs/behaviors/kill-zone.md) | A volume that sends a character back to its respawn point, or kills it |
+| [Kill Zone](docs/behaviors/kill-zone.md) | A volume that sends a character back to its respawn point |
 | [Checkpoint](docs/behaviors/checkpoint.md) | A respawn point, taken by walking into it |
-| [Mover](docs/behaviors/mover.md) | Moves an object by an offset and back, smoothly: a sliding door, a bridge |
-| [Purchasable](docs/behaviors/purchasable.md) | Bought with points: a door, a weapon, ammo |
-| [Spawner](docs/behaviors/spawner.md) | Creates copies of a prefab around its object when asked: enemies, waves |
-| [Wave Director](docs/behaviors/wave-director.md) | Sends waves of enemies through the Spawners, then announces the victory |
+| [Spawner](docs/behaviors/spawner.md) | Creates copies of a prefab around its object when asked: enemies, for example |
 | [Animator](docs/behaviors/animator.md) | Plays the animations of a model: idle, walk, run, attack, hit, death |
 | [Game Flow](docs/behaviors/game-flow.md) | Ends the game and restarts it, through links |
-| [UI Text](docs/behaviors/ui-text.md) | Text on screen that can show a game value: health, ammo, score |
+| [UI Text](docs/behaviors/ui-text.md) | Text on screen that can show a game value: score, time |
 | [Crosshair](docs/behaviors/crosshair.md) | The aiming mark at the center of the screen |
 
 ## Architecture
@@ -166,7 +158,7 @@ Studio also tests itself: it drives its real windows, plays the template with re
 
 | Document | Content |
 | --- | --- |
-| [Manual](https://dgadacha.github.io/hydro/) ([`docs/wiki/`](docs/index.md)) | **The manual**: learn to use Hydro Studio, with a tutorial. English and French. Rebuilt on every push (`mkdocs.yml`) |
+| [Manual](https://dgadacha.github.io/hydro/) ([`docs/wiki/`](docs/index.md)) | **The manual**: learn to use Hydro Studio. English and French. Rebuilt on every push (`mkdocs.yml`) |
 | [`docs/STATUS.md`](docs/STATUS.md) | What has been verified, measurements, limits |
 | [`docs/PLAN.md`](docs/PLAN.md) | Milestones and what remains to be done |
 | [`docs/adr/`](docs/adr) | Technical decisions |
@@ -182,7 +174,7 @@ Studio also tests itself: it drives its real windows, plays the template with re
 
 The engine, the editor and the templates are free and open source, under the MIT License.
 
-Hydro is the public name of the project: everything a game creator sees is called Hydro, down to component identifiers (`hydro.health`). Its codename, D2O, remains in the internal code (crates, modules, the bridge between the engine and Studio).
+Hydro is the public name of the project: everything a game creator sees is called Hydro, down to component identifiers (`hydro.timer`). Its codename, D2O, remains in the internal code (crates, modules, the bridge between the engine and Studio).
 
 <p align="center">
   <sub>Deedoo Labs</sub>

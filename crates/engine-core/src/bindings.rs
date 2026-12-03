@@ -247,19 +247,19 @@ mod tests {
         Uuid::from_u128(n)
     }
 
-    /// Pit(1) with a Kill Zone, Coin(2) with a Collectible, Player(3) with
-    /// Health, Game(4) with a Score, and Group(5) > Lamp(6) with Health.
+    /// Pit(1) with a Kill Zone, Coin(2) with an Interactable, Player(3) and
+    /// Game(4) with a Score each, and Group(5) > Lamp(6) with a Timer.
     fn scene() -> SceneFile {
         let object = |n: u128, name: &str, parent: Option<u128>, components: Value| json!({"id": id(n), "name": name, "parent": parent.map(id), "active": true, "components": components});
         let zone = json!({"shape": {"box": {"size": [1, 1, 1]}}});
         SceneFile::from_json(
             &json!({"schemaVersion": 1, "id": "scene-test", "name": "Test", "objects": [
                 object(1, "Pit", None, json!({"Collider": zone, "KillZone": {}})),
-                object(2, "Coin", None, json!({"Collider": zone, "Collectible": {}})),
-                object(3, "Player", None, json!({"Health": {}})),
+                object(2, "Coin", None, json!({"Collider": zone, "Interactable": {}})),
+                object(3, "Player", None, json!({"Score": {}})),
                 object(4, "Game", None, json!({"Score": {}})),
                 object(5, "Group", None, json!({})),
-                object(6, "Lamp", Some(5), json!({"Health": {}})),
+                object(6, "Lamp", Some(5), json!({"Timer": {}})),
             ]})
             .to_string(),
         )
@@ -305,19 +305,19 @@ mod tests {
     fn links_are_added_in_order_removed_by_position_and_undone() {
         let mut editor = SceneEditor::new(scene());
         let coin = link(
-            "Collectible",
-            "collected",
+            "Interactable",
+            "interacted",
             4,
             "Score",
             "add",
             json!({"amount": 1}),
         );
         let bonus = link(
-            "Collectible",
-            "collected",
+            "Interactable",
+            "interacted",
             3,
-            "Health",
-            "heal",
+            "Score",
+            "add",
             json!({"amount": 10}),
         );
         editor.transact("Link", &[add(2, coin.clone())]).unwrap();
@@ -330,7 +330,7 @@ mod tests {
         let stored = &editor.scene().object(id(2)).unwrap().components["Bindings"]["links"][0];
         assert_eq!(
             *stored,
-            json!({"component": "Collectible", "event": "collected", "target": id(4),
+            json!({"component": "Interactable", "event": "interacted", "target": id(4),
                    "targetComponent": "Score", "action": "add", "parameters": {"amount": 1}})
         );
 
@@ -391,8 +391,8 @@ mod tests {
     fn a_parameter_is_edited_like_any_property() {
         let mut editor = SceneEditor::new(scene());
         let coin = link(
-            "Collectible",
-            "collected",
+            "Interactable",
+            "interacted",
             4,
             "Score",
             "add",
@@ -419,8 +419,8 @@ mod tests {
             "KillZone",
             "entered",
             3,
-            "Health",
-            "damage",
+            "Score",
+            "add",
             json!({"amount": 25}),
         );
         editor.transact("Link", &[add(1, hurt.clone())]).unwrap();
@@ -458,43 +458,43 @@ mod tests {
         let with = |binding: BindingData| s.transact(&[add(1, binding)]).unwrap().0;
         let said = |binding: BindingData| messages(&with(binding)).join(" ");
 
-        let no_health = link(
+        let no_score = link(
             "KillZone",
             "entered",
-            4,
-            "Health",
-            "damage",
+            6,
+            "Score",
+            "add",
             json!({"amount": 1}),
         );
-        assert!(said(no_health).contains("“Game” has no Health"));
+        assert!(said(no_score).contains("“Lamp” has no Score"));
         let no_event = link(
             "KillZone",
             "exploded",
             3,
-            "Health",
-            "damage",
+            "Score",
+            "add",
             json!({"amount": 1}),
         );
         assert!(said(no_event).contains("no event named “exploded”"));
-        let no_action = link("KillZone", "entered", 3, "Health", "vanish", json!({}));
+        let no_action = link("KillZone", "entered", 3, "Score", "vanish", json!({}));
         assert!(said(no_action).contains("no action named “vanish”"));
-        let no_amount = link("KillZone", "entered", 3, "Health", "damage", json!({}));
-        assert!(said(no_amount).contains("Damage needs its Amount"));
+        let no_amount = link("KillZone", "entered", 3, "Score", "add", json!({}));
+        assert!(said(no_amount).contains("Add needs its Amount"));
         let extra = link(
             "KillZone",
             "entered",
             3,
-            "Health",
-            "kill",
+            "Score",
+            "reset",
             json!({"amount": 1}),
         );
-        assert!(said(extra).contains("Kill takes no “amount”"));
-        let mut unset = link("KillZone", "entered", 3, "Health", "kill", json!({}));
+        assert!(said(extra).contains("Reset takes no “amount”"));
+        let mut unset = link("KillZone", "entered", 3, "Score", "reset", json!({}));
         unset.target = None;
         assert!(said(unset).contains("Choose the object"));
 
         // The source switched off, then removed: its links go with it.
-        let good = with(link("KillZone", "entered", 3, "Health", "kill", json!({})));
+        let good = with(link("KillZone", "entered", 3, "Score", "reset", json!({})));
         let off = good
             .transact(&[SceneCommand::SetProperty {
                 id: id(1),
@@ -541,30 +541,21 @@ mod tests {
         assert_eq!(links(&reloaded, 1), [odd]);
         assert_eq!(problems(&reloaded).len(), 1);
         // A link without a name for its event is not a shape we store.
-        let empty = json!({"links": [{"component": "KillZone", "event": " ", "targetComponent": "Health", "action": "kill"}]});
+        let empty = json!({"links": [{"component": "KillZone", "event": " ", "targetComponent": "Score", "action": "reset"}]});
         assert!(crate::components::validate_component("Bindings", &empty).is_err());
     }
 
     #[test]
     fn duplicating_follows_targets_inside_the_copy_and_keeps_the_ones_outside() {
         let s = scene();
-        // Lamp(6), inside Group(5), heals itself and adds to the score of Game(4).
+        // Lamp(6), inside Group(5), starts again on its own and adds to the
+        // score of Game(4).
         let (linked, _) = s
             .transact(&[
+                add(6, link("Timer", "finished", 6, "Timer", "reset", json!({}))),
                 add(
                     6,
-                    link(
-                        "Health",
-                        "damaged",
-                        6,
-                        "Health",
-                        "heal",
-                        json!({"amount": 1}),
-                    ),
-                ),
-                add(
-                    6,
-                    link("Health", "died", 4, "Score", "add", json!({"amount": 1})),
+                    link("Timer", "finished", 4, "Score", "add", json!({"amount": 1})),
                 ),
             ])
             .unwrap();
@@ -594,30 +585,16 @@ mod tests {
     #[test]
     fn a_loop_of_links_is_reported_and_not_refused() {
         let s = scene();
-        // Being healed hurts, being hurt heals: around and around.
+        // Each score that changes adds to the other: around and around.
         let (looped, _) = s
             .transact(&[
                 add(
                     3,
-                    link(
-                        "Health",
-                        "healed",
-                        3,
-                        "Health",
-                        "damage",
-                        json!({"amount": 1}),
-                    ),
+                    link("Score", "changed", 4, "Score", "add", json!({"amount": 1})),
                 ),
                 add(
-                    3,
-                    link(
-                        "Health",
-                        "damaged",
-                        3,
-                        "Health",
-                        "heal",
-                        json!({"amount": 1}),
-                    ),
+                    4,
+                    link("Score", "changed", 3, "Score", "add", json!({"amount": 1})),
                 ),
             ])
             .unwrap();
@@ -638,15 +615,12 @@ mod tests {
                         "KillZone",
                         "entered",
                         3,
-                        "Health",
-                        "damage",
+                        "Score",
+                        "add",
                         json!({"amount": 1}),
                     ),
                 ),
-                add(
-                    3,
-                    link("Health", "died", 4, "Score", "add", json!({"amount": 1})),
-                ),
+                add(3, link("Score", "changed", 6, "Timer", "start", json!({}))),
             ])
             .unwrap();
         assert_eq!(problems(&chain), []);

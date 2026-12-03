@@ -25,6 +25,9 @@ exclude_docs: |
   /FPS_CONTROLLER_PRESETS.md
   /HYDRO_REBRANDING.md
   /HYDRO_STUDIO_COLOR_PALETTE.md
+  /STUDIO_FIRST_RESET.md
+  /specs/
+  /hrgb/
   /adr/
   /assets/brand/source/
 
@@ -93,12 +96,9 @@ plugins:
             Links: Les liaisons
             Game Interface: L'interface de jeu
             Win, Lose and Restart: Gagner, perdre et recommencer
-            Waves of Enemies: Des vagues d'ennemis
             Play and Export: Tester et publier
             Playing in Studio: Jouer dans Studio
             Exporting a Game: Exporter son jeu
-            Tutorials: Tutoriels
-            A Small FPS: Un petit FPS
             Component Reference: Référence des composants
             Overview: Vue d'ensemble
             Links in Detail: Les liaisons en détail
@@ -130,12 +130,9 @@ nav:
       - Links: wiki/gameplay/links.md
       - Game Interface: wiki/gameplay/game-interface.md
       - Win, Lose and Restart: wiki/gameplay/game-flow.md
-      - Waves of Enemies: wiki/gameplay/waves.md
   - Play and Export:
       - Playing in Studio: wiki/play-and-export/play.md
       - Exporting a Game: wiki/play-and-export/export.md
-  - Tutorials:
-      - A Small FPS: wiki/tutorials/first-fps.md
   - Component Reference:
       - Overview: wiki/reference/components.md
       - Movement:
@@ -148,14 +145,8 @@ nav:
           - First Person Camera: behaviors/first-person-camera.md
           - Third Person Camera: behaviors/third-person-camera.md
           - Top Down Camera: behaviors/top-down-camera.md
-      - Combat:
-          - Health: behaviors/health.md
-          - Weapon: behaviors/weapon.md
-          - Contact Damage: behaviors/contact-damage.md
-          - Death Action: behaviors/death-action.md
       - Gameplay:
           - Score: behaviors/score.md
-          - Collectible: behaviors/collectible.md
           - Timer: behaviors/timer.md
           - Interactable: behaviors/interactable.md
           - Game Flow: behaviors/game-flow.md
@@ -165,10 +156,7 @@ nav:
       - World:
           - Kill Zone: behaviors/kill-zone.md
           - Checkpoint: behaviors/checkpoint.md
-          - Mover: behaviors/mover.md
-          - Purchasable: behaviors/purchasable.md
           - Spawner: behaviors/spawner.md
-          - Wave Director: behaviors/wave-director.md
           - Animator: behaviors/animator.md
       - Links in Detail: behaviors/links.md
   - Help:

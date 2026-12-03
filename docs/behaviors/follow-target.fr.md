@@ -16,8 +16,8 @@ Fait marcher un personnage vers une cible, en ligne droite, par son Character Mo
 
 - **Sans cible**, il suit le personnage conduit par le joueur le plus proche. C'est ce qu'il faut à un ennemi qui ne connaît pas la scène, comme celui qu'un Spawner fera apparaître.
 - **Avec une cible**, il ne suit qu'elle. Si elle disparaît, il s'arrête : il ne se rabat pas sur le joueur.
-- **Une cible morte** (Health à zéro) n'est pas suivie ; rendue à la vie, elle l'est de nouveau.
-- **Un suiveur mort** s'arrête là où il est tombé, même pendant le délai de sa Death Action.
+- **Une cible inactive** n'est pas suivie : sa case Active est décochée, elle a été désactivée pendant la partie (**Transform › Deactivate**), ou l'un de ses parents l'a été. Une fois réactivée, elle est suivie de nouveau.
+- **Un suiveur inactif** s'arrête là où il est.
 - Il ne remarque une cible qu'à moins de Detection Radius, et s'arrête à Stop Distance.
 - **Navigate Around Walls** (coché par défaut) : il contourne les murs du niveau et passe par les portes ouvertes. Le sol est découpé en cases de 25 cm ; une case est bloquée là où un collider solide se trouve à moins de 40 cm, à la hauteur des personnages. La grille est construite au début de la partie, puis de nouveau quand un objet solide bouge ou est activé ou désactivé (une porte qui s'ouvre), au plus quatre fois par seconde. Le chemin est recalculé deux fois par seconde, ou dès que la cible s'éloigne ou que les murs changent. Les personnages, ce qu'ils portent et les corps en mouvement ne sont pas des murs.
 - Sa vitesse ne dépasse jamais celle du Character Motor : Speed est une part de la marche du moteur.

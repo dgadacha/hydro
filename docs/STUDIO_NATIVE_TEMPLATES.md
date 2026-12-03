@@ -1,3 +1,5 @@
+> Note of 2026-12-03: the Studio-first reset (`docs/STUDIO_FIRST_RESET.md`) removed the behaviors that encoded the rules of the old demo: Weapon, Contact Damage, Health, Death Action, Wave Director, Purchasable, Collectible and Mover. The Gameplay family of section 6 and the demos of section 12 still name pickups, health, damage, weapons and waves as needs; the engine no longer has components for them. The templates only use kept components and are unchanged.
+>
 > Note of 2026-12-01: templates are now developed one at a time, each one validated by a real game (see the strategy in `docs/PLAN.md`). Only Empty 3D and First Person are available; Third Person and Top Down are back to "Coming Soon", with nothing deleted. This document remains the reference for what each template must become.
 
 # D2O Studio — Native Game Templates

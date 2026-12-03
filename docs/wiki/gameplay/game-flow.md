@@ -2,7 +2,7 @@
 
 [Home](../../index.md) › Bringing the Game to Life
 
-A game has an end: the player dies, the last target falls, time runs out. The **Game Flow** component ends the game and restarts it.
+A game has an end: time runs out, the player reaches the exit. The **Game Flow** component ends the game and restarts it.
 
 ## Set It Up
 
@@ -18,17 +18,17 @@ A game has an end: the player dies, the last target falls, time runs out. The **
 
 ## Example: Losing
 
-On the player, under **Health › Events › On Died**:
+Add a **Timer** to "Game" (60 seconds by default). Under **Timer › Events › On Finished**:
 
 1. → Game › Game Flow › **End Game**
 2. → Defeat Text › UI Text › **Show** (a "GAME OVER" text hidden at the start)
 3. → Game › Game Flow › **Restart**, Delay 3
 
-The player dies, everything freezes, "GAME OVER" appears, and the game starts again 3 seconds later.
+Time runs out, everything freezes, "GAME OVER" appears, and the game starts again 3 seconds later.
 
 ## Example: Winning
 
-Do the same on the death of a target, on the end of a Timer (survive 60 seconds), or on an Interactable placed at the exit.
+Do the same, with a victory text, on an Interactable placed at the exit, in Trigger mode and with a Collider: it announces On Interact when a character walks into it.
 
 ## Good to Know
 

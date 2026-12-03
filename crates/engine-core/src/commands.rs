@@ -1183,64 +1183,55 @@ mod tests {
     #[test]
     fn a_behavior_is_switched_off_without_losing_its_settings() {
         let s = scene();
-        let (with_health, _) = s
+        let (with_timer, _) = s
             .transact(&[
                 SceneCommand::AddComponent {
                     id: id(3),
-                    component: "Health".into(),
+                    component: "Timer".into(),
                     value: None,
                 },
                 SceneCommand::SetProperty {
                     id: id(3),
-                    component: "Health".into(),
-                    path: vec!["max".into()],
-                    value: json!(250),
+                    component: "Timer".into(),
+                    path: vec!["duration".into()],
+                    value: json!(5),
                 },
                 SceneCommand::SetProperty {
                     id: id(3),
-                    component: "Health".into(),
-                    path: vec!["initial".into()],
-                    value: json!(40),
+                    component: "Timer".into(),
+                    path: vec!["mode".into()],
+                    value: json!("elapsed"),
                 },
                 SceneCommand::SetProperty {
                     id: id(3),
-                    component: "Health".into(),
+                    component: "Timer".into(),
                     path: vec!["enabled".into()],
                     value: json!(false),
                 },
             ])
             .unwrap();
-        let object = with_health.object(id(3)).unwrap();
+        let object = with_timer.object(id(3)).unwrap();
         assert_eq!(
-            object.components["Health"],
-            json!({"max": 250.0, "initial": 40.0, "invulnerability": 0.0, "enabled": false})
+            object.components["Timer"],
+            json!({"duration": 5.0, "mode": "elapsed", "autoStart": true, "enabled": false})
         );
+        assert!(object.component::<crate::components::TimerData>().is_some());
         assert!(
             object
-                .component::<crate::components::HealthData>()
-                .is_some()
-        );
-        assert!(
-            object
-                .enabled_component::<crate::components::HealthData>()
+                .enabled_component::<crate::components::TimerData>()
                 .is_none()
         );
 
         // Wrong values are refused.
         let set = |path: &str, value: Value| SceneCommand::SetProperty {
             id: id(3),
-            component: "Health".into(),
+            component: "Timer".into(),
             path: vec![path.into()],
             value,
         };
-        assert!(run(&with_health, set("enabled", json!("no"))).is_err());
-        assert!(
-            run(&with_health, set("initial", json!(900))).is_ok(),
-            "above max is accepted: the game starts at max"
-        );
-        assert!(run(&with_health, set("initial", json!(0))).is_err());
-        assert!(run(&with_health, set("max", json!(0))).is_err());
-        assert!(run(&with_health, set("invulnerability", json!(-1))).is_err());
+        assert!(run(&with_timer, set("enabled", json!("no"))).is_err());
+        assert!(run(&with_timer, set("mode", json!("sideways"))).is_err());
+        assert!(run(&with_timer, set("duration", json!(0))).is_err());
     }
 
     #[test]

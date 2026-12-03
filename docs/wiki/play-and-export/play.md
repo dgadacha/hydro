@@ -14,9 +14,9 @@ While the game runs, the window title shows "Playing" and the viewport has a col
 
 ## The Scene Is Never Changed
 
-The game runs on a **copy** of the scene. What happens during the game (a destroyed crate, a moved player, a score) disappears when you press Stop: the scene goes back to exactly how it was.
+The game runs on a **copy** of the scene. What happens during the game (a door that opened, a moved player, a score) disappears when you press Stop: the scene goes back to exactly how it was.
 
-For the same reason, the inspector is read-only while the game runs. At the top of each component, it shows the **live values**: health, ammo, speed, a Timer's time, a UI Text's text…
+For the same reason, the inspector is read-only while the game runs. At the top of each component, it shows the **live values**: a score, speed, a Timer's time, a UI Text's text…
 
 A value typed in a field just before ⌘R is saved before the game starts.
 
@@ -30,7 +30,7 @@ A value typed in a field just before ⌘R is saved before the game starts.
 
 The **Console** tab of the bottom panel lists, in order and with the game time:
 
-- every event of the behaviors: `Game › Wave Director › On Wave Started`, `Walker › Health › On Died`;
+- every event of the behaviors: `Game › Timer › On Finished`, `Spawn Point › Spawner › On Spawned`;
 - the warnings and errors of the engine, such as a prefab that cannot be read.
 
 A link that does not run? Look whether its event appears. **Filter messages** and the menu next to it (All, Events, Warnings and Errors) narrow the list. The console stays readable after Stop and is emptied when the next game starts.

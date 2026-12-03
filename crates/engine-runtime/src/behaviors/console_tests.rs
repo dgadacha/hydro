@@ -3,32 +3,42 @@
 
 use bevy::prelude::*;
 
-use super::health::DamageRequest;
-use super::tests::{player, run, world};
+use super::tests::{id, object, run, world};
+use super::*;
 use crate::console::{CONSOLE_CAPACITY, ConsoleLevel, ConsolePlugin, GameConsole};
+use crate::scene::ObjectIndex;
 
 #[test]
 fn events_are_written_with_the_object_and_the_words_of_the_catalog() {
-    let mut app = world(60.0, r#"{},"Health":{"max":10}"#, &[]);
+    let game = object(60, "Game", [0.0, 0.0, 0.0], r#","Score":{}"#);
+    let clock = object(
+        61,
+        "Clock",
+        [0.0, 0.0, 0.0],
+        r#","Timer":{"duration":1,"autoStart":true}"#,
+    );
+    let mut app = world(60.0, "{}", &[game, clock]);
     app.add_plugins(ConsolePlugin);
-    let target = player(&app);
-    for amount in [4.0, 20.0] {
-        app.world_mut().write_message(DamageRequest {
-            target,
-            amount,
-            source: None,
-            kind: Default::default(),
+    let score = app.world().resource::<ObjectIndex>().get(id(60)).unwrap();
+    for _ in 0..2 {
+        app.world_mut().write_message(ActionRequest {
+            target: score,
+            component: "Score".into(),
+            action: "add".into(),
+            parameters: [("amount".to_owned(), 1.0)].into_iter().collect(),
         });
         run(&mut app, 0.1, 60.0);
     }
+    // The clock started with the world, half a second before: it ends now.
+    run(&mut app, 0.6, 60.0);
     let console = app.world().resource::<GameConsole>();
     let texts: Vec<&str> = console.after(0).map(|entry| entry.text.as_str()).collect();
     assert_eq!(
         texts,
         [
-            "Player › Health › On Damaged",
-            "Player › Health › On Damaged",
-            "Player › Health › On Died"
+            "Game › Score › On Changed",
+            "Game › Score › On Changed",
+            "Clock › Timer › On Finished"
         ]
     );
     let entries: Vec<_> = console.after(0).collect();

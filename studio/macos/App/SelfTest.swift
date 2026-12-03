@@ -299,7 +299,7 @@ final class SelfTest {
             report.notes.append("Third Person and Top Down checks are off: those templates are Coming Soon.")
         }
         await linkChecks(original: project)
-        await combatChecks(original: project)
+        await interfaceChecks(original: project)
 
         guard let liveView = model.viewport, let liveWindow = liveView.window else { return }
 
@@ -410,9 +410,9 @@ final class SelfTest {
         let catalog = model.catalog
         check(
             "the engine's catalog decodes: components, behaviors and object references",
-            catalog.components.count >= 10 && catalog.component("Health")?.behavior == true
+            catalog.components.count >= 10 && catalog.component("Score")?.behavior == true
                 && catalog.component("FirstPersonCamera")?.fields.first?.kind == .object(required: true)
-                && catalog.component("Health")?.stableID == "hydro.health" && catalog.component("Transform")?.behavior == false,
+                && catalog.component("Score")?.stableID == "hydro.score" && catalog.component("Transform")?.behavior == false,
             "\(catalog.components.map(\.name))")
 
         // Scene model read from the engine.
@@ -1180,8 +1180,8 @@ final class SelfTest {
 
         // A behavior added and set in the editor, not saved: Play must use it.
         model.select(ordered: [body.id])
-        model.addComponent("Health")
-        model.setProperty(component: "Health", path: ["initial"], value: .number(40), label: "Change Initial")
+        model.addComponent("Score")
+        model.setProperty(component: "Score", path: ["initial"], value: .number(40), label: "Change Initial")
         await pause(0.2)
         let editedObjects = model.snapshot?.scene.objects ?? []
         let undoLabel = model.snapshot?.undoLabel
@@ -1206,13 +1206,13 @@ final class SelfTest {
             window.subtitle)
         verifyGeometry("while the game runs")
 
-        // The game simulates: the dynamic body falls, and Health is alive.
+        // The game simulates: the dynamic body falls, and its Score runs.
         _ = await waitUntil(3) { (liveNumber(body.id, "Transform", ["position", "1"]) ?? startY) < startY - 0.2 }
         let fallenY = liveNumber(body.id, "Transform", ["position", "1"]) ?? startY
         check(
             "the game simulates physics and runs the behaviors",
-            fallenY < startY - 0.2 && liveNumber(body.id, "Health", ["current"]) == 40,
-            String(format: "body y %.2f -> %.2f, health %.0f", startY, fallenY, liveNumber(body.id, "Health", ["current"]) ?? -1))
+            fallenY < startY - 0.2 && liveNumber(body.id, "Score", ["value"]) == 40,
+            String(format: "body y %.2f -> %.2f, score %.0f", startY, fallenY, liveNumber(body.id, "Score", ["value"]) ?? -1))
         check(
             "the scene being edited does not move while the game runs",
             model.snapshot?.scene.objects == editedObjects && model.snapshot?.object(body.id)?.transform.position[1] == startY)
@@ -1359,17 +1359,18 @@ final class SelfTest {
         NSApp.sendEvent(event)
     }
 
-    /// Builds a player in an Empty 3D project, arms it from Add Component and
-    /// shoots at a dummy with real clicks in the viewport. Without a first
-    /// person camera the game does not want the pointer: the click goes to the
-    /// game and the pointer stays free.
-    private func combatChecks(original: URL) async {
+    /// Builds a small game in an Empty 3D project with the editor's own
+    /// commands: a counter of 100 points whose timer takes 25 of them, a UI
+    /// Text that shows them, and links that end the game and restart it. A
+    /// click in a game without a first person camera goes to the game and
+    /// leaves the pointer free.
+    private func interfaceChecks(original: URL) async {
         let commands = controller.commands
         guard let template = controller.templates.available.first(where: { $0.id == "empty-3d" }) else {
-            check("the Empty 3D template is available for the combat checks", false)
+            check("the Empty 3D template is available for the interface checks", false)
             return
         }
-        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("d2o-combat-\(UUID().uuidString)")
+        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("d2o-interface-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
         defer {
             if model.edit.isPlaying { model.stop() }
@@ -1379,23 +1380,22 @@ final class SelfTest {
         }
         controller.unsavedAnswerWithoutDialog = .discard
         do {
-            try controller.createProject(name: "Combat Test", in: scratch, template: template)
+            try controller.createProject(name: "Interface Test", in: scratch, template: template)
         } catch {
-            check("a project for the combat checks is created", false, "\(error)")
+            check("a project for the interface checks is created", false, "\(error)")
             return
         }
-        guard await waitUntil(5, { model.viewport?.isAttached == true && model.projectName == "Combat Test" }),
+        guard await waitUntil(5, { model.viewport?.isAttached == true && model.projectName == "Interface Test" }),
             let view = model.viewport, let window = view.window
         else {
-            check("a project for the combat checks is created", false, controller.lastReportedError ?? "")
+            check("a project for the interface checks is created", false, controller.lastReportedError ?? "")
             return
         }
-        // A floor, a player facing -Z, and a dummy 4 m in front of it that is
-        // disabled when it dies.
+        // A floor, a player, and a counter 4 m in front of it.
         let number = { (value: Double) in JSONValue.number(value) }
         let vector = { (values: [Double]) in JSONValue.array(values.map(number)) }
         let result = model.perform(
-            "Add Combat Scene",
+            "Add Counter Scene",
             [
                 .createObject(
                     name: "Floor", parent: nil,
@@ -1414,47 +1414,53 @@ final class SelfTest {
                         "PlayerInput": .object([:]),
                     ]),
                 .createObject(
-                    name: "Dummy", parent: nil,
+                    name: "Counter", parent: nil,
                     components: [
-                        "Transform": .object(["position": vector([0, 1, -4]), "scale": vector([1, 2, 1])]),
+                        "Transform": .object(["position": vector([0, 1, -4])]),
                         "MeshRenderer": .object(["mesh": .object(["primitive": .string("cube")]), "color": vector([0.9, 0.2, 0.2, 1])]),
                         "Collider": .object(["shape": .object(["box": .object(["size": vector([1, 1, 1])])])]),
-                        "Health": .object([:]),
-                        "DeathAction": .object(["mode": .string("disable")]),
                     ]),
             ])
-        guard let created = result?.created, created.count == 3,
-            let player = model.snapshot?.object(created[1])
-        else {
-            check("a player and a dummy are added to the scene", false, controller.lastReportedError ?? "")
+        guard let created = result?.created, created.count == 3 else {
+            check("a player and a counter are added to the scene", false, controller.lastReportedError ?? "")
             return
         }
-        let dummy = created[2]
-        model.addComponent("Weapon", on: [player.id])
+        let counter = created[2]
+        // Behaviors from Add Component, set in the inspector: 100 points, and
+        // a timer of 2 seconds that starts with the game.
+        model.addComponent("Score", on: [counter])
+        model.setProperty(component: "Score", path: ["initial"], value: .number(100), label: "Change Initial", on: [counter])
+        model.addComponent("Timer", on: [counter])
+        model.setProperty(component: "Timer", path: ["duration"], value: .number(2), label: "Change Duration", on: [counter])
         await pause(0.3)
+        let counterComponents = model.snapshot?.object(counter)?.components
         check(
-            "the player gets a Weapon from Add Component",
-            model.snapshot?.object(player.id)?.components["Weapon"] != nil)
-        // The game interface: the health of the dummy written on the screen,
-        // and a crosshair. Neither is drawn in the editing view.
+            "the counter gets a Score and a Timer from Add Component",
+            counterComponents?["Score"]?.value(at: ["initial"])?.number == 100
+                && counterComponents?["Timer"]?.value(at: ["duration"])?.number == 2)
+        // The game interface: the points of the counter written on the
+        // screen, and a crosshair. Neither is drawn in the editing view.
         let interface = model.perform(
             "Add Interface",
             [
                 .createObject(
-                    name: "Dummy Health", parent: nil,
+                    name: "Points", parent: nil,
                     components: [
                         "Transform": .object([:]),
                         "UIText": .object([
-                            "text": .string("HP {value}"), "source": .string(dummy.uuidString.lowercased()),
-                            "value": .string("Health.current"), "anchor": .string("bottomLeft"),
+                            "text": .string("PTS {value}"), "source": .string(counter.uuidString.lowercased()),
+                            "value": .string("Score.value"), "anchor": .string("bottomLeft"),
                         ]),
                     ]),
                 .createObject(name: "Crosshair", parent: nil, components: ["Transform": .object([:]), "Crosshair": .object([:])]),
                 .createObject(name: "Game", parent: nil, components: ["Transform": .object([:]), "GameFlow": .object([:])]),
             ])
         let hud = interface?.created.first
-        // When the dummy dies: End Game, then Restart after 2 seconds.
+        // When the timer is done: take 25 points, end the game, then restart
+        // it after 2 seconds.
         if let game = interface?.created.last, let container = model.catalog.bindingsComponent,
+            let score = model.catalog.component("Score"),
+            let add = score.actions.first(where: { $0.id == "add" }),
             let flow = model.catalog.component("GameFlow"),
             let end = flow.actions.first(where: { $0.id == "end" }),
             let restart = flow.actions.first(where: { $0.id == "restart" })
@@ -1462,75 +1468,80 @@ final class SelfTest {
             model.perform(
                 "Link Game Flow",
                 [
-                    .addBinding(dummy, .new(from: "Health", event: "died", to: game, component: flow, action: end)),
-                    .addBinding(dummy, .new(from: "Health", event: "died", to: game, component: flow, action: restart)),
+                    .addBinding(counter, .new(from: "Timer", event: "finished", to: counter, component: score, action: add)),
+                    .addBinding(counter, .new(from: "Timer", event: "finished", to: game, component: flow, action: end)),
+                    .addBinding(counter, .new(from: "Timer", event: "finished", to: game, component: flow, action: restart)),
                 ])
             model.setProperty(
-                component: container, path: ["links", "1", "parameters", "delay"], value: .number(2), label: "Change Delay",
-                on: [dummy])
+                component: container, path: ["links", "0", "parameters", "amount"], value: .number(-25),
+                label: "Change Amount", on: [counter])
+            model.setProperty(
+                component: container, path: ["links", "2", "parameters", "delay"], value: .number(2), label: "Change Delay",
+                on: [counter])
         }
         let game = interface?.created.last
 
         commands.perform("run.play")
         guard await waitUntil(3, { model.edit.play == .playing }) else {
-            check("the armed project plays", false, controller.lastReportedError ?? "")
+            check("the counter project plays", false, controller.lastReportedError ?? "")
             return
+        }
+        func refresh() {
+            if let session = model.session { model.live.read(from: session) }
         }
         func settle(_ seconds: Double) async {
             await pause(seconds)
-            if let session = model.session { model.live.read(from: session) }
+            refresh()
         }
-        func health() -> Double? { liveNumber(dummy, "Health", ["current"]) }
+        func points() -> Double? { liveNumber(counter, "Score", ["value"]) }
+        func shown() -> String? { hud.flatMap { model.live.values[$0]?["UIText"]?.value(at: ["text"])?.string } }
+        func ended() -> Bool? { game.flatMap { model.live.values[$0]?["GameFlow"]?.value(at: ["ended"])?.bool } }
         let above = (x: view.bounds.midX, y: view.bounds.midY - 200)
         if let move = mouseEvent(.mouseMoved, view, x: above.x, y: above.y) { view.mouseMoved(with: move) }
-        await settle(0.6)
-        let before = health()
+        await settle(0.4)
         if let down = mouseEvent(.leftMouseDown, view, x: above.x, y: above.y) { view.mouseDown(with: down) }
         await pause(0.05)
         if let up = mouseEvent(.leftMouseUp, view, x: above.x, y: above.y) { view.mouseUp(with: up) }
-        await settle(0.5)
-        let ammo = liveNumber(player.id, "Weapon", ["ammo"])
+        await settle(0.3)
         check(
-            "a click in a game without a first person camera fires one shot at the dummy and leaves the pointer free",
-            before == 100 && health() == 75 && ammo == 11 && !view.isPointerCaptured,
-            "health \(before ?? -1) -> \(health() ?? -1), ammo \(ammo ?? -1), captured: \(view.isPointerCaptured)")
-        let shown = hud.flatMap { model.live.values[$0]?["UIText"]?.value(at: ["text"])?.string }
+            "a click in a game without a first person camera leaves the pointer free",
+            !view.isPointerCaptured && model.edit.play == .playing, "captured: \(view.isPointerCaptured)")
         check(
-            "a UI Text shows the health of the dummy as it changes",
-            shown == "HP 75", "shown: \(shown ?? "nothing")")
+            "a UI Text shows a value of another object",
+            points() == 100 && shown() == "PTS 100", "points \(points() ?? -1), shown: \(shown() ?? "nothing")")
+
+        // After 2 seconds the timer is done: three links run in their order.
+        _ = await waitUntil(4) {
+            refresh()
+            return points() == 75 && shown() == "PTS 75" && ended() == true
+        }
+        check(
+            "when the timer is done, links take 25 points and end the game, and the UI Text follows",
+            points() == 75 && shown() == "PTS 75" && ended() == true,
+            "points \(points() ?? -1), shown: \(shown() ?? "nothing"), ended: \(ended().map { "\($0)" } ?? "?")")
+        // Restart comes 2 seconds after the end; the timer then counts again
+        // from zero, so the restarted game is watched for, not slept on.
+        _ = await waitUntil(4) {
+            refresh()
+            return points() == 100 && shown() == "PTS 100" && ended() == false
+        }
+        check(
+            "Restart starts the scene again after its delay: 100 points, the game runs",
+            points() == 100 && ended() == false && shown() == "PTS 100",
+            "points \(points() ?? -1), ended: \(ended().map { "\($0)" } ?? "?"), shown: \(shown() ?? "nothing")")
         // What the engine draws in the viewport, interface included.
         if let session = model.session {
-            let picture = reportURL.deletingLastPathComponent().appendingPathComponent("studio-combat-game.png")
+            let picture = reportURL.deletingLastPathComponent().appendingPathComponent("studio-interface-game.png")
             try? FileManager.default.removeItem(at: picture)
             try? session.requestScreenshot(to: picture)
             _ = await waitUntil(5) { FileManager.default.fileExists(atPath: picture.path) }
         }
-
-        // Held: 4 shots a second until the dummy dies, and its Death Action hides it.
-        if let down = mouseEvent(.leftMouseDown, view, x: above.x, y: above.y) { view.mouseDown(with: down) }
-        await settle(1.2)
-        if let up = mouseEvent(.leftMouseUp, view, x: above.x, y: above.y) { view.mouseUp(with: up) }
-        await settle(0.3)
-        let dead = model.live.values[dummy]?["Health"]?.value(at: ["dead"])?.bool
-        check(
-            "holding the button keeps firing until the dummy dies",
-            health() == 0 && dead == true,
-            "health \(health() ?? -1), dead: \(dead.map { "\($0)" } ?? "?"); " + windowState(window))
-        savePicture(of: window, named: "studio-combat.png")
-        let ended = game.flatMap { model.live.values[$0]?["GameFlow"]?.value(at: ["ended"])?.bool }
-        check("the death of the dummy ends the game through a link", ended == true, "ended: \(ended.map { "\($0)" } ?? "?")")
-        await settle(2.2)
-        let endedAfter = game.flatMap { model.live.values[$0]?["GameFlow"]?.value(at: ["ended"])?.bool }
-        let shownAfter = hud.flatMap { model.live.values[$0]?["UIText"]?.value(at: ["text"])?.string }
-        check(
-            "Restart starts the scene again after its delay: the dummy is alive, the game runs",
-            health() == 100 && endedAfter == false && shownAfter == "HP 100",
-            "health \(health() ?? -1), ended: \(endedAfter.map { "\($0)" } ?? "?"), shown: \(shownAfter ?? "nothing")")
+        savePicture(of: window, named: "studio-interface.png")
         commands.perform("run.stop")
         _ = await waitUntil(3) { model.edit.play == .stopped }
         check(
-            "after Stop the dummy is back in the scene, untouched",
-            model.snapshot?.object(dummy)?.components["Health"] != nil)
+            "after Stop the counter is back in the scene, untouched",
+            model.snapshot?.object(counter)?.components["Score"]?.value(at: ["initial"])?.number == 100)
     }
 
     /// Links an event to an action in an empty project and plays it: when
@@ -1861,11 +1872,6 @@ final class SelfTest {
             await pause(seconds)
             if let session = model.session { model.live.read(from: session) }
         }
-        // A weapon that shoots where the view looks, to check the clicks below.
-        model.addComponent("Weapon", on: [player.id])
-        model.setProperty(component: "Weapon", path: ["aim"], value: .string("camera"), label: "Change Aim", on: [player.id])
-        func ammo() -> Double? { liveNumber(player.id, "Weapon", ["ammo"]) }
-
         commands.perform("run.play")
         guard await waitUntil(3, { model.edit.play == .playing }) else {
             check("the First Person project plays", false, controller.lastReportedError ?? "")
@@ -1955,16 +1961,14 @@ final class SelfTest {
         let captured = view.isPointerCaptured
         if let up = mouseEvent(.leftMouseUp, view, x: view.bounds.midX, y: view.bounds.midY) { view.mouseUp(with: up) }
         await settle(0.3)
-        let ammoAfterCapture = ammo()
-        // Captured: the next click is the game's, and fires.
+        // Captured: the next click is the game's, and keeps the pointer.
         if let down = mouseEvent(.leftMouseDown, view, x: view.bounds.midX, y: view.bounds.midY) { view.mouseDown(with: down) }
         await pause(0.05)
         if let up = mouseEvent(.leftMouseUp, view, x: view.bounds.midX, y: view.bounds.midY) { view.mouseUp(with: up) }
         await settle(0.3)
         check(
-            "first person: the click that takes the pointer does not fire, the next one does",
-            captured && ammoAfterCapture == 12 && ammo() == 11 && view.isPointerCaptured,
-            "ammo \(ammoAfterCapture ?? -1) after the capture click, then \(ammo() ?? -1)")
+            "first person: a click takes the pointer and the next one keeps it",
+            captured && view.isPointerCaptured, "captured: \(captured), then \(view.isPointerCaptured)")
         // A quarter turn to the right: 90 degrees at 0.0025 rad per point.
         if let move = CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: .zero, mouseButton: .left) {
             move.setIntegerValueField(.mouseEventDeltaX, value: 628)
@@ -2070,7 +2074,7 @@ final class SelfTest {
         }
         let app = scratch.appendingPathComponent("Exported/Play Test.app")
         try? FileManager.default.createDirectory(at: app.deletingLastPathComponent(), withIntermediateDirectories: true)
-        // The scene has unsaved changes (Health on the body): they must be in the game.
+        // The scene has unsaved changes (a Score on the body): they must be in the game.
         controller.unsavedAnswerWithoutDialog = .save
         let start = CFAbsoluteTimeGetCurrent()
         let exported = controller.exportGame(to: app)
@@ -2122,8 +2126,8 @@ final class SelfTest {
                 "exit \(process.terminationStatus)")
             check(
                 "the exported game runs the same behaviors with the saved settings",
-                output.contains("SMOKE health \(body.name) current=40 max=100"),
-                output.split(separator: "\n").first { $0.contains("health") }.map(String.init) ?? "no health line")
+                output.contains("SMOKE score \(body.name) value=40"),
+                output.split(separator: "\n").first { $0.contains("score") }.map(String.init) ?? "no score line")
         } catch {
             check("the exported game runs on its own, away from the project", false, "\(error)")
         }

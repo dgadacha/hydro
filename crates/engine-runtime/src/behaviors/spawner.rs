@@ -1,5 +1,5 @@
 //! Spawner: creates copies of a prefab around its object when asked, by a
-//! link (Spawn) or by a Wave Director.
+//! link (Spawn).
 //!
 //! A copy goes through the same path as the objects of the scene, so it
 //! gets every behavior its prefab has. Its objects belong to the game like

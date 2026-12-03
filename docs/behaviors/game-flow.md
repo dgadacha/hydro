@@ -2,7 +2,7 @@
 
 Identifier: `hydro.game_flow`, version 1. Category: Gameplay.
 
-Ends and restarts the game. It has no properties: it is driven by links, for example the player's Health › On Died → Game Flow › End Game, then → Game Flow › Restart.
+Ends and restarts the game. It has no properties: it is driven by links, for example a Timer's On Finished → Game Flow › End Game, then → Game Flow › Restart.
 
 - **Actions:**
   - **End Game** freezes the game: physics, behaviors, keys and mouse stop. Rendering and the UI continue, so an end text can be shown (link to Show on a UI Text). This is not Studio's Pause.

@@ -149,7 +149,7 @@ public struct SceneObject: Decodable, Equatable, Identifiable, Sendable {
     }
 
     private var role: (systemImage: String, kind: String) {
-        // The first match wins: a crate with Health shows a heart, not a cube.
+        // The first match wins: a mesh with a Score shows a number, not a cube.
         let roles: [(component: String, systemImage: String, kind: String)] = [
             ("Camera", "video", "Camera"),
             ("DirectionalLight", "sun.max", "Light"),
@@ -162,11 +162,7 @@ public struct SceneObject: Decodable, Equatable, Identifiable, Sendable {
             ("Score", "number", "Score"),
             ("KillZone", "xmark.octagon", "Kill Zone"),
             ("Checkpoint", "flag", "Checkpoint"),
-            ("Collectible", "star", "Collectible"),
             ("Interactable", "hand.tap", "Interactable"),
-            ("Mover", "arrow.up.and.down.square", "Moving object"),
-            ("ContactDamage", "flame", "Damage Zone"),
-            ("Health", "heart", "Object with health"),
             ("MeshRenderer", "cube", "Mesh"),
             ("Collider", "square.dashed", "Collider"),
         ]

@@ -1,3 +1,5 @@
+> Note of 2026-12-03, which takes precedence over the notes below: the Studio-first reset removed Weapon, Contact Damage, Health, Death Action, Wave Director, Purchasable, Collectible and Mover from the engine, and the Kill mode of the Kill Zone. They encoded the rules of the old demo. What stays, and why, is in `docs/STUDIO_FIRST_RESET.md`. The examples below that use the removed behaviors (the zombie, the links of section 5, the showcase games) predate this.
+>
 > Note of 2026-12-01: the public identifiers of behaviors are now written `hydro.*` (Hydro is the public name of the engine); the `d2o.*` examples below predate this. The old identifiers are still read.
 >
 > Note of 2026-12-01: only the behaviors a complete FPS needs are developed, as INFERNO is being built (see the strategy in `docs/PLAN.md`). Those that only serve the templates set aside are on hold.

@@ -2,11 +2,11 @@
 
 [Home](../../index.md) › Building a Scene
 
-An object does nothing on its own. Its **components** say what it is (visible, solid, a camera) and what it does (walk, shoot, count points). You set them up in the **inspector**, on the right.
+An object does nothing on its own. Its **components** say what it is (visible, solid, a camera) and what it does (walk, count points, show a text). You set them up in the **inspector**, on the right.
 
 ## Add a Component
 
-**Add Component**, at the bottom of the inspector, opens the list of components, sorted by category. Type a word to search: the name, or a related word ("coin" finds Collectible, "hud" finds UI Text).
+**Add Component**, at the bottom of the inspector, opens the list of components, sorted by category. Type a word to search: the name, or a related word ("coin" finds Score, "hud" finds UI Text).
 
 - An object can have only one of each component.
 - Some components need others: those are added with them. A Rigid Body adds a Collider if there is none.
@@ -36,11 +36,11 @@ Some components show **calculated values**, which are read-only: for example, th
 
 ## During Play
 
-Settings are locked while the game runs: you edit the scene, not the game in progress. At the top of each block, the inspector shows the game's **live values**: current health, ammo, a Timer's time, the text shown by a UI Text…
+Settings are locked while the game runs: you edit the scene, not the game in progress. At the top of each block, the inspector shows the game's **live values**: a score, a Timer's time, the text shown by a UI Text…
 
 ## Events
 
-A behavior that announces things (Health announces On Damaged, On Healed, On Died) has an **Events** section. This is where you create **links**: see [Links: When This Happens, Do That](../gameplay/links.md).
+A behavior that announces things (a Timer announces On Finished) has an **Events** section. This is where you create **links**: see [Links: When This Happens, Do That](../gameplay/links.md).
 
 ## The Full List
 

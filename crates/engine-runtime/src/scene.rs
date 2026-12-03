@@ -11,22 +11,20 @@ use bevy_rapier3d::prelude::*;
 use engine_core::components::ComponentData as _;
 use engine_core::components::{
     AimControllerData, AnimatorData, BindingsData, BodyKind, CameraData, CharacterMotorData,
-    CheckpointData, CollectibleData, ColliderData, ColliderShape, ContactDamageData, CrosshairData,
-    DeathActionData, DirectionalLightData, FirstPersonCameraData, FirstPersonControllerData,
-    FollowTargetData, GameFlowData, HealthData, InteractableData, KillZoneData, MeshRendererData,
-    MeshSource, MoverData, PlayerInputData, PrimitiveShape, PurchasableData, RigidBodyData,
-    ScoreData, SpawnerData, ThirdPersonCameraData, TimerData, TopDownCameraData, TransformData,
-    UiTextData, WaveDirectorData, WeaponData,
+    CheckpointData, ColliderData, ColliderShape, CrosshairData, DirectionalLightData,
+    FirstPersonCameraData, FirstPersonControllerData, FollowTargetData, GameFlowData,
+    InteractableData, KillZoneData, MeshRendererData, MeshSource, PlayerInputData, PrimitiveShape,
+    RigidBodyData, ScoreData, SpawnerData, ThirdPersonCameraData, TimerData, TopDownCameraData,
+    TransformData, UiTextData,
 };
 use engine_core::scene::describe;
 
 use crate::behaviors::motor::{MotorSettings, controller_bundle};
 use crate::behaviors::world::trigger_bundle;
 use crate::behaviors::{
-    AimController, Animator, Bindings, CharacterMotor, Checkpoint, Collectible, ContactDamage,
-    Crosshair, DeathAction, FirstPersonCamera, FollowTarget, GameFlow, GameTimer, Health,
-    Interactable, KillZone, Layer, Mover, PlayerInput, Purchasable, RespawnPoint, Score, Spawner,
-    ThirdPersonCamera, TopDownCamera, UiText, WaveDirector, Weapon,
+    AimController, Animator, Bindings, CharacterMotor, Checkpoint, Crosshair, FirstPersonCamera,
+    FollowTarget, GameFlow, GameTimer, Interactable, KillZone, Layer, PlayerInput, RespawnPoint,
+    Score, Spawner, ThirdPersonCamera, TopDownCamera, UiText,
 };
 use engine_core::{ProjectFile, SceneFile, Uuid, io};
 
@@ -246,9 +244,6 @@ pub fn spawn_scene(world: &mut World, scene: &SceneFile) -> Vec<Entity> {
             }
         }
         // Behaviors: switched off, they are simply not there while the game runs.
-        if let Some(health) = object.enabled_component::<HealthData>() {
-            world.entity_mut(entity).insert(Health::new(&health));
-        }
         // The motor owns the body of its object: a Rigid Body next to it is ignored.
         let controller = object.enabled_component::<FirstPersonControllerData>();
         let motor = object
@@ -327,14 +322,6 @@ pub fn spawn_scene(world: &mut World, scene: &SceneFile) -> Vec<Entity> {
                 world
                     .entity_mut(entity)
                     .insert((KillZone::new(&zone), trigger_bundle()));
-            } else if let Some(item) = object.enabled_component::<CollectibleData>() {
-                world
-                    .entity_mut(entity)
-                    .insert((Collectible::new(&item), trigger_bundle()));
-            } else if let Some(contact) = object.enabled_component::<ContactDamageData>() {
-                world
-                    .entity_mut(entity)
-                    .insert((ContactDamage::new(&contact), trigger_bundle()));
             } else if let Some(checkpoint) = object.enabled_component::<CheckpointData>() {
                 world.entity_mut(entity).insert((
                     Checkpoint {
@@ -353,15 +340,6 @@ pub fn spawn_scene(world: &mut World, scene: &SceneFile) -> Vec<Entity> {
             {
                 entity.insert(trigger_bundle());
             }
-        }
-        if let Some(weapon) = object.enabled_component::<WeaponData>() {
-            world.entity_mut(entity).insert(Weapon::new(&weapon));
-        }
-        if let Some(death) = object.enabled_component::<DeathActionData>() {
-            let start = to_transform(&transform_of(object));
-            world
-                .entity_mut(entity)
-                .insert(DeathAction::new(&death, start));
         }
         if let Some(view) = object.enabled_component::<FirstPersonCameraData>() {
             // The eye height is measured from the feet of the target: half
@@ -436,14 +414,6 @@ pub fn spawn_scene(world: &mut World, scene: &SceneFile) -> Vec<Entity> {
         if let Some(timer) = object.enabled_component::<TimerData>() {
             world.entity_mut(entity).insert(GameTimer::new(&timer));
         }
-        if let Some(item) = object.enabled_component::<PurchasableData>() {
-            let wallet = item
-                .wallet
-                .and_then(|id| world.resource::<ObjectIndex>().get(id));
-            world
-                .entity_mut(entity)
-                .insert(Purchasable::new(&item, wallet));
-        }
         if let Some(spawner) = object.enabled_component::<SpawnerData>() {
             // Seeded by the object: the same scene places copies the same way.
             let seed = object.id.as_u64_pair().0 ^ object.id.as_u64_pair().1;
@@ -461,16 +431,6 @@ pub fn spawn_scene(world: &mut World, scene: &SceneFile) -> Vec<Entity> {
             world
                 .entity_mut(entity)
                 .insert(Animator::new(&animator, model));
-        }
-        if let Some(director) = object.enabled_component::<WaveDirectorData>() {
-            world
-                .entity_mut(entity)
-                .insert(WaveDirector::new(&director));
-        }
-        if let Some(mover) = object.enabled_component::<MoverData>() {
-            let start =
-                to_transform(&object.component::<TransformData>().unwrap_or_default()).translation;
-            world.entity_mut(entity).insert(Mover::new(&mover, start));
         }
         if object.enabled_component::<GameFlowData>().is_some() {
             world.entity_mut(entity).insert(GameFlow);

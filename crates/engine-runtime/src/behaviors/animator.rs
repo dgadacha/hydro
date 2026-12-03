@@ -2,9 +2,9 @@
 //! of the character it belongs to.
 //!
 //! The character is the nearest object, from this one up through its
-//! parents, with a Character Motor (for the speed) and with a Health (for
-//! the death). Priorities: death, then a clip asked once (Attack, Hit),
-//! then Run or Walk while it moves, then Idle.
+//! parents, with a Character Motor (for the speed). Priorities: death
+//! (asked by the Die action, and final), then a clip asked once (Attack,
+//! Hit), then Run or Walk while it moves, then Idle.
 //!
 //! The model is drawn by the Mesh Renderer of the same object; Bevy loads
 //! it on its own time. The Animator builds its animation graph once the
@@ -19,7 +19,6 @@ use bevy::prelude::*;
 use engine_core::components::{AnimatorData, ComponentData as _};
 
 use super::bindings::{ActionRequest, BehaviorEvent};
-use super::health::Health;
 use super::motor::CharacterMotor;
 
 /// What the character is doing, for the Animator.
@@ -109,6 +108,8 @@ pub struct Animator {
     player: Option<Entity>,
     playing: Option<Clip>,
     asked: Option<Clip>,
+    /// The Die action came: Death plays, and nothing after it.
+    dying: bool,
     /// Death was played to its end: nothing more.
     finished_dying: bool,
 }
@@ -124,6 +125,7 @@ impl Animator {
             player: None,
             playing: None,
             asked: None,
+            dying: false,
             finished_dying: false,
         }
     }
@@ -161,11 +163,12 @@ fn run_animator_actions(
         let Ok(mut animator) = animators.get_mut(request.target) else {
             continue;
         };
-        animator.asked = match request.action.as_str() {
-            "attack" => Some(Clip::Attack),
-            "hit" => Some(Clip::Hit),
-            _ => continue,
-        };
+        match request.action.as_str() {
+            "attack" => animator.asked = Some(Clip::Attack),
+            "hit" => animator.asked = Some(Clip::Hit),
+            "die" => animator.dying = true,
+            _ => {}
+        }
     }
 }
 
@@ -259,7 +262,6 @@ fn play_clips(
     mut players: Query<(&mut AnimationPlayer, &mut AnimationTransitions)>,
     parents: Query<&ChildOf>,
     motors: Query<&CharacterMotor>,
-    healths: Query<&Health>,
     mut events: MessageWriter<BehaviorEvent>,
 ) {
     for (entity, mut animator) in &mut animators {
@@ -277,9 +279,7 @@ fn play_clips(
         let speed = up()
             .find_map(|e| motors.get(e).ok())
             .map_or(0.0, CharacterMotor::ground_speed);
-        let dead = up()
-            .find_map(|e| healths.get(e).ok())
-            .is_some_and(Health::is_dead);
+        let dead = animator.dying;
 
         // A clip played once that reached its end.
         if let Some(clip) = animator.playing.filter(|clip| clip.once())

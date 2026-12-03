@@ -2,7 +2,7 @@
 
 Identifiant : `hydro.spawner`, version 1. Catégorie : Gameplay.
 
-Crée des copies d'un [prefab](../wiki/scene/prefabs.md) autour de son objet quand on le lui demande : par une [liaison](links.md), ou par un Wave Director. Posez-en un à chaque endroit d'où viennent les ennemis, sur un objet vide.
+Crée des copies d'un [prefab](../wiki/scene/prefabs.md) autour de son objet quand une [liaison](links.md) le demande. Posez-en un à chaque endroit d'où viennent les ennemis, sur un objet vide.
 
 | Propriété | Clé | Défaut | Règle |
 | --- | --- | --- | --- |
@@ -16,12 +16,12 @@ Crée des copies d'un [prefab](../wiki/scene/prefabs.md) autour de son objet qua
 - Les copies appartiennent au jeu : Restart les retire. Pendant Play, l'inspecteur affiche « Spawned », le nombre de copies créées.
 - Play refuse de démarrer si le prefab n'est pas choisi, ou si son fichier manque ou ne se lit pas.
 
-## Exemple : un zombie chaque fois que la cible est touchée
+## Exemple : un zombie chaque fois qu'un bouton est pressé
 
-Sur un objet vide **Spawn Point** : un **Spawner** avec Prefab **Walker**, Radius 2. Sur la cible : liaison **Health › On Damaged** → **Spawn Point › Spawner › Spawn**.
+Sur un objet vide **Spawn Point** : un **Spawner** avec Prefab **Walker**, Radius 2. Sur le bouton, nommé **Button** : un [Interactable](interactable.md) avec le Prompt `E  CALL`, et la liaison **Interactable › On Interact** → **Spawn Point › Spawner › Spawn**.
 
 ## Limites
 
-- Aucune limite au nombre de copies vivantes : le Wave Director s'en charge.
+- Aucune limite au nombre de copies vivantes.
 - Les copies prennent la place du spawner, pas sa rotation.
 - La place d'une copie n'est pas vérifiée : dans un mur, elle est poussée dehors par la physique ou reste coincée.

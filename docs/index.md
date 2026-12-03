@@ -31,10 +31,6 @@ This manual explains how to make a game in Studio without writing code: build a 
 - [Playing in Studio](wiki/play-and-export/play.md)
 - [Exporting Your Game](wiki/play-and-export/export.md)
 
-## Tutorials
-
-- [A Small FPS: a Target, Ammo and a Victory](wiki/tutorials/first-fps.md)
-
 ## Help
 
 - [Keyboard Shortcuts](wiki/help/shortcuts.md)

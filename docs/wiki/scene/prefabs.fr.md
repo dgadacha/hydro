@@ -2,7 +2,7 @@
 
 [Accueil](../../index.md) › Construire une scène
 
-Un **prefab** est un objet enregistré avec tout ce qu'il contient, pour être reposé plus tard : un zombie avec son corps et sa morsure, une caisse, une lampe. C'est un fichier du projet, `assets/prefabs/<nom>.prefab.json`, listé dans le panneau **Assets**.
+Un **prefab** est un objet enregistré avec tout ce qu'il contient, pour être reposé plus tard : un zombie avec son corps, une caisse, une lampe. C'est un fichier du projet, `assets/prefabs/<nom>.prefab.json`, listé dans le panneau **Assets**.
 
 ## Créer un prefab
 
@@ -28,7 +28,7 @@ Le prefab qui porte le nom de l'objet est remplacé. Ce qui sera créé à parti
 
 ## Ce qu'un prefab peut viser
 
-Un prefab ne vise que ses propres objets. Une morsure peut blesser « son » zombie, une liaison peut demander une action à un enfant : dans chaque copie, ces références visent les objets de cette copie.
+Un prefab ne vise que ses propres objets. Une liaison peut demander une action à un enfant, comme l'Animator de son corps : dans chaque copie, ces références visent les objets de cette copie.
 
 Une référence vers un objet extérieur au prefab (un Follow Target réglé sur le joueur, une liaison vers le Game Flow de la scène) est laissée vide dans le prefab. Studio les liste à l'enregistrement. L'objet de la scène n'est pas modifié.
 

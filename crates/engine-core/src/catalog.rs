@@ -9,13 +9,12 @@ use serde_json::{Value, json};
 
 use crate::components::{
     AimControllerData, AnimatorData, BindingsData, BodyKind, CameraData, CharacterMotorData,
-    CheckpointData, CollectibleData, ColliderData, ColliderShape, ComponentData, ContactDamageData,
-    CrosshairData, DeathActionData, DirectionalLightData, ENABLED_KEY, FirstPersonCameraData,
-    FirstPersonControllerData, FollowTargetData, GameFlowData, HealthData, InteractableData,
-    KillZoneData, MeshRendererData, MeshSource, MoverData, PROMPT_MAX_LENGTH, PlayerInputData,
-    PrimitiveShape, PurchasableData, RigidBodyData, ScoreData, SpawnerData, ThirdPersonCameraData,
-    TimerData, TopDownCameraData, TransformData, UI_TEXT_MAX_LENGTH, UiTextData, WaveDirectorData,
-    WeaponData, to_value,
+    CheckpointData, ColliderData, ColliderShape, ComponentData, CrosshairData,
+    DirectionalLightData, ENABLED_KEY, FirstPersonCameraData, FirstPersonControllerData,
+    FollowTargetData, GameFlowData, InteractableData, KillZoneData, MeshRendererData, MeshSource,
+    PROMPT_MAX_LENGTH, PlayerInputData, PrimitiveShape, RigidBodyData, ScoreData, SpawnerData,
+    ThirdPersonCameraData, TimerData, TopDownCameraData, TransformData, UI_TEXT_MAX_LENGTH,
+    UiTextData, to_value,
 };
 
 /// Bumped when the shape of the catalog changes.
@@ -24,7 +23,7 @@ pub const CATALOG_VERSION: u32 = 20;
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ComponentInfo {
-    /// Stable public identifier, never reused for something else: `hydro.health`.
+    /// Stable public identifier, never reused for something else: `hydro.timer`.
     pub id: &'static str,
     /// Version of the data of this component; a change comes with a migration.
     pub version: u32,
@@ -585,7 +584,9 @@ fn build() -> Vec<ComponentInfo> {
                         ],
                     },
                 )
-                .help("What kind of thing this is. Zones, checkpoints and collectibles can react to one kind only."),
+                .help(
+                    "What kind of thing this is. Zones and checkpoints can react to one kind only.",
+                ),
             ],
         },
         ComponentInfo {
@@ -620,107 +621,6 @@ fn build() -> Vec<ComponentInfo> {
                     ],
                 },
             )],
-        },
-        ComponentInfo {
-            id: "hydro.health",
-            version: 1,
-            name: HealthData::NAME,
-            title: "Health",
-            category: "Combat",
-            description: "Hit points. The object dies once when they reach zero.",
-            default: to_value(&HealthData::default()),
-            requires: vec![],
-            conflicts: vec![],
-            removable: true,
-            readouts: vec![],
-            presets: None,
-            open_sections: vec![],
-            behavior: true,
-            synonyms: vec!["hp", "life", "hit points", "damage"],
-            live: vec![LiveInfo {
-                key: "current",
-                label: "Current",
-                unit: "",
-            }],
-            events: vec![
-                SignalInfo {
-                    id: "damaged",
-                    label: "On Damaged",
-                    description: "Health went down.",
-                    parameters: vec![amount()],
-                    causes: vec![],
-                },
-                SignalInfo {
-                    id: "healed",
-                    label: "On Healed",
-                    description: "Health went up.",
-                    parameters: vec![amount()],
-                    causes: vec![],
-                },
-                SignalInfo {
-                    id: "died",
-                    label: "On Died",
-                    description: "Health reached zero. Sent once per life.",
-                    parameters: vec![],
-                    causes: vec![],
-                },
-            ],
-            actions: vec![
-                SignalInfo {
-                    id: "damage",
-                    label: "Damage",
-                    description: "Removes health, unless the object is invulnerable.",
-                    parameters: vec![amount()],
-                    causes: vec!["damaged", "died"],
-                },
-                SignalInfo {
-                    id: "heal",
-                    label: "Heal",
-                    description: "Adds health, up to the maximum.",
-                    parameters: vec![amount()],
-                    causes: vec!["healed"],
-                },
-                SignalInfo {
-                    id: "kill",
-                    label: "Kill",
-                    description: "Sets health to zero.",
-                    parameters: vec![],
-                    causes: vec!["damaged", "died"],
-                },
-                SignalInfo {
-                    id: "revive",
-                    label: "Revive",
-                    description: "Gives back the initial health and starts a new life.",
-                    parameters: vec![],
-                    causes: vec![],
-                },
-            ],
-            fields: vec![
-                field(
-                    &["max"],
-                    "Maximum",
-                    FieldKind::Number {
-                        unit: "",
-                        min: Some(0.001),
-                    },
-                ),
-                field(
-                    &["initial"],
-                    "Initial",
-                    FieldKind::Number {
-                        unit: "",
-                        min: Some(0.001),
-                    },
-                ),
-                field(
-                    &["invulnerability"],
-                    "Invulnerability",
-                    FieldKind::Number {
-                        unit: "s",
-                        min: Some(0.0),
-                    },
-                ),
-            ],
         },
         ComponentInfo {
             id: "hydro.character_motor",
@@ -843,17 +743,10 @@ fn build() -> Vec<ComponentInfo> {
         top_down_camera(),
         aim_controller(),
         score(),
-        collectible(),
         timer(),
         follow_target(),
-        weapon(),
-        contact_damage(),
-        death_action(),
         interactable(),
-        mover(),
-        purchasable(),
         spawner(),
-        wave_director(),
         animator(),
         game_flow(),
         ui_text(),
@@ -864,7 +757,7 @@ fn build() -> Vec<ComponentInfo> {
             name: KillZoneData::NAME,
             title: "Kill Zone",
             category: "World",
-            description: "A volume characters must not stay in. Entering it sends them back to their last checkpoint, or takes all their health. Its collider becomes a trigger.",
+            description: "A volume characters must not stay in. Entering it sends them back to their last checkpoint. Its collider becomes a trigger.",
             default: to_value(&KillZoneData::default()),
             requires: vec![ColliderData::NAME],
             conflicts: vec![
@@ -887,13 +780,16 @@ fn build() -> Vec<ComponentInfo> {
                 causes: vec![],
             }],
             actions: vec![],
-            fields: vec![field(
-                &["mode"],
-                "Mode",
-                FieldKind::Choice {
-                    options: vec![choice("respawn", "Respawn"), choice("kill", "Kill")],
-                },
-            ), affects()],
+            fields: vec![
+                field(
+                    &["mode"],
+                    "Mode",
+                    FieldKind::Choice {
+                        options: vec![choice("respawn", "Respawn")],
+                    },
+                ),
+                affects(),
+            ],
         },
         ComponentInfo {
             id: "hydro.checkpoint",
@@ -974,242 +870,8 @@ fn follow_target() -> ComponentInfo {
             FollowTargetData::NAME,
             "Follow Target",
             "Movement",
-            "Walks the character toward a target, or the nearest character the player drives, in a straight line. A dead or missing target is not followed.",
+            "Walks the character toward a target, or the nearest character the player drives, in a straight line. A missing or inactive target is not followed.",
             to_value(&FollowTargetData::default()),
-        )
-    }
-}
-
-fn weapon() -> ComponentInfo {
-    ComponentInfo {
-        synonyms: vec!["gun", "shoot", "fire", "hitscan", "rifle", "pistol", "turret", "attack"],
-        fields: vec![
-            field(
-                &["aim"],
-                "Aim",
-                FieldKind::Choice {
-                    options: vec![choice("object", "Object"), choice("camera", "Camera")],
-                },
-            )
-            .help("Object shoots from the object, the way it faces: seen from above, or a turret. Camera shoots from the active camera, the way it looks: first person."),
-            field(
-                &["damage"],
-                "Damage",
-                FieldKind::Number {
-                    unit: "",
-                    min: Some(0.001),
-                },
-            )
-            .help("Health taken by one shot."),
-            field(
-                &["fireRate"],
-                "Fire Rate",
-                FieldKind::Number {
-                    unit: "/s",
-                    min: Some(0.001),
-                },
-            )
-            .help("Shots per second while the left mouse button is held."),
-            field(&["range"], "Range", length(Some(0.001)))
-                .help("Farthest a shot goes."),
-            field(
-                &["magazine"],
-                "Magazine",
-                FieldKind::Number {
-                    unit: "",
-                    min: Some(0.0),
-                },
-            )
-            .help("Shots before reloading, a whole number. 0 never reloads."),
-            field(&["reloadTime"], "Reload Time", amount_of("s"))
-                .help("Time a reload takes. R reloads before the magazine is empty."),
-            affects(),
-            field(&["limitedReserve"], "Limited Reserve", FieldKind::Bool)
-                .section("Ammo")
-                .help("Reloads take from a reserve of ammo. Off: the magazine refills endlessly."),
-            field(
-                &["reserve"],
-                "Reserve",
-                FieldKind::Number {
-                    unit: "",
-                    min: Some(0.0),
-                },
-            )
-            .section("Ammo")
-            .when(&["limitedReserve"])
-            .help("Ammo outside the magazine when the game starts, a whole number."),
-            field(
-                &["maxReserve"],
-                "Max Reserve",
-                FieldKind::Number {
-                    unit: "",
-                    min: Some(0.0),
-                },
-            )
-            .section("Ammo")
-            .when(&["limitedReserve"])
-            .help("Most ammo the reserve holds. Refill fills it up to this."),
-        ],
-        live: vec![
-            LiveInfo {
-                key: "ammo",
-                label: "Ammo",
-                unit: "",
-            },
-            LiveInfo {
-                key: "reloading",
-                label: "Reloading",
-                unit: "",
-            },
-            LiveInfo {
-                key: "reserve",
-                label: "Reserve",
-                unit: "",
-            },
-        ],
-        events: vec![
-            signal("fired", "On Fired", "A shot was fired."),
-            signal(
-                "hit",
-                "On Hit",
-                "A shot hit something with Health that it affects.",
-            ),
-            signal("reloaded", "On Reloaded", "The magazine is full again."),
-        ],
-        actions: vec![
-            SignalInfo {
-                causes: vec!["fired", "hit", "reloaded"],
-                ..signal(
-                    "fire",
-                    "Fire",
-                    "Fires one shot, if the weapon is ready and has ammo.",
-                )
-            },
-            SignalInfo {
-                causes: vec!["reloaded"],
-                ..signal("reload", "Reload", "Starts a reload, unless the magazine is full.")
-            },
-            signal(
-                "refill",
-                "Refill",
-                "Fills the reserve up to Max Reserve: a Max Ammo pickup, ammo bought.",
-            ),
-            SignalInfo {
-                parameters: vec![amount()],
-                ..signal(
-                    "addAmmo",
-                    "Add Ammo",
-                    "Adds ammo to the reserve, never above Max Reserve.",
-                )
-            },
-        ],
-        ..behavior(
-            "hydro.weapon",
-            WeaponData::NAME,
-            "Weapon",
-            "Combat",
-            "Shoots in a straight line: the first solid thing on the way is hit at once. The player fires with the left mouse button and reloads with R; a link can fire it too.",
-            to_value(&WeaponData::default()),
-        )
-    }
-}
-
-fn contact_damage() -> ComponentInfo {
-    ComponentInfo {
-        requires: vec![ColliderData::NAME],
-        conflicts: vec![
-            CharacterMotorData::NAME,
-            FirstPersonControllerData::NAME,
-            KillZoneData::NAME,
-            CheckpointData::NAME,
-            CollectibleData::NAME,
-        ],
-        synonyms: vec![
-            "spikes",
-            "lava",
-            "fire",
-            "hurt",
-            "trap",
-            "poison",
-            "damage zone",
-        ],
-        fields: vec![
-            field(
-                &["damage"],
-                "Damage",
-                FieldKind::Number {
-                    unit: "",
-                    min: Some(0.001),
-                },
-            )
-            .help("Health taken each time."),
-            field(
-                &["interval"],
-                "Interval",
-                FieldKind::Number {
-                    unit: "s",
-                    min: Some(0.001),
-                },
-            )
-            .help("Time between two hits on the same target, while it stays in the volume."),
-            affects(),
-        ],
-        events: vec![signal(
-            "hit",
-            "On Hit",
-            "It just hurt something: once per hit. A zombie's bite can play its attack.",
-        )],
-        ..behavior(
-            "hydro.contact_damage",
-            ContactDamageData::NAME,
-            "Contact Damage",
-            "Combat",
-            "Hurts what stays in its volume: spikes, lava. Its collider becomes a trigger. For a solid thing that hurts, put it on a child with its own, slightly larger collider.",
-            to_value(&ContactDamageData::default()),
-        )
-    }
-}
-
-fn death_action() -> ComponentInfo {
-    ComponentInfo {
-        requires: vec![HealthData::NAME],
-        synonyms: vec!["die", "death", "destroy", "respawn", "despawn", "remove"],
-        fields: vec![
-            field(
-                &["mode"],
-                "Mode",
-                FieldKind::Choice {
-                    options: vec![
-                        choice("disable", "Disable"),
-                        choice("destroy", "Destroy"),
-                        choice("respawn", "Respawn"),
-                    ],
-                },
-            )
-            .help("Disable hides the object and takes it out of the simulation. Destroy removes it. Respawn gives it a new life where it started, or at its last checkpoint."),
-            field(&["delay"], "Delay", amount_of("s"))
-                .help("Time between the death and what follows."),
-        ],
-        events: vec![signal(
-            "executed",
-            "On Executed",
-            "The object was disabled, destroyed or respawned.",
-        )],
-        actions: vec![SignalInfo {
-            causes: vec!["executed"],
-            ..signal(
-                "execute",
-                "Execute",
-                "Does it now, after the delay, without waiting for a death.",
-            )
-        }],
-        ..behavior(
-            "hydro.death_action",
-            DeathActionData::NAME,
-            "Death Action",
-            "Combat",
-            "What happens to the object when its Health reaches zero: disabled, destroyed or respawned.",
-            to_value(&DeathActionData::default()),
         )
     }
 }
@@ -1221,7 +883,6 @@ fn interactable() -> ComponentInfo {
             FirstPersonControllerData::NAME,
             KillZoneData::NAME,
             CheckpointData::NAME,
-            CollectibleData::NAME,
         ],
         synonyms: vec!["use", "button", "lever", "switch", "interact", "press", "door"],
         fields: vec![
@@ -1261,7 +922,7 @@ fn interactable() -> ComponentInfo {
             signal(
                 "disable",
                 "Disable",
-                "It can no longer be used, and its prompt no longer shows: a door already paid for.",
+                "It can no longer be used, and its prompt no longer shows: a lever already pulled.",
             ),
         ],
         ..behavior(
@@ -1746,37 +1407,6 @@ fn score() -> ComponentInfo {
     }
 }
 
-fn collectible() -> ComponentInfo {
-    ComponentInfo {
-        requires: vec![ColliderData::NAME],
-        conflicts: vec![
-            CharacterMotorData::NAME,
-            FirstPersonControllerData::NAME,
-            KillZoneData::NAME,
-            CheckpointData::NAME,
-        ],
-        synonyms: vec!["coin", "pickup", "item", "collect", "gem", "star"],
-        fields: vec![
-            field(&["consume"], "Consume", FieldKind::Bool)
-                .help("The object disappears once collected."),
-            affects(),
-        ],
-        events: vec![signal(
-            "collected",
-            "On Collected",
-            "A character touched it. Sent once.",
-        )],
-        ..behavior(
-            "hydro.collectible",
-            CollectibleData::NAME,
-            "Collectible",
-            "Gameplay",
-            "Something a character picks up by touching it. Its collider becomes a trigger. It is collected once.",
-            to_value(&CollectibleData::default()),
-        )
-    }
-}
-
 fn timer() -> ComponentInfo {
     ComponentInfo {
         synonyms: vec!["countdown", "clock", "time", "delay", "stopwatch"],
@@ -1840,132 +1470,6 @@ fn timer() -> ComponentInfo {
     }
 }
 
-fn mover() -> ComponentInfo {
-    ComponentInfo {
-        synonyms: vec![
-            "door", "slide", "move", "animate", "tween", "lift", "elevator", "bridge", "platform",
-            "secret",
-        ],
-        fields: vec![
-            field(&["offset"], "Offset", FieldKind::Vector3 { unit: "m" }).help(
-                "Where the object goes when opened, from where it starts. 0, 4, 0 lifts it by 4 m.",
-            ),
-            field(
-                &["duration"],
-                "Duration",
-                FieldKind::Number {
-                    unit: "s",
-                    min: Some(0.001),
-                },
-            )
-            .help("Seconds a move takes. It starts and ends smoothly."),
-        ],
-        live: vec![
-            LiveInfo {
-                key: "open",
-                label: "Open",
-                unit: "",
-            },
-            LiveInfo {
-                key: "moving",
-                label: "Moving",
-                unit: "",
-            },
-        ],
-        events: vec![
-            signal("opened", "On Opened", "It arrived at its offset."),
-            signal("closed", "On Closed", "It arrived back where it started."),
-        ],
-        actions: vec![
-            SignalInfo {
-                causes: vec!["opened"],
-                ..signal(
-                    "open",
-                    "Open",
-                    "Moves to the offset. Nothing if already there or on its way.",
-                )
-            },
-            SignalInfo {
-                causes: vec!["closed"],
-                ..signal("close", "Close", "Moves back to where it started.")
-            },
-            SignalInfo {
-                causes: vec!["opened", "closed"],
-                ..signal(
-                    "toggle",
-                    "Toggle",
-                    "Opens it if it is closed or closing, closes it otherwise.",
-                )
-            },
-        ],
-        ..behavior(
-            "hydro.mover",
-            MoverData::NAME,
-            "Mover",
-            "World",
-            "Moves the object by an offset and back, smoothly: a door that slides open, a bridge that comes down. Asked by links. It stays solid while it moves.",
-            to_value(&MoverData::default()),
-        )
-    }
-}
-
-fn purchasable() -> ComponentInfo {
-    ComponentInfo {
-        synonyms: vec![
-            "buy", "purchase", "price", "cost", "shop", "pay", "points", "door", "wall buy",
-            "money",
-        ],
-        fields: vec![
-            field(
-                &["price"],
-                "Price",
-                FieldKind::Number {
-                    unit: "",
-                    min: Some(0.0),
-                },
-            )
-            .help("Points taken from the Wallet when bought."),
-            field(&["wallet"], "Wallet", FieldKind::Object { required: true })
-                .help("The object whose Score is spent: the player's points."),
-            field(&["once"], "Once", FieldKind::Bool)
-                .help("Bought once only: a door. Off: bought again and again, such as ammo."),
-        ],
-        live: vec![LiveInfo {
-            key: "bought",
-            label: "Bought",
-            unit: "",
-        }],
-        events: vec![
-            signal(
-                "purchased",
-                "On Purchased",
-                "The price was taken from the Wallet: open the door, give the weapon.",
-            ),
-            signal(
-                "refused",
-                "On Refused",
-                "Not enough points: nothing was taken.",
-            ),
-        ],
-        actions: vec![SignalInfo {
-            causes: vec!["purchased", "refused"],
-            ..signal(
-                "buy",
-                "Buy",
-                "Takes the price from the Wallet if it has enough, in one step. Once bought with Once on, nothing more happens.",
-            )
-        }],
-        ..behavior(
-            "hydro.purchasable",
-            PurchasableData::NAME,
-            "Purchasable",
-            "Gameplay",
-            "Something bought with points: a door, a weapon on a wall, ammo. Link the use of an Interactable to Buy, and On Purchased to what is bought.",
-            to_value(&PurchasableData::default()),
-        )
-    }
-}
-
 fn spawner() -> ComponentInfo {
     ComponentInfo {
         synonyms: vec![
@@ -2014,7 +1518,7 @@ fn spawner() -> ComponentInfo {
             SpawnerData::NAME,
             "Spawner",
             "Gameplay",
-            "Creates copies of a prefab around its object when asked: by a link, or by a Wave Director. Put one at each place enemies come from.",
+            "Creates copies of a prefab around its object when asked: by a link. Put one at each place enemies come from.",
             to_value(&SpawnerData::default()),
         )
     }
@@ -2078,7 +1582,7 @@ fn animator() -> ComponentInfo {
             clip(
                 "death",
                 "Death",
-                "Played once when its Health reaches zero; the last pose stays.",
+                "Played once by the Die action; the last pose stays.",
             ),
             speed(
                 "walkSpeed",
@@ -2124,100 +1628,22 @@ fn animator() -> ComponentInfo {
                 causes: vec!["finished"],
                 ..signal("hit", "Hit", "Plays the Hit clip once, then goes back.")
             },
+            SignalInfo {
+                causes: vec!["finished"],
+                ..signal(
+                    "die",
+                    "Die",
+                    "Plays the Death clip once and keeps its last pose: nothing else plays after it.",
+                )
+            },
         ],
         ..behavior(
             "hydro.animator",
             AnimatorData::NAME,
             "Animator",
             "Rendering",
-            "Plays the animations of a model: idle, walk and run with the speed of the character above it, death when its Health reaches zero, attack and hit when a link asks.",
+            "Plays the animations of a model: idle, walk and run with the speed of the character above it; attack, hit and death when asked.",
             to_value(&AnimatorData::default()),
-        )
-    }
-}
-
-fn wave_director() -> ComponentInfo {
-    let count = |min: f64| FieldKind::Number {
-        unit: "",
-        min: Some(min),
-    };
-    let seconds = |min: f64| FieldKind::Number {
-        unit: "s",
-        min: Some(min),
-    };
-    ComponentInfo {
-        synonyms: vec![
-            "wave", "waves", "horde", "survival", "round", "director", "enemies", "zombies",
-            "spawn",
-        ],
-        fields: vec![
-            field(&["waves"], "Waves", count(0.0))
-                .help("Waves to clear for the victory. 0: no end, the waves keep coming."),
-            field(&["firstWave"], "First Wave", count(1.0)).help("Enemies of the first wave."),
-            field(&["perWave"], "Per Wave", count(0.0))
-                .help("Enemies added at each wave after the first: 5 then 3 gives 5, 8, 11."),
-            field(&["maxAlive"], "Max Alive", count(1.0))
-                .help("Enemies alive at the same time, at most. The others come as they die."),
-            field(&["spawnInterval"], "Spawn Interval", seconds(0.001))
-                .help("Seconds between two enemies."),
-            field(&["breakTime"], "Break", seconds(0.0))
-                .help("Seconds between the end of a wave and the next one."),
-            field(&["startDelay"], "Start Delay", seconds(0.0))
-                .help("Seconds before the first wave."),
-            field(&["autoStart"], "Auto Start", FieldKind::Bool)
-                .help("Starts when the game starts. Off: waits for its Start action, from a link."),
-        ],
-        live: vec![
-            LiveInfo {
-                key: "wave",
-                label: "Wave",
-                unit: "",
-            },
-            LiveInfo {
-                key: "alive",
-                label: "Alive",
-                unit: "",
-            },
-            LiveInfo {
-                key: "remaining",
-                label: "Remaining",
-                unit: "",
-            },
-            LiveInfo {
-                key: "breakIn",
-                label: "Next Wave In",
-                unit: " s",
-            },
-        ],
-        events: vec![
-            signal("waveStarted", "On Wave Started", "A wave begins."),
-            signal(
-                "waveCleared",
-                "On Wave Cleared",
-                "Every enemy of the wave was created, then died or was removed.",
-            ),
-            signal(
-                "enemyKilled",
-                "On Enemy Killed",
-                "An enemy of the waves died: link it to Score › Add.",
-            ),
-            signal("victory", "On Victory", "The last wave was cleared."),
-        ],
-        actions: vec![SignalInfo {
-            causes: vec!["waveStarted"],
-            ..signal(
-                "start",
-                "Start",
-                "Starts the waves, after Start Delay. Nothing if they already started.",
-            )
-        }],
-        ..behavior(
-            "hydro.wave_director",
-            WaveDirectorData::NAME,
-            "Wave Director",
-            "Gameplay",
-            "Sends waves of enemies through the active Spawners of the scene, each bigger than the last, with a break between them, then announces the victory. One per game.",
-            to_value(&WaveDirectorData::default()),
         )
     }
 }
@@ -2308,7 +1734,7 @@ fn game_flow() -> ComponentInfo {
             GameFlowData::NAME,
             "Game Flow",
             "Gameplay",
-            "Ends and restarts the game, through links: the player dies, End Game, then Restart after a few seconds.",
+            "Ends and restarts the game, through links: a timer runs out, End Game, then Restart after a few seconds.",
             to_value(&GameFlowData::default()),
         )
     }
@@ -2323,7 +1749,7 @@ fn ui_text() -> ComponentInfo {
         // Few settings: everything in view.
         open_sections: vec!["Style"],
         synonyms: vec![
-            "hud", "label", "text", "ui", "interface", "message", "score display", "health bar",
+            "hud", "label", "text", "ui", "interface", "message", "score display",
         ],
         fields: vec![
             field(&["source"], "Source", FieldKind::Object { required: false })
@@ -2336,7 +1762,7 @@ fn ui_text() -> ComponentInfo {
                     values_from: Some("source"),
                 },
             )
-            .help("What is written. {value} is replaced by the value followed, {Component.key} by any live value of the source, such as {Weapon.reserve}. The default font has no accents."),
+            .help("What is written. {value} is replaced by the value followed, {Component.key} by any live value of the source, such as {Score.value}. The default font has no accents."),
             field(
                 &["value"],
                 "Value",
@@ -2408,7 +1834,7 @@ fn ui_text() -> ComponentInfo {
             UiTextData::NAME,
             "UI Text",
             "Interface",
-            "A line of text over the game: a score, a health count, a message. It can show a value of the running game. Drawn in Play and in the exported game only.",
+            "A line of text over the game: a score, a time, a message. It can show a value of the running game. Drawn in Play and in the exported game only.",
             to_value(&UiTextData::default()),
         )
     }
@@ -2478,8 +1904,8 @@ pub const ID_PREFIX: &str = "hydro.";
 /// the engine was public as D2O. Still read, never written.
 pub const LEGACY_ID_PREFIX: &str = "d2o.";
 
-/// The current form of a component identifier: `d2o.health` becomes
-/// `hydro.health`; anything else is returned as it is.
+/// The current form of a component identifier: `d2o.timer` becomes
+/// `hydro.timer`; anything else is returned as it is.
 pub fn migrate_id(id: &str) -> std::borrow::Cow<'_, str> {
     match id.strip_prefix(LEGACY_ID_PREFIX) {
         Some(rest) => format!("{ID_PREFIX}{rest}").into(),
@@ -2580,7 +2006,6 @@ pub fn normalized(name: &str, value: &Value) -> Value {
         written
     }
     match name {
-        HealthData::NAME => through::<HealthData>(value),
         CharacterMotorData::NAME => through::<CharacterMotorData>(value),
         PlayerInputData::NAME => through::<PlayerInputData>(value),
         FirstPersonCameraData::NAME => through::<FirstPersonCameraData>(value),
@@ -2590,13 +2015,8 @@ pub fn normalized(name: &str, value: &Value) -> Value {
         AimControllerData::NAME => through::<AimControllerData>(value),
         BindingsData::NAME => through::<BindingsData>(value),
         ScoreData::NAME => through::<ScoreData>(value),
-        CollectibleData::NAME => through::<CollectibleData>(value),
         TimerData::NAME => through::<TimerData>(value),
-        DeathActionData::NAME => through::<DeathActionData>(value),
         InteractableData::NAME => through::<InteractableData>(value),
-        MoverData::NAME => through::<MoverData>(value),
-        WeaponData::NAME => through::<WeaponData>(value),
-        ContactDamageData::NAME => through::<ContactDamageData>(value),
         FollowTargetData::NAME => through::<FollowTargetData>(value),
         KillZoneData::NAME => through::<KillZoneData>(value),
         CheckpointData::NAME => through::<CheckpointData>(value),
@@ -2707,20 +2127,20 @@ mod tests {
                 assert!(!signal.id.is_empty() && !signal.label.is_empty());
             }
         }
-        assert_eq!(component("Health").unwrap().id, "hydro.health");
+        assert_eq!(component("Timer").unwrap().id, "hydro.timer");
     }
 
     #[test]
     fn a_former_identifier_finds_the_same_component() {
-        let health = component("Health").unwrap();
-        assert_eq!(component_by_id("hydro.health"), Some(health));
-        assert_eq!(component_by_id("d2o.health"), Some(health));
+        let timer = component("Timer").unwrap();
+        assert_eq!(component_by_id("hydro.timer"), Some(timer));
+        assert_eq!(component_by_id("d2o.timer"), Some(timer));
         assert_eq!(
             migrate_id("d2o.first_person_controller"),
             "hydro.first_person_controller"
         );
         // Already current, or not ours: left as it is, so migrating twice changes nothing.
-        assert_eq!(migrate_id("hydro.health"), "hydro.health");
+        assert_eq!(migrate_id("hydro.timer"), "hydro.timer");
         assert_eq!(migrate_id("acme.jetpack"), "acme.jetpack");
         assert_eq!(migrate_id(&migrate_id("d2o.score")), "hydro.score");
         assert!(component_by_id("d2o.mystery").is_none());
@@ -2781,10 +2201,10 @@ mod tests {
                 .collect::<Vec<_>>(),
             ["activate", "deactivate"]
         );
-        let health = component("Health").unwrap();
-        assert!(health.behavior);
-        assert!(health.events.iter().any(|event| event.id == "died"));
-        assert!(health.actions.iter().any(|action| action.id == "damage"));
+        let timer = component("Timer").unwrap();
+        assert!(timer.behavior);
+        assert!(timer.events.iter().any(|event| event.id == "finished"));
+        assert!(timer.actions.iter().any(|action| action.id == "start"));
     }
 
     #[test]
@@ -2930,10 +2350,10 @@ mod tests {
 
     #[test]
     fn normalizing_keeps_the_enabled_switch() {
-        let written = normalized("Health", &json!({"max": 50, "enabled": false}));
+        let written = normalized("Timer", &json!({"duration": 5, "enabled": false}));
         assert_eq!(written["enabled"], false);
-        assert_eq!(written["max"], 50.0);
-        assert_eq!(written["initial"], 100.0);
-        assert!(normalized("Health", &json!({})).get("enabled").is_none());
+        assert_eq!(written["duration"], 5.0);
+        assert_eq!(written["autoStart"], true);
+        assert!(normalized("Timer", &json!({})).get("enabled").is_none());
     }
 }

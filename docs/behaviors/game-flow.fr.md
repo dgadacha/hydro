@@ -2,7 +2,7 @@
 
 Identifiant : `hydro.game_flow`, version 1. Catégorie : Gameplay.
 
-Termine et relance la partie. Il n'a pas de propriété : on le pilote par des liaisons, par exemple Health du joueur › On Died → Game Flow › End Game, puis → Game Flow › Restart.
+Termine et relance la partie. Il n'a pas de propriété : on le pilote par des liaisons, par exemple On Finished d'un Timer → Game Flow › End Game, puis → Game Flow › Restart.
 
 - **Actions :**
   - **End Game** fige la partie : la physique, les comportements, les touches et la souris s'arrêtent. L'image et l'interface continuent, un texte de fin peut donc s'afficher (lien vers Show d'un UI Text). Ce n'est pas la Pause de Studio.

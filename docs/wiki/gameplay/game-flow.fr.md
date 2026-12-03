@@ -2,7 +2,7 @@
 
 [Accueil](../../index.md) › Donner vie au jeu
 
-Une partie a une fin : le joueur meurt, la dernière cible tombe, le temps est écoulé. Le composant **Game Flow** termine la partie et la relance.
+Une partie a une fin : le temps est écoulé, le joueur atteint la sortie. Le composant **Game Flow** termine la partie et la relance.
 
 ## Mettre en place
 
@@ -18,17 +18,17 @@ Une partie a une fin : le joueur meurt, la dernière cible tombe, le temps est �
 
 ## Exemple : la défaite
 
-Sur le joueur, sous **Health › Events › On Died** :
+Ajoutez un **Timer** à « Game » (60 secondes par défaut). Sous **Timer › Events › On Finished** :
 
 1. → Game › Game Flow › **End Game**
 2. → Defeat Text › UI Text › **Show** (un texte « GAME OVER » caché au départ)
 3. → Game › Game Flow › **Restart**, Delay 3
 
-Le joueur meurt, tout se fige, « GAME OVER » s'affiche, et la partie repart 3 secondes plus tard.
+Le temps est écoulé, tout se fige, « GAME OVER » s'affiche, et la partie repart 3 secondes plus tard.
 
 ## Exemple : la victoire
 
-Même chose sur la mort d'une cible, sur la fin d'un Timer (survivre 60 secondes), ou sur un Interactable placé à la sortie.
+Même chose, avec un texte de victoire, sur un Interactable placé à la sortie, en mode Trigger et avec un Collider : il annonce On Interact quand un personnage entre dedans.
 
 ## Bon à savoir
 

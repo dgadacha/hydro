@@ -209,7 +209,7 @@ M1 memory trials, built-in display only: editor shadows at 1024 instead of 2048,
 - **Console**: absent. The bottom panel has Assets and Diagnostics.
 - **No automatic recovery save** and no restore after a crash.
 - **Play on a large scene**: not measured. The Play checks only run on the example.
-- **Health**: the behavior's documentation is in `docs/behaviors/health.md`. Component versions are declared, no migration code exists yet.
+- **Component versions**: declared, but no migration code exists yet.
 - **Input**: keyboard and mouse only. The key table cannot be edited in Studio. No gamepad. The input path through the ABI is covered only by the local self-test, not by CI.
 - **Character**: no moving platforms. Crouch exists in the First Person Controller only.
 - **First Person Controller** (`docs/behaviors/first-person-controller.md`): five presets and Custom. Tested in the engine by 27 tests (speeds of each preset, jumps, coyote time, buffer, bunny hop, Arena momentum, crouch under a low ceiling, Kill Zone, steps, slopes, 30 to 144 frames per second, camera effects). In Studio, the self-test only plays the Modern preset. The camera effects (bob, tilt, landing dip, sprint FOV) and the feel of the five presets have never been looked at while playing. The inspector was looked at on a screenshot: Preset menu, Camera, Movement section open, four sections collapsed; long labels are truncated there ("Backward Mult…") and the full name appears only in a tooltip. Stamina, slide, fall damage and prefabs do not exist. The First Person template preview predates the low tunnel.
