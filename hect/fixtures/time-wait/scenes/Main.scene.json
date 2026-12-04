@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 2,
+  "id": "scene-time-wait",
+  "name": "Main",
+  "objects": [
+    {
+      "id": "00000000-0000-4000-8000-00000000000a",
+      "name": "Floor",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            -0.5,
+            0
+          ]
+        },
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                200,
+                1,
+                200
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Player",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            0.95,
+            0
+          ]
+        },
+        "CharacterMotor": {},
+        "Collider": {
+          "shape": {
+            "capsule": {
+              "height": 1.8,
+              "radius": 0.35
+            }
+          }
+        },
+        "PlayerInput": {}
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000001e",
+      "name": "Total",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            5,
+            0
+          ]
+        },
+        "Score": {}
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000032",
+      "name": "Game",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            5,
+            0
+          ]
+        },
+        "GameFlow": {},
+        "Logic": {
+          "schemaVersion": 1,
+          "rules": [
+            {
+              "id": "0b000000-0000-4000-8000-000000000001",
+              "name": "Pause a moment",
+              "when": {
+                "op": "object.started"
+              },
+              "do": [
+                {
+                  "op": "component.action",
+                  "target": "self",
+                  "component": "GameFlow",
+                  "action": "pause",
+                  "parameters": {}
+                },
+                {
+                  "op": "wait",
+                  "seconds": {
+                    "value": 0.5
+                  },
+                  "clock": "real"
+                },
+                {
+                  "op": "component.action",
+                  "target": "self",
+                  "component": "GameFlow",
+                  "action": "resume",
+                  "parameters": {}
+                }
+              ]
+            },
+            {
+              "id": "0b000000-0000-4000-8000-000000000002",
+              "name": "Later",
+              "when": {
+                "op": "object.started"
+              },
+              "do": [
+                {
+                  "op": "wait",
+                  "seconds": {
+                    "value": 0.3
+                  }
+                },
+                {
+                  "op": "component.action",
+                  "target": "00000000-0000-4000-8000-00000000001e",
+                  "component": "Score",
+                  "action": "add",
+                  "parameters": {
+                    "amount": {
+                      "value": 10
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

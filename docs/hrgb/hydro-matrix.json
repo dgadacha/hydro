@@ -6,7 +6,7 @@
    "id": "D3-CORE-01",
    "R": {
     "status": "PARTIAL",
-    "note": "Fixed 60 Hz step with interpolation, at most 4 steps per frame, whatever the time scale. A game pauses and resumes itself (Game Flow), sets a time scale between 0.1 and 4, and has real-time timers that go on while it is paused. A rule on the Pause key pauses the game and the same key resumes it.",
+    "note": "Fixed 60 Hz step with interpolation, at most 4 steps per frame, whatever the time scale. A game pauses and resumes itself (Game Flow), sets a time scale between 0.1 and 4, and has real-time timers that go on while it is paused. A rule on the Pause key pauses the game and the same key resumes it. A Wait in a rule can count real time: it goes on while the game is paused.",
     "evidence": [
      "cargo:engine_runtime::simulation::tests::one_fixed_tick_per_60_hz_frame",
      "cargo:engine_runtime::simulation::tests::slow_frames_run_at_most_four_ticks",
@@ -18,7 +18,9 @@
      "cargo:engine_runtime::behaviors::time_tests::a_fast_time_scale_never_runs_more_than_four_steps_a_frame",
      "cargo:engine_runtime::behaviors::key_event_tests::one_key_pauses_the_game_and_the_same_key_resumes_it",
      "cargo:engine_runtime::behaviors::key_event_tests::the_state_of_the_game_chooses_which_key_events_fire",
-     "cargo:engine_runtime::behaviors::key_event_tests::keys_say_nothing_while_studio_pauses"
+     "cargo:engine_runtime::behaviors::key_event_tests::keys_say_nothing_while_studio_pauses",
+     "cargo:engine_runtime::behaviors::time_tests::a_real_time_wait_goes_on_while_the_game_is_paused",
+     "cargo:engine_runtime::behaviors::time_tests::a_real_time_wait_ignores_the_time_scale_and_stops_with_studio"
     ]
    },
    "S": {
@@ -43,13 +45,14 @@
    },
    "T": {
     "status": "PARTIAL",
-    "note": "Fixed steps measured at 30, 60 and 144 fps, and slow frames capped. A paused game stops game timers and Waits and keeps real-time ones; the time scale slows game time within the step cap; a key pauses the game and the same key resumes it, once per press.",
+    "note": "Fixed steps measured at 30, 60 and 144 fps, and slow frames capped. A paused game stops game timers and Waits and keeps real-time ones; the time scale slows game time within the step cap; a key pauses the game and the same key resumes it, once per press; a real-time Wait resumes a paused game while a game-time Wait holds.",
     "evidence": [
      "hect:HECT-TIM-001",
      "hect:HECT-TIM-002",
      "hect:HECT-TIM-003",
      "hect:HECT-TIM-004",
-     "hect:HECT-LOG-023"
+     "hect:HECT-LOG-023",
+     "hect:HECT-TIM-005"
     ]
    },
    "primitives": [
@@ -58,7 +61,7 @@
    ],
    "lot": "L3",
    "priority": "P0",
-   "gap": "No rule editor to write the key rules; no real-time Wait; pause and scale not tried in the exported game.",
+   "gap": "No rule editor to write the key rules and Waits; pause and scale not tried in the exported game.",
    "studio": "Pause Game and Set Time Scale actions.",
    "mode": "no-code",
    "acceptance": "A rule pauses the game from a key; game timers stop, real-time ones go on; the same in the exported game.",
@@ -68,6 +71,7 @@
     "HECT-TIM-002",
     "HECT-TIM-003",
     "HECT-TIM-004",
+    "HECT-TIM-005",
     "HECT-LOG-023"
    ]
   },

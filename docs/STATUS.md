@@ -399,9 +399,27 @@ Run on the final state:
 - HRGB: collect, check (0 problems) and render. D3-CORE-01 gets runtime and HECT evidence and stays PARTIAL: no editor writes the key rules and the exported game is not tried. P-INPUT keeps remapping, Held, the mouse and gamepads.
 - `mkdocs build --strict`: no warning. Manual: Game Flow and Player Input, in English and French.
 
+## Lot L3, seventh slice (2026-12-04): real-time Waits
+
+Decisions in `docs/adr/0014-real-time-waits.md`. Primitive P-TIME, second part.
+
+- The Wait action of rules gets `clock`, with the words of the Timer: `game` (default, as before) or `real`. A real-time Wait counts every frame, on the clock of real-time timers: it goes on while the game is paused, ended or slowed down, and stops while Studio pauses and during the splash.
+- So a rule can pause the game, wait a moment of real time and resume it, without a Timer object.
+- The checker reports a clock that is neither; the runtime skips that rule and runs the others.
+- Not visible in Studio: rules have no editor yet (L4).
+
+Run on the final state:
+
+- `cargo fmt --all --check`: OK. `cargo clippy --workspace --all-targets --locked -- -D warnings`: clean. `cargo test --workspace --locked`: 338 passed, 0 failed (4 new runtime tests in `time_tests`: a real-time Wait goes on while the game is paused while a game-time one holds, at 30, 60 and 144 frames per second; a real-time Wait resumes a paused game; it ignores the time scale and stops while Studio pauses; a Wait with an unknown clock skips its rule and the others run; the `engine-core` check of the clock).
+- `scripts/build-studio.sh test`: 119 passed, 0 failed.
+- Studio self-test (release, final build): 142 of 142. A first run had the frame cost check fail while the Mac was loaded by other work (load average 15); once the load fell, p95 1.41 ms.
+- HECT: core-3d 1.0.0 (frozen, unchanged) 14 PASS, 15 NOT_IMPLEMENTED; fps-modern 0.1.0 (draft) 47 PASS, 21 NOT_IMPLEMENTED. New test on the `time-wait` fixture: HECT-TIM-005 (On Start pauses the game, waits 0.5 s of real time and resumes it; a game-time Wait of 0.3 s ends only after). It was shown to fail when real-time Waits count at the fixed step. The code was put back.
+- HRGB: collect, check (0 problems) and render. D3-CORE-01 gets runtime and HECT evidence and stays PARTIAL: no editor writes rules and the exported game is not tried.
+- `mkdocs build --strict`: no warning. The manual does not change: Waits are only in rules, which Studio cannot edit yet.
+
 ## Next task
 
-Lot L2 delivered on 2026-12-04, and the first six slices of L3: logic sheets, their runtime, the first adapters, tags, game time and key events (above). Next in lot L3 of `docs/hrgb/ROADMAP.md`: the rest of the adapters (property set, solid collisions, layer filter), the rest of the tags (counting the objects of a tag, Has Tag, a custom event sent to a tag, triggers filtered by tag) and the rest of game time (real-time Waits). What follows is the task before the reset.
+Lot L2 delivered on 2026-12-04, and the first seven slices of L3: logic sheets, their runtime, the first adapters, tags, game time, key events and real-time Waits (above). Next in lot L3 of `docs/hrgb/ROADMAP.md`: the rest of the adapters (property set, solid collisions, layer filter) and the rest of the tags (counting the objects of a tag, Has Tag, a custom event sent to a tag, triggers filtered by tag). What follows is the task before the reset.
 
 
 Empty 3D validated by the user on 2026-12-01. Phase 2 (`docs/PLAN.md`): game interface (P2a) done and tried by the user; end of game and restart (P2b) done and tried by the user; then INFERNO.

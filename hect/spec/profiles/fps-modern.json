@@ -226,6 +226,12 @@
       "requirement": "mandatory"
     },
     {
+      "id": "HECT-TIM-005",
+      "suite": "core",
+      "title": "A real-time Wait resumes a paused game while a game-time Wait holds, at 30, 60 and 144 frames per second",
+      "requirement": "mandatory"
+    },
+    {
       "id": "HECT-AST-010",
       "suite": "assets",
       "title": "A renamed asset keeps the objects and prefabs that use it",

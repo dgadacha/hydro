@@ -243,14 +243,20 @@ fn run_real_timers(
     timers: Query<(Entity, &mut GameTimer)>,
     events: MessageWriter<BehaviorEvent>,
 ) {
-    let delta = if game.is_paused() {
+    let delta = real_frame_delta(&real, &game);
+    count_timers(TimerClock::Real, delta, requests, timers, events);
+}
+
+/// Real time of this frame, for real-time timers and Waits: nothing while
+/// Studio pauses or during the splash, at most the catch-up limit.
+pub(crate) fn real_frame_delta(real: &Time<bevy::time::Real>, game: &Time<Virtual>) -> f32 {
+    if game.is_paused() {
         0.0
     } else {
         real.delta()
             .min(crate::simulation::max_frame_delta())
             .as_secs_f32()
-    };
-    count_timers(TimerClock::Real, delta, requests, timers, events);
+    }
 }
 
 /// Start, Stop and Reset, then counting, for the timers of one clock.

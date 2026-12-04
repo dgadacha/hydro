@@ -379,3 +379,117 @@ fn the_restart_delay_follows_the_time_scale() {
     run(&mut app, 0.7, 60.0);
     assert_eq!(state(&app).restart_in(), None, "restarted");
 }
+
+// Real-time Waits (ADR 0014).
+
+const DONE: &str = "0e000000-0000-4000-8000-000000000001";
+
+/// Game Flow with On Start rules: `start` actions, then a game-time Wait of
+/// `seconds` that sets Done to 1, and a real-time one that adds 10 to it.
+/// The world has already run 0.5 s when it is returned.
+fn waits(frame_hz: f64, seconds: f64, start: serde_json::Value) -> App {
+    use serde_json::json;
+    let set =
+        |value: i64| json!({"op": "variable.add", "variable": DONE, "value": {"value": value}});
+    let wait = |clock: &str| json!({"op": "wait", "seconds": {"value": seconds}, "clock": clock});
+    let rule = |name: &str, actions: serde_json::Value| {
+        json!({"id": engine_core::Uuid::new_v4().to_string(), "name": name,
+               "when": {"op": "object.started"}, "do": actions})
+    };
+    let sheet = json!({
+        "schemaVersion": 1,
+        "variables": [{"id": DONE, "name": "Done", "type": "int", "default": 0}],
+        "rules": [
+            rule("Start", start),
+            rule("Game wait", json!([wait("game"), set(1)])),
+            rule("Real wait", json!([wait("real"), set(10)])),
+        ],
+    });
+    world(
+        frame_hz,
+        "{}",
+        &[object(
+            FLOW,
+            "Game",
+            [0.0, 0.0, 0.0],
+            &format!(r#","GameFlow":{{}},"Logic":{sheet}"#),
+        )],
+    )
+}
+
+fn done(app: &App) -> i64 {
+    app.world()
+        .get::<LogicSheet>(entity(app, FLOW))
+        .unwrap()
+        .value(engine_core::Uuid::parse_str(DONE).unwrap())
+        .and_then(serde_json::Value::as_i64)
+        .unwrap()
+}
+
+fn flow(action: &str) -> serde_json::Value {
+    serde_json::json!({"op": "component.action", "target": "self", "component": "GameFlow",
+                       "action": action, "parameters": {}})
+}
+
+#[test]
+fn a_real_time_wait_goes_on_while_the_game_is_paused() {
+    for frame_hz in [30.0, 60.0, 144.0] {
+        let mut app = waits(frame_hz, 1.0, serde_json::json!([flow("pause")]));
+        run(&mut app, 0.4, frame_hz);
+        assert_eq!(done(&app), 0, "{frame_hz} Hz: not yet");
+        run(&mut app, 0.2, frame_hz);
+        assert_eq!(done(&app), 10, "{frame_hz} Hz: real time went on");
+        run(&mut app, 2.0, frame_hz);
+        assert_eq!(done(&app), 10, "{frame_hz} Hz: game time held");
+        assert!(state(&app).is_paused());
+    }
+}
+
+#[test]
+fn a_real_time_wait_resumes_a_paused_game() {
+    use serde_json::json;
+    for frame_hz in [30.0, 60.0, 144.0] {
+        let mut app = waits(
+            frame_hz,
+            5.0,
+            json!([flow("pause"), {"op": "wait", "seconds": {"value": 1.0}, "clock": "real"}, flow("resume")]),
+        );
+        run(&mut app, 0.4, frame_hz);
+        assert!(state(&app).is_paused(), "{frame_hz} Hz: paused");
+        run(&mut app, 0.3, frame_hz);
+        assert!(!state(&app).is_paused(), "{frame_hz} Hz: resumed");
+    }
+}
+
+#[test]
+fn a_real_time_wait_ignores_the_time_scale_and_stops_with_studio() {
+    use serde_json::json;
+    let start = json!([{"op": "component.action", "target": "self", "component": "GameFlow",
+                        "action": "setTimeScale", "parameters": {"scale": {"value": 0.5}}}]);
+    let mut app = waits(60.0, 1.0, start);
+    run(&mut app, 0.6, 60.0);
+    assert_eq!(done(&app), 10, "real time is not slowed");
+    run(&mut app, 1.2, 60.0);
+    assert_eq!(done(&app), 11, "game time at half speed: 2 s");
+
+    let mut app = waits(60.0, 1.0, json!([]));
+    app.world_mut().resource_mut::<Time<Virtual>>().pause();
+    run(&mut app, 1.0, 60.0);
+    assert_eq!(done(&app), 0, "nothing counts while Studio pauses");
+    app.world_mut().resource_mut::<Time<Virtual>>().unpause();
+    run(&mut app, 0.6, 60.0);
+    assert_eq!(done(&app), 11);
+}
+
+#[test]
+fn a_wait_with_an_unknown_clock_skips_its_rule() {
+    let mut app = waits(
+        60.0,
+        0.1,
+        serde_json::json!([{"op": "wait", "seconds": {"value": 0.1}, "clock": "wall"}]),
+    );
+    run(&mut app, 0.5, 60.0);
+    assert_eq!(done(&app), 11, "the other rules run");
+    let report = app.world().resource::<LogicReport>();
+    assert_eq!(report.0.len(), 1, "{report:?}");
+}

@@ -26,6 +26,14 @@ pub fn tests() -> Vec<TestDef> {
             control: false,
             run: the_time_scale_slows_game_time,
         },
+        TestDef {
+            id: "HECT-TIM-005",
+            suite: "core",
+            title: "A real-time Wait resumes a paused game while a game-time Wait holds, at 30, 60 and 144 frames per second",
+            timeout_s: 60,
+            control: false,
+            run: a_real_time_wait_resumes_the_game,
+        },
     ]
 }
 
@@ -142,5 +150,38 @@ fn the_time_scale_slows_game_time(ctx: &mut Ctx) -> Result<(), Stop> {
         "scale 4, 4 steps or fewer",
         format!("scale {scale}, {most} steps"),
     );
+    Ok(())
+}
+
+/// On Start pauses the game, waits 0.5 s of real time and resumes it; a
+/// second rule waits 0.3 s of game time, then adds 10.
+fn a_real_time_wait_resumes_the_game(ctx: &mut Ctx) -> Result<(), Stop> {
+    for frame_hz in [30.0, 60.0, 144.0] {
+        let mut lab = Lab::open(ctx, "time-wait", frame_hz)?;
+        lab.run(0.3);
+        let total = lab.get::<Score>(TOTAL)?.value();
+        ctx.check(
+            &format!("{frame_hz} Hz: after 0.3 s, paused and nothing added"),
+            paused(&lab) && total == 0,
+            "paused, score 0",
+            format!("paused {}, score {total}", paused(&lab)),
+        );
+        lab.run(0.4);
+        let total = lab.get::<Score>(TOTAL)?.value();
+        ctx.check(
+            &format!("{frame_hz} Hz: after 0.7 s, the real-time Wait resumed the game; the game-time Wait held"),
+            !paused(&lab) && total == 0,
+            "running, score 0",
+            format!("paused {}, score {total}", paused(&lab)),
+        );
+        lab.run(0.5);
+        let total = lab.get::<Score>(TOTAL)?.value();
+        ctx.check(
+            &format!("{frame_hz} Hz: the game-time Wait ended after the pause"),
+            total == 10,
+            10,
+            total,
+        );
+    }
     Ok(())
 }

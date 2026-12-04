@@ -696,6 +696,12 @@ impl<'a> Checker<'a> {
                 {
                     self.report("Wait cannot last less than zero seconds.");
                 }
+                if !matches!(
+                    node.get("clock").map(|clock| clock.as_str()),
+                    None | Some(Some("game" | "real"))
+                ) {
+                    self.report("Choose the clock of Wait: Game Time or Real Time.");
+                }
             }
             "event.send" => {
                 let Some(target) = self.object_of(node.get("target"), "receives the event") else {
@@ -1510,6 +1516,8 @@ mod tests {
             json!([
                 {"op": "wait", "seconds": {"value": -1}},
                 {"op": "wait", "seconds": {"variable": OPEN}},
+                {"op": "wait", "seconds": {"value": 1}, "clock": "real"},
+                {"op": "wait", "seconds": {"value": 1}, "clock": "wall"},
                 {"op": "event.send", "target": "self", "event": event},
                 {"op": "event.send", "target": GAME, "event": event},
                 {"op": "event.send", "target": "self", "event": "0c000000-0000-4000-8000-0000000000ff"},
@@ -1525,8 +1533,9 @@ mod tests {
                 "Rule “Open”, its event: This custom event was deleted. Choose another one.",
                 "Rule “Open”, action 1: Wait cannot last less than zero seconds.",
                 "Rule “Open”, action 2: Wait takes a number of seconds, not true or false.",
-                "Rule “Open”, action 4: “Game” has no rules to receive it.",
-                "Rule “Open”, action 5: “Door” does not receive this event. Choose another one.",
+                "Rule “Open”, action 4: Choose the clock of Wait: Game Time or Real Time.",
+                "Rule “Open”, action 6: “Game” has no rules to receive it.",
+                "Rule “Open”, action 7: “Door” does not receive this event. Choose another one.",
             ]
         );
         let mut twice = value.clone();

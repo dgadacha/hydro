@@ -29,7 +29,7 @@ The third slice of L3 (ADR 0010) adds the first adapters: On Start, Trigger Ente
 
 The fourth slice of L3 (ADR 0011) adds tags: a `Tags` component, and rule actions on a tag that reach every object of the tag when they run, hidden objects and Spawner copies included. HECT test TAG-001.
 
-The fifth slice of L3 (ADR 0012) adds game time: Pause Game, Resume Game and Set Time Scale on Game Flow, and real-time timers that go on while the game is paused. HECT tests TIM-003 and 004. The sixth slice (ADR 0013) adds Key Pressed and Key Released to rules, on named actions, with a new Pause action on P: one key pauses the game and resumes it. HECT test LOG-023. Next in L3: the rest of the adapters (property set, solid collisions, layer filter), the rest of the tags, real-time Waits.
+The fifth slice of L3 (ADR 0012) adds game time: Pause Game, Resume Game and Set Time Scale on Game Flow, and real-time timers that go on while the game is paused. HECT tests TIM-003 and 004. The sixth slice (ADR 0013) adds Key Pressed and Key Released to rules, on named actions, with a new Pause action on P: one key pauses the game and resumes it. HECT test LOG-023. The seventh slice (ADR 0014) lets a Wait count real time, so a rule can pause the game a moment and resume it. HECT test TIM-005. Next in L3: the rest of the adapters (property set, solid collisions, layer filter) and the rest of the tags.
 
 ## Strategy since 2026-12-01: one template at a time
 

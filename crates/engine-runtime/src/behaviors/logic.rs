@@ -116,7 +116,10 @@ enum Step {
         variable: Value,
         value: Value,
     },
-    Wait(Value),
+    Wait {
+        seconds: Value,
+        real: bool,
+    },
     Send {
         target: Entity,
         event: String,
@@ -139,6 +142,8 @@ struct Waiting {
     rule: usize,
     next: usize,
     left: f64,
+    /// Counts real time, not game time (ADR 0014).
+    real: bool,
 }
 
 /// The rules of an object, compiled, with its own variables.
@@ -244,6 +249,7 @@ impl Plugin for LogicPlugin {
                 FixedUpdate,
                 (count_waits, announce_touches.after(PhysicsSet::Writeback)),
             )
+            .add_systems(Update, count_real_waits)
             .add_systems(Last, run_rules.after(super::bindings::run_links));
     }
 }
@@ -413,7 +419,14 @@ fn compile(
                     variable: step["variable"].clone(),
                     value: step["value"].clone(),
                 },
-                Some("wait") => Step::Wait(step["seconds"].clone()),
+                Some("wait") => Step::Wait {
+                    seconds: step["seconds"].clone(),
+                    real: match step.get("clock").and_then(Value::as_str) {
+                        None | Some("game") => false,
+                        Some("real") => true,
+                        Some(_) => return Err("One of its actions cannot run.".to_owned()),
+                    },
+                },
                 Some("event.send") => Step::Send {
                     target: resolve(step.get("target")).ok_or_else(missing)?,
                     event: text(step, "event"),
@@ -431,14 +444,27 @@ fn compile(
     })
 }
 
-/// Waits count game time at the physics step, as timers do.
-fn count_waits(time: Res<Time>, mut sheets: Query<&mut LogicSheet>) {
-    let delta = f64::from(time.delta_secs());
+/// Game-time Waits count at the physics step, as timers do.
+fn count_waits(time: Res<Time>, sheets: Query<&mut LogicSheet>) {
+    count_clock(false, f64::from(time.delta_secs()), sheets);
+}
+
+/// Real-time Waits count every frame, as real-time timers do (ADR 0014).
+fn count_real_waits(
+    real: Res<Time<bevy::time::Real>>,
+    game: Res<Time<Virtual>>,
+    sheets: Query<&mut LogicSheet>,
+) {
+    let delta = super::gameplay::real_frame_delta(&real, &game);
+    count_clock(true, f64::from(delta), sheets);
+}
+
+fn count_clock(real: bool, delta: f64, mut sheets: Query<&mut LogicSheet>) {
     for mut sheet in &mut sheets {
-        if sheet.waiting.is_empty() {
+        if !sheet.waiting.iter().any(|waiting| waiting.real == real) {
             continue;
         }
-        for waiting in &mut sheet.waiting {
+        for waiting in sheet.waiting.iter_mut().filter(|w| w.real == real) {
             waiting.left -= delta;
         }
     }
@@ -628,18 +654,21 @@ impl Frame<'_, '_> {
                     .values
                     .eval(value)
                     .and_then(|value| sheet.values.add(Some(variable), value)),
-                Step::Wait(seconds) => match sheet.values.eval(seconds).map(|v| v.as_f64()) {
-                    Ok(Some(seconds)) if seconds.is_finite() && seconds >= 0.0 => {
-                        sheet.waiting.push(Waiting {
-                            rule: index,
-                            next: number + 1,
-                            left: seconds,
-                        });
-                        return;
+                Step::Wait { seconds, real } => {
+                    match sheet.values.eval(seconds).map(|v| v.as_f64()) {
+                        Ok(Some(seconds)) if seconds.is_finite() && seconds >= 0.0 => {
+                            sheet.waiting.push(Waiting {
+                                rule: index,
+                                next: number + 1,
+                                left: seconds,
+                                real: *real,
+                            });
+                            return;
+                        }
+                        Ok(_) => Err("Wait needs a number of seconds of zero or more.".to_owned()),
+                        Err(message) => Err(message),
                     }
-                    Ok(_) => Err("Wait needs a number of seconds of zero or more.".to_owned()),
-                    Err(message) => Err(message),
-                },
+                }
                 Step::Send { target, event } => {
                     self.queue.push_back(Sent {
                         target: *target,
