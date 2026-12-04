@@ -299,9 +299,30 @@ Run on the final state:
 - HRGB: collect, check (0 problems) and render. `mkdocs build --strict`: no warning. The matrix moved on the HECT axis only: D3-LEVEL-09 has T PARTIAL with LOG-002 to 004 (conditions are written and checked; no rule runs yet).
 - No manual change: there is nothing a user can do with sheets yet.
 
+## Lot L3, second slice (2026-12-04): rules run
+
+Decisions in `docs/adr/0009-logic-runtime.md`. Primitive P-LOGIC-RUNTIME.
+
+- `engine-runtime` `behaviors::logic`: an object with a `Logic` sheet gets its rules compiled at spawn, with its own variables (a Spawner copy too). A rule with a problem is skipped whole, counted and reported; the others run.
+- Order: events in the order they came; for one event, sheets in the order their objects were spawned, then rules, then actions. Links run before rules. A variable written by an action is seen by the actions and rules after it.
+- Wait (`wait`): the rest of the rule is kept on its owner and runs after that much game time, counted at the physics step like timers. The game never waits. A despawn or a restart of the game drops it. While a rule waits, a new event for it is ignored and counted.
+- Custom events: a sheet declares the events it receives (`events`, an ID and a name); `event.send` sends one to an object, `event.received` starts a rule. No payload yet.
+- Limits: at most 256 custom events sent by rules per frame; a loop of custom events is cut there (waits that end and events of behaviors are never dropped) and the rule that sent it is reported once with a count. A run-time error (division by zero, a whole number past its limits, a wrong type, a negative Wait) stops the rest of its rule only, and is reported with the object, the rule and the action (`LogicReport`, `LogicStats`, a warning in the log).
+- `engine-core` `logic`: the operations `wait`, `event.send` and `event.received`, the `events` list, a check that names a variable of an unknown type inside the rule that uses it, and the evaluator `logic::Values`.
+- Studio does not show rules yet (L4). Play and the exported game use the same runtime; no exported game with rules has been run yet. A scene with rules opens in the editor, plays and keeps its sheet through a save (a Swift test).
+
+Run on the final state:
+
+- `cargo fmt --all --check`: OK. `cargo clippy --workspace --all-targets --locked -- -D warnings`: clean. `cargo test --workspace --locked`: 296 passed, 0 failed (8 runtime tests in `logic_tests`, 2 more in `engine-core` `logic`, one in `spawner_tests`: each Spawner copy has its own rule variables, one in `scene`: a scene with rules opens in a world without the game, as the editor's; one test checks that the runtime runs exactly the operations of the registry).
+- `scripts/build-studio.sh test`: 119 passed, 0 failed (Studio Play embeds the runtime, so it was run again; new: a scene with rules opens, plays and keeps its sheet through a save).
+- Studio self-test (release, final build): 142 of 142. Runs of the same day that did not pass every check: 139 of 142 with the window not visible (viewport pictures, command palette), and 140 of 142 with a handle drag that did not start and memory growth of 5.0 % across Play/Stop (787 to 827 MiB); the next run of the same build passed every check (815 to 819 MiB).
+- HECT: core-3d 1.0.0 (frozen, unchanged) 14 PASS, 15 NOT_IMPLEMENTED; fps-modern 0.1.0 (draft) 40 PASS, 21 NOT_IMPLEMENTED. HECT-REN-001 passes again on an unlocked Mac. New tests on the `logic-order`, `logic-loop` and `logic-wait` fixtures: HECT-LOG-010 (rules run in a stable order at 30, 60 and 144 frames per second), LOG-012 (a loop of custom events is cut and reported, the game goes on), LOG-013 (Wait does not block the game and ends with its owner). Each was shown to fail on a break of the runtime: sheets run in reverse order, the cut not reported, waits counted four times too fast. The code was put back. Cancellation itself rests on the waits living in the owner's component, so no break of code short of moving them out can show it; the cargo test of a restart during a Wait covers the same path.
+- HRGB: collect, check (0 problems) and render. D3-CORE-03 gets runtime and HECT evidence and stays PARTIAL: custom events carry no payload.
+- `mkdocs build --strict`: no warning. No manual change: rules cannot be made in Studio yet.
+
 ## Next task
 
-Lot L2 delivered on 2026-12-04, and the first slice of L3, logic sheets (above). Next: the logic runtime (P-LOGIC-RUNTIME) of lot L3 in `docs/hrgb/ROADMAP.md`. What follows is the task before the reset.
+Lot L2 delivered on 2026-12-04, and the first two slices of L3, logic sheets and their runtime (above). Next in lot L3 of `docs/hrgb/ROADMAP.md`: adapters for existing systems (P-LOGIC-ADAPTERS), tags (P-TAGS) and game time (P-TIME). What follows is the task before the reset.
 
 
 Empty 3D validated by the user on 2026-12-01. Phase 2 (`docs/PLAN.md`): game interface (P2a) done and tried by the user; end of game and restart (P2b) done and tried by the user; then INFERNO.

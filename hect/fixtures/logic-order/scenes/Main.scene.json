@@ -1,0 +1,203 @@
+{
+  "schemaVersion": 2,
+  "id": "scene-logic-order",
+  "name": "Main",
+  "objects": [
+    {
+      "id": "00000000-0000-4000-8000-00000000000a",
+      "name": "Floor",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                200,
+                1,
+                200
+              ]
+            }
+          }
+        },
+        "Transform": {
+          "position": [
+            0,
+            -0.5,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000001f",
+      "name": "Clock",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Timer": {
+          "duration": 1
+        },
+        "Transform": {
+          "position": [
+            0,
+            5,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000001e",
+      "name": "Total",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Score": {},
+        "Transform": {
+          "position": [
+            0,
+            5,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000028",
+      "name": "First",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Logic": {
+          "rules": [
+            {
+              "do": [
+                {
+                  "action": "reset",
+                  "component": "Score",
+                  "op": "component.action",
+                  "parameters": {},
+                  "target": "00000000-0000-4000-8000-00000000001e"
+                }
+              ],
+              "id": "94fa8b9b-0ecb-53d2-9771-dd4befb51685",
+              "name": "Reset",
+              "when": {
+                "component": "Timer",
+                "event": "finished",
+                "op": "component.event",
+                "source": "00000000-0000-4000-8000-00000000001f"
+              }
+            }
+          ],
+          "schemaVersion": 1,
+          "variables": [
+            {
+              "default": 0,
+              "id": "0a000000-0000-4000-8000-000000000001",
+              "name": "Count",
+              "type": "int"
+            }
+          ]
+        },
+        "Transform": {
+          "position": [
+            0,
+            5,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000029",
+      "name": "Second",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Logic": {
+          "rules": [
+            {
+              "do": [
+                {
+                  "op": "variable.set",
+                  "value": {
+                    "value": 2
+                  },
+                  "variable": "0a000000-0000-4000-8000-000000000001"
+                }
+              ],
+              "id": "cdbb99c7-9509-577d-96d8-1b0d70a6b327",
+              "name": "Count",
+              "when": {
+                "component": "Timer",
+                "event": "finished",
+                "op": "component.event",
+                "source": "00000000-0000-4000-8000-00000000001f"
+              }
+            },
+            {
+              "do": [
+                {
+                  "action": "add",
+                  "component": "Score",
+                  "op": "component.action",
+                  "parameters": {
+                    "amount": {
+                      "args": [
+                        {
+                          "variable": "0a000000-0000-4000-8000-000000000001"
+                        },
+                        {
+                          "value": 2
+                        }
+                      ],
+                      "op": "math.multiply"
+                    }
+                  },
+                  "target": "00000000-0000-4000-8000-00000000001e"
+                },
+                {
+                  "action": "add",
+                  "component": "Score",
+                  "op": "component.action",
+                  "parameters": {
+                    "amount": {
+                      "value": 1
+                    }
+                  },
+                  "target": "00000000-0000-4000-8000-00000000001e"
+                }
+              ],
+              "id": "e63651a7-4f87-5d1a-be57-1bfb8363190d",
+              "name": "Add",
+              "when": {
+                "component": "Timer",
+                "event": "finished",
+                "op": "component.event",
+                "source": "00000000-0000-4000-8000-00000000001f"
+              }
+            }
+          ],
+          "schemaVersion": 1,
+          "variables": [
+            {
+              "default": 0,
+              "id": "0a000000-0000-4000-8000-000000000001",
+              "name": "Count",
+              "type": "int"
+            }
+          ]
+        },
+        "Transform": {
+          "position": [
+            0,
+            5,
+            0
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -219,6 +219,8 @@ pub fn spawn_scene(world: &mut World, scene: &SceneFile) -> Vec<Entity> {
         entities.push(entity);
     }
 
+    let logic_problems = engine_core::logic::problems(scene);
+
     // Parents are linked in file order so that siblings keep a stable order.
     for (object, &entity) in scene.objects.iter().zip(&entities) {
         if let Some(parent) = object.parent
@@ -470,6 +472,17 @@ pub fn spawn_scene(world: &mut World, scene: &SceneFile) -> Vec<Entity> {
         if active && let Some(crosshair) = object.enabled_component::<CrosshairData>() {
             world.entity_mut(entity).insert(Crosshair::new(&crosshair));
         }
+        if let Some(sheet) = object.components.get(engine_core::logic::LOGIC_COMPONENT) {
+            let index = world.resource::<ObjectIndex>().by_id.clone();
+            crate::behaviors::logic::insert_sheet(
+                world,
+                entity,
+                object,
+                sheet,
+                &logic_problems,
+                |id| index.get(&id).copied(),
+            );
+        }
         if let Some(links) = object.component::<BindingsData>() {
             let index = world.resource::<ObjectIndex>();
             let links = Bindings::new(&links, |id| index.get(id));
@@ -675,6 +688,27 @@ mod tests {
         let scene = SceneFile::from_json(SCENE).expect("valid scene");
         spawn_scene(app.world_mut(), &scene);
         app
+    }
+
+    #[test]
+    fn a_scene_with_rules_opens_in_a_world_without_the_game() {
+        // The editor's world has no behaviors: a sheet must not need them.
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, TransformPlugin))
+            .init_resource::<ObjectIndex>();
+        let scene = SceneFile::from_json(
+            r#"{"schemaVersion": 2, "id": "scene-rules", "name": "Rules", "objects": [
+                {"id": "00000000-0000-4000-8000-000000000001", "name": "Door", "parent": null, "active": true,
+                 "components": {"Transform": {}, "Logic": {"schemaVersion": 1, "rules": []}}}]}"#,
+        )
+        .unwrap();
+        let entities = spawn_scene(app.world_mut(), &scene);
+        app.update();
+        assert!(
+            app.world()
+                .get::<crate::behaviors::LogicSheet>(entities[0])
+                .is_some()
+        );
     }
 
     #[test]

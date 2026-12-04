@@ -166,7 +166,7 @@ fn announce_built_ins(
 
 /// For each event of the frame, asks the actions linked to it, in the
 /// order the events came and the links are stored.
-fn run_links(
+pub(crate) fn run_links(
     mut events: MessageReader<BehaviorEvent>,
     bindings: Query<&Bindings>,
     mut requests: MessageWriter<ActionRequest>,

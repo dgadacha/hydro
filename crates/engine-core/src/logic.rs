@@ -47,6 +47,11 @@ const OPERATIONS: &[OperationInfo] = &[
         title: "Behavior Event",
     },
     OperationInfo {
+        id: "event.received",
+        kind: OperationKind::Event,
+        title: "Custom Event Received",
+    },
+    OperationInfo {
         id: "compare",
         kind: OperationKind::Condition,
         title: "Compare",
@@ -80,6 +85,16 @@ const OPERATIONS: &[OperationInfo] = &[
         id: "variable.add",
         kind: OperationKind::Action,
         title: "Add to Variable",
+    },
+    OperationInfo {
+        id: "event.send",
+        kind: OperationKind::Action,
+        title: "Send Custom Event",
+    },
+    OperationInfo {
+        id: "wait",
+        kind: OperationKind::Action,
+        title: "Wait",
     },
     OperationInfo {
         id: "math.add",
@@ -147,6 +162,20 @@ pub fn validate_sheet(value: &Value) -> Result<(), String> {
         if let (Some(kind), Some(default)) = (ValueType::from_name(kind), variable.get("default")) {
             kind.check(default)
                 .map_err(|message| format!("{place}: its default: {message}"))?;
+        }
+    }
+    let mut ids = HashSet::new();
+    for (index, event) in list(sheet, "events")?.iter().enumerate() {
+        let place = format!("event {}", index + 1);
+        let event = event
+            .as_object()
+            .ok_or(format!("{place} is not an object"))?;
+        let id = uuid_field(event, "id").ok_or(format!("{place} has no id"))?;
+        if !ids.insert(id) {
+            return Err(format!("two events have the id {id}"));
+        }
+        if !event.get("name").is_some_and(Value::is_string) {
+            return Err(format!("{place} has no name"));
         }
     }
     let mut ids = HashSet::new();
@@ -383,7 +412,14 @@ impl<'a> Checker<'a> {
     }
 
     fn event(&mut self, node: &Value) {
-        if self.known(node, OperationKind::Event).is_none() {
+        let Some(id) = self.known(node, OperationKind::Event) else {
+            return;
+        };
+        if id == "event.received" {
+            let sheet = self.object.components.get(LOGIC_COMPONENT);
+            if !declares(sheet, node.get("event")) {
+                self.report("This custom event was deleted. Choose another one.");
+            }
             return;
         }
         let Some(source) = self.object_of(node.get("source"), "announces the event") else {
@@ -506,6 +542,38 @@ impl<'a> Checker<'a> {
                     }
                 }
             }
+            "wait" => {
+                let seconds = node.get("seconds");
+                if let Some(found) = self.expression(seconds, Some(ValueType::Float))
+                    && !numeric(found)
+                {
+                    self.report(format!(
+                        "Wait takes a number of seconds, not {}.",
+                        type_words(found)
+                    ));
+                } else if seconds
+                    .and_then(|seconds| seconds.get("value"))
+                    .and_then(Value::as_f64)
+                    .is_some_and(|seconds| seconds < 0.0)
+                {
+                    self.report("Wait cannot last less than zero seconds.");
+                }
+            }
+            "event.send" => {
+                let Some(target) = self.object_of(node.get("target"), "receives the event") else {
+                    return;
+                };
+                match target.components.get(LOGIC_COMPONENT) {
+                    None => self.report(format!("“{}” has no rules to receive it.", target.name)),
+                    Some(sheet) if !declares(Some(sheet), node.get("event")) => {
+                        self.report(format!(
+                            "“{}” does not receive this event. Choose another one.",
+                            target.name
+                        ))
+                    }
+                    Some(_) => {}
+                }
+            }
             _ => {
                 let Some(kind) = self.variable(node.get("variable")) else {
                     return;
@@ -535,8 +603,14 @@ impl<'a> Checker<'a> {
         let id = reference
             .and_then(Value::as_str)
             .and_then(|text| Uuid::parse_str(text).ok());
-        match id.and_then(|id| self.variables.get(&id)) {
-            Some((_, kind)) => *kind,
+        match id.and_then(|id| self.variables.get(&id)).cloned() {
+            Some((_, Some(kind))) => Some(kind),
+            Some((name, None)) => {
+                self.report(format!(
+                    "“{name}” has a type this version of Hydro does not know."
+                ));
+                None
+            }
             None => {
                 self.report("The variable was deleted. Choose another one.");
                 None
@@ -599,6 +673,21 @@ impl<'a> Checker<'a> {
     }
 }
 
+/// True when `sheet` declares the custom event `reference` names.
+fn declares(sheet: Option<&Value>, reference: Option<&Value>) -> bool {
+    let Some(id) = reference.and_then(Value::as_str) else {
+        return false;
+    };
+    sheet
+        .and_then(|sheet| sheet.get("events"))
+        .and_then(Value::as_array)
+        .is_some_and(|events| {
+            events
+                .iter()
+                .any(|event| event.get("id").and_then(Value::as_str) == Some(id))
+        })
+}
+
 fn text<'v>(node: &'v Value, key: &str) -> &'v str {
     node.get(key).and_then(Value::as_str).unwrap_or_default()
 }
@@ -659,6 +748,233 @@ fn capitalize(text: &str) -> String {
     chars.next().map_or(String::new(), |first| {
         first.to_uppercase().chain(chars).collect()
     })
+}
+
+/// The variables of one running sheet, with their declared types (ADR
+/// 0009). Each object that runs a sheet has its own: nothing is shared.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Values {
+    slots: BTreeMap<Uuid, (ValueType, Value)>,
+}
+
+/// A number as the evaluator reads it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Number {
+    Whole(i64),
+    Real(f64),
+}
+
+impl Number {
+    fn of(value: &Value) -> Option<Self> {
+        match value.as_i64() {
+            Some(whole) => Some(Self::Whole(whole)),
+            None => value.as_f64().map(Self::Real),
+        }
+    }
+
+    fn real(self) -> f64 {
+        match self {
+            Self::Whole(whole) => whole as f64,
+            Self::Real(real) => real,
+        }
+    }
+}
+
+fn real_value(real: f64) -> Result<Value, String> {
+    serde_json::Number::from_f64(real)
+        .map(Value::Number)
+        .ok_or_else(|| "The result is not a number.".to_owned())
+}
+
+impl Values {
+    /// The variables of `sheet` at their defaults. A variable of a type this
+    /// version does not know is left out: a rule that uses it is skipped.
+    pub fn new(sheet: &Value) -> Self {
+        let slots = sheet
+            .get("variables")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|variable| {
+                let id = Uuid::parse_str(variable.get("id")?.as_str()?).ok()?;
+                let kind = ValueType::from_name(variable.get("type")?.as_str()?)?;
+                let value = match (variable.get("default"), kind) {
+                    (Some(value), ValueType::Float) => {
+                        value.as_f64().and_then(|real| real_value(real).ok())?
+                    }
+                    (Some(value), _) => value.clone(),
+                    (None, ValueType::Bool) => Value::Bool(false),
+                    (None, ValueType::Int) => json!(0),
+                    (None, ValueType::Float) => json!(0.0),
+                    (None, ValueType::Text | ValueType::Choice) => json!(""),
+                    (None, _) => Value::Null,
+                };
+                Some((id, (kind, value)))
+            })
+            .collect();
+        Self { slots }
+    }
+
+    pub fn get(&self, id: Uuid) -> Option<&Value> {
+        self.slots.get(&id).map(|(_, value)| value)
+    }
+
+    /// True when every variable `node` names exists here.
+    pub fn knows(&self, node: &Value) -> bool {
+        match node {
+            Value::Object(map) => map.iter().all(|(key, value)| match key.as_str() {
+                "variable" => value
+                    .as_str()
+                    .and_then(|id| Uuid::parse_str(id).ok())
+                    .is_some_and(|id| self.slots.contains_key(&id)),
+                "value" => true,
+                _ => self.knows(value),
+            }),
+            Value::Array(items) => items.iter().all(|item| self.knows(item)),
+            _ => true,
+        }
+    }
+
+    fn slot(&self, reference: Option<&Value>) -> Result<(Uuid, ValueType), String> {
+        reference
+            .and_then(Value::as_str)
+            .and_then(|id| Uuid::parse_str(id).ok())
+            .and_then(|id| Some((id, self.slots.get(&id)?.0)))
+            .ok_or_else(|| "The variable was deleted.".to_owned())
+    }
+
+    /// The value of an expression.
+    pub fn eval(&self, node: &Value) -> Result<Value, String> {
+        if let Some(literal) = node.get("value") {
+            return Ok(literal.clone());
+        }
+        if node.get("variable").is_some() {
+            let (id, _) = self.slot(node.get("variable"))?;
+            return Ok(self.slots[&id].1.clone());
+        }
+        let op = node.get("op").and_then(Value::as_str).unwrap_or_default();
+        let args = node.get("args").and_then(Value::as_array);
+        let [a, b] = args.map(Vec::as_slice).unwrap_or_default() else {
+            return Err("A calculation takes two values.".into());
+        };
+        let number = |value: Value| {
+            Number::of(&value).ok_or_else(|| "Only numbers can be calculated with.".to_owned())
+        };
+        let (a, b) = (number(self.eval(a)?)?, number(self.eval(b)?)?);
+        if op == "math.divide" && b.real() == 0.0 {
+            return Err("Division by zero.".into());
+        }
+        if let (Number::Whole(a), Number::Whole(b)) = (a, b)
+            && op != "math.divide"
+        {
+            let result = match op {
+                "math.add" => a.checked_add(b),
+                "math.subtract" => a.checked_sub(b),
+                "math.multiply" => a.checked_mul(b),
+                _ => return Err(format!("“{op}” is not a calculation.")),
+            };
+            return result
+                .map(|whole| json!(whole))
+                .ok_or_else(|| "A whole number went past its limits.".to_owned());
+        }
+        let (a, b) = (a.real(), b.real());
+        real_value(match op {
+            "math.add" => a + b,
+            "math.subtract" => a - b,
+            "math.multiply" => a * b,
+            "math.divide" => a / b,
+            _ => return Err(format!("“{op}” is not a calculation.")),
+        })
+    }
+
+    /// Whether a condition holds.
+    pub fn test(&self, node: &Value) -> Result<bool, String> {
+        let op = node.get("op").and_then(Value::as_str).unwrap_or_default();
+        let items = || {
+            node.get("items")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+        };
+        match op {
+            "all" => {
+                for item in items() {
+                    if !self.test(item)? {
+                        return Ok(false);
+                    }
+                }
+                Ok(true)
+            }
+            "any" => {
+                for item in items() {
+                    if self.test(item)? {
+                        return Ok(true);
+                    }
+                }
+                Ok(false)
+            }
+            "not" => Ok(!self.test(node.get("item").unwrap_or(&Value::Null))?),
+            "compare" => {
+                let left = self.eval(node.get("left").unwrap_or(&Value::Null))?;
+                let right = self.eval(node.get("right").unwrap_or(&Value::Null))?;
+                let operator = node
+                    .get("operator")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default();
+                let order = match (Number::of(&left), Number::of(&right)) {
+                    (Some(Number::Whole(a)), Some(Number::Whole(b))) => Some(a.cmp(&b)),
+                    (Some(a), Some(b)) => a.real().partial_cmp(&b.real()),
+                    _ => None,
+                };
+                use std::cmp::Ordering::{Equal, Greater, Less};
+                Ok(match (operator, order) {
+                    ("eq", Some(order)) => order == Equal,
+                    ("ne", Some(order)) => order != Equal,
+                    ("eq", None) => left == right,
+                    ("ne", None) => left != right,
+                    ("lt", Some(order)) => order == Less,
+                    ("le", Some(order)) => order != Greater,
+                    ("gt", Some(order)) => order == Greater,
+                    ("ge", Some(order)) => order != Less,
+                    _ => return Err("Only numbers can be ordered.".into()),
+                })
+            }
+            _ => Err(format!("“{op}” is not a condition.")),
+        }
+    }
+
+    /// Writes `value` into a variable, read as its type.
+    pub fn set(&mut self, reference: Option<&Value>, value: Value) -> Result<(), String> {
+        let (id, kind) = self.slot(reference)?;
+        let value = match kind {
+            ValueType::Float => real_value(
+                value
+                    .as_f64()
+                    .ok_or_else(|| format!("Expected {}.", type_words(kind)))?,
+            )?,
+            _ => value,
+        };
+        kind.check(&value)
+            .map_err(|message| format!("{}.", capitalize(&message)))?;
+        self.slots.insert(id, (kind, value));
+        Ok(())
+    }
+
+    /// Adds `amount` to a number variable.
+    pub fn add(&mut self, reference: Option<&Value>, amount: Value) -> Result<(), String> {
+        let (id, kind) = self.slot(reference)?;
+        let current = Number::of(&self.slots[&id].1);
+        let amount = Number::of(&amount);
+        let sum = match (kind, current, amount) {
+            (ValueType::Int, Some(Number::Whole(a)), Some(Number::Whole(b))) => a
+                .checked_add(b)
+                .map(|whole| json!(whole))
+                .ok_or_else(|| "A whole number went past its limits.".to_owned())?,
+            (ValueType::Float, Some(a), Some(b)) => real_value(a.real() + b.real())?,
+            _ => return Err(format!("Expected {}.", type_words(kind))),
+        };
+        self.set(reference, sum)
+    }
 }
 
 /// The rules equivalent to the links of `owner`: one per link, in the same
@@ -920,9 +1236,14 @@ mod tests {
         let mut later = base.clone();
         later["variables"][0]["type"] = json!("list");
         validate_sheet(&later).unwrap();
+        later["rules"][0]["do"] =
+            json!([{"op": "variable.set", "variable": OPEN, "value": {"value": 1}}]);
         assert_eq!(
             messages(&scene(later)),
-            ["Variable 1: “list” is not a type this version of Hydro knows."]
+            [
+                "Variable 1: “list” is not a type this version of Hydro knows.",
+                "Rule “Open”, action 1: “Open” has a type this version of Hydro does not know.",
+            ]
         );
         // Inside a step, a part without an operation is reported.
         let nested = sheet(
@@ -1003,6 +1324,79 @@ mod tests {
         assert_eq!(
             targets,
             [json!(copy[1].id.to_string()), Value::Null, json!("self")]
+        );
+    }
+
+    #[test]
+    fn values_compute_compare_and_refuse_what_would_break() {
+        let sheet = sheet(None, json!([]));
+        let mut values = Values::new(&sheet);
+        let open = json!(OPEN);
+        let count = json!(COUNT);
+        assert_eq!(
+            values.get(Uuid::parse_str(OPEN).unwrap()),
+            Some(&json!(false))
+        );
+        values.set(Some(&open), json!(true)).unwrap();
+        values.add(Some(&count), json!(2)).unwrap();
+        let sum = json!({"op": "math.multiply", "args": [{"variable": COUNT}, {"value": 3}]});
+        assert_eq!(values.eval(&sum).unwrap(), json!(6));
+        let half = json!({"op": "math.divide", "args": [{"variable": COUNT}, {"value": 4}]});
+        assert_eq!(values.eval(&half).unwrap(), json!(0.5));
+        let holds = json!({"op": "all", "items": [
+            {"op": "compare", "left": {"variable": OPEN}, "operator": "eq", "right": {"value": true}},
+            {"op": "not", "item": {"op": "compare", "left": {"variable": COUNT}, "operator": "gt", "right": {"value": 2.5}}},
+        ]});
+        assert!(values.test(&holds).unwrap());
+        // What would break the game is an error, never a panic.
+        let by_zero = json!({"op": "math.divide", "args": [{"value": 1}, {"op": "math.subtract", "args": [{"variable": COUNT}, {"value": 2}]}]});
+        assert_eq!(values.eval(&by_zero).unwrap_err(), "Division by zero.");
+        let huge = json!({"op": "math.multiply", "args": [{"value": i64::MAX}, {"value": 2}]});
+        assert_eq!(
+            values.eval(&huge).unwrap_err(),
+            "A whole number went past its limits."
+        );
+        assert!(values.set(Some(&open), json!(3)).is_err());
+        assert!(values.add(Some(&open), json!(1)).is_err());
+        assert!(
+            values.set(Some(&json!(RULE)), json!(1)).is_err(),
+            "no such variable"
+        );
+    }
+
+    #[test]
+    fn custom_events_and_wait_are_checked() {
+        let event = "0c000000-0000-4000-8000-000000000001";
+        let mut value = sheet(
+            None,
+            json!([
+                {"op": "wait", "seconds": {"value": -1}},
+                {"op": "wait", "seconds": {"variable": OPEN}},
+                {"op": "event.send", "target": "self", "event": event},
+                {"op": "event.send", "target": GAME, "event": event},
+                {"op": "event.send", "target": "self", "event": "0c000000-0000-4000-8000-0000000000ff"},
+            ]),
+        );
+        value["events"] = json!([{"id": event, "name": "Opened"}]);
+        value["rules"][0]["when"] =
+            json!({"op": "event.received", "event": "0c000000-0000-4000-8000-0000000000ee"});
+        validate_sheet(&value).unwrap();
+        assert_eq!(
+            messages(&scene(value.clone())),
+            [
+                "Rule “Open”, its event: This custom event was deleted. Choose another one.",
+                "Rule “Open”, action 1: Wait cannot last less than zero seconds.",
+                "Rule “Open”, action 2: Wait takes a number of seconds, not true or false.",
+                "Rule “Open”, action 4: “Game” has no rules to receive it.",
+                "Rule “Open”, action 5: “Door” does not receive this event. Choose another one.",
+            ]
+        );
+        let mut twice = value.clone();
+        twice["events"] = json!([{"id": event, "name": "A"}, {"id": event, "name": "B"}]);
+        assert!(
+            validate_sheet(&twice)
+                .unwrap_err()
+                .contains("two events have the id")
         );
     }
 

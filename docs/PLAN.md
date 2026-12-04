@@ -21,7 +21,9 @@ L1 is done on 2026-12-04: the HECT runner (`hect/`), the Core 3D profile 1.0.0 a
 
 L2 is done on 2026-12-04 (ADR 0007): one set of value types for fields and link parameters, asset identities in `.meta.json` sidecars, references that follow a rename, scene and prefab schema 2, an export that ships only what the game uses and refuses a missing asset, and prefab copies whose IDs are derived from the copy. HECT tests ID-001 to 003 and AST-010 to 012 in the FPS Modern draft. Next: L3.
 
-L3 has started on 2026-12-04 with its first slice, the format of logic sheets (ADR 0008): a `Logic` component holds typed variables and rules (event, condition, actions), checked against one registry of operations; what this version does not know is kept and reported; links convert into rules and back. No rule runs yet, and Studio does not show sheets. HECT tests LOG-002 to 004 in the FPS Modern draft. Next in L3: the runtime that runs the rules.
+L3 has started on 2026-12-04 with its first slice, the format of logic sheets (ADR 0008): a `Logic` component holds typed variables and rules (event, condition, actions), checked against one registry of operations; what this version does not know is kept and reported; links convert into rules and back. HECT tests LOG-002 to 004 in the FPS Modern draft.
+
+The second slice of L3 (ADR 0009) runs the rules in Play (the exported game uses the same runtime, not yet tried with rules): a stable order, Wait in game time cancelled with its owner, custom events without payload, a per-frame limit that cuts loops, and run-time errors that stop only their rule. Studio does not show rules yet (L4). HECT tests LOG-010, 012 and 013. Next in L3: adapters, tags and game time.
 
 ## Strategy since 2026-12-01: one template at a time
 

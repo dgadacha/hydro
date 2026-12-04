@@ -765,6 +765,50 @@ final class EngineSessionTests: XCTestCase {
         XCTAssertTrue(try session.undo(), "editing works again")
     }
 
+    /// ADR 0009: a scene with a logic sheet opens in the editor, plays, and
+    /// keeps its sheet through a save, though Studio cannot edit it yet.
+    func testASceneWithRulesOpensPlaysAndKeepsThemThroughASave() throws {
+        let project = try scratchProject()
+        let scenePath = project.appendingPathComponent("scenes/Main.scene.json")
+        var scene = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: Data(contentsOf: scenePath)) as? [String: Any])
+        var objects = try XCTUnwrap(scene["objects"] as? [[String: Any]])
+        let index = try XCTUnwrap(objects.firstIndex { $0["name"] as? String == "Cube" })
+        var components = try XCTUnwrap(objects[index]["components"] as? [String: Any])
+        let sheet: [String: Any] = [
+            "schemaVersion": 1,
+            "variables": [["id": "0a000000-0000-4000-8000-000000000001", "name": "Count", "type": "int", "default": 0]],
+            "rules": [[
+                "id": "0b000000-0000-4000-8000-000000000001", "name": "Count",
+                "when": ["op": "event.received", "event": "0c000000-0000-4000-8000-000000000001"],
+                "do": [["op": "variable.add", "variable": "0a000000-0000-4000-8000-000000000001", "value": ["value": 1]]],
+            ]],
+            "events": [["id": "0c000000-0000-4000-8000-000000000001", "name": "Ping"]],
+        ]
+        components["Logic"] = sheet
+        objects[index]["components"] = components
+        scene["objects"] = objects
+        try JSONSerialization.data(withJSONObject: scene).write(to: scenePath)
+
+        let session = try EngineSession(projectRoot: project)
+        let cube = try id(named: "Cube", in: session)
+        try session.play()
+        for _ in 0..<10 { try session.tick() }
+        try session.stop()
+        _ = try session.execute(
+            requestJSON: #"{"label":"Rename","commands":[{"type":"rename","id":"\#(cube)","name":"Box"}]}"#)
+        try session.save()
+        session.close()
+
+        let saved = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: Data(contentsOf: scenePath)) as? [String: Any])
+        let box = try XCTUnwrap((saved["objects"] as? [[String: Any]])?.first { $0["name"] as? String == "Box" })
+        let kept = try XCTUnwrap((box["components"] as? [String: Any])?["Logic"])
+        XCTAssertEqual(
+            try JSONSerialization.data(withJSONObject: kept, options: [.sortedKeys]),
+            try JSONSerialization.data(withJSONObject: sheet, options: [.sortedKeys]))
+    }
+
     /// What the behaviors announce reaches the console with the words of the
     /// catalog, stays readable after Stop, and is emptied by the next Play.
     func testTheConsoleTellsWhatHappensInTheGame() throws {

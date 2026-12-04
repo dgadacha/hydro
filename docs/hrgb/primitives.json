@@ -25,7 +25,7 @@
    "why_not_existing": "Links run one action per event in the next fixed step, with a frame cap; there is no Wait, no custom event with payload, no per-instance state and no reentrancy policy.",
    "uses_outside_reference": ["A tower defense wave waits 5 s between groups", "A card game sends a typed 'card played' event with its value"],
    "studio": "Same rules run in Play and in the exported game.",
-   "hect": ["HECT-LOG-010 rules run in a stable order", "HECT-LOG-013 Wait does not block the game and is cancelled with its owner", "HECT-LOG-012 a loop of events is cut and reported"]},
+   "hect": ["HECT-LOG-010 Rules run in a stable order, by object, rule and action, at 30, 60 and 144 frames per second", "HECT-LOG-012 A loop of custom events is cut and reported, and the game goes on", "HECT-LOG-013 Wait does not block the game and is cancelled with its owner"]},
   {"id": "P-LOGIC-ADAPTERS", "title": "Logic adapters for existing systems", "lot": "L3", "depends_on": ["P-LOGIC-RUNTIME"],
    "why_not_existing": "Events and actions exist only for a few behaviors; trigger exit, collision, On Start, scene restart and property set have no rule form.",
    "uses_outside_reference": ["A platformer coin adds to the score and disappears on Trigger Enter", "A sports game resets the ball on Trigger Exit of the field"],

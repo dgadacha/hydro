@@ -1,5 +1,5 @@
-//! Logic sheets: their format, what a save keeps, and links turned into
-//! rules (ADR 0008). No rule runs yet: these tests read files.
+//! Logic sheets: their format, what a save keeps and links turned into
+//! rules (ADR 0008), then rules running in a fixture world (ADR 0009).
 
 use std::path::PathBuf;
 
@@ -10,6 +10,10 @@ use engine_core::logic::{
 use engine_core::{SceneFile, Uuid, io};
 use serde_json::{Value, json};
 
+use bevy::prelude::*;
+use engine_runtime::behaviors::{LogicReport, LogicSheet, LogicStats, Score};
+
+use crate::harness::Lab;
 use crate::model::{Ctx, Stop, TestDef};
 
 pub fn tests() -> Vec<TestDef> {
@@ -37,6 +41,30 @@ pub fn tests() -> Vec<TestDef> {
             timeout_s: 30,
             control: false,
             run: sheet_round_trips,
+        },
+        TestDef {
+            id: "HECT-LOG-010",
+            suite: "logic",
+            title: "Rules run in a stable order, by object, rule and action, at 30, 60 and 144 frames per second",
+            timeout_s: 60,
+            control: false,
+            run: rules_run_in_order,
+        },
+        TestDef {
+            id: "HECT-LOG-012",
+            suite: "logic",
+            title: "A loop of custom events is cut and reported, and the game goes on",
+            timeout_s: 60,
+            control: false,
+            run: loop_is_cut,
+        },
+        TestDef {
+            id: "HECT-LOG-013",
+            suite: "logic",
+            title: "Wait does not block the game and is cancelled with its owner",
+            timeout_s: 60,
+            control: false,
+            run: wait_is_cancelled_with_its_owner,
         },
     ]
 }
@@ -267,4 +295,144 @@ fn first_difference(a: &[u8], b: &[u8]) -> String {
         None if a.len() == b.len() => format!("{} bytes", b.len()),
         None => format!("{} bytes", b.len()),
     }
+}
+
+const TOTAL: u128 = 30;
+const LOST: u128 = 33;
+const PLAYER: u128 = 1;
+const FIRST: u128 = 40;
+const SECOND: u128 = 41;
+const COUNT: &str = "0a000000-0000-4000-8000-000000000001";
+
+fn score(lab: &Lab, n: u128) -> Result<i64, Stop> {
+    Ok(lab.get::<Score>(n)?.value())
+}
+
+fn stats(lab: &Lab) -> LogicStats {
+    *lab.app.world().resource::<LogicStats>()
+}
+
+fn count(lab: &Lab, n: u128) -> Result<Value, Stop> {
+    Ok(lab
+        .get::<LogicSheet>(n)?
+        .value(Uuid::parse_str(COUNT).map_err(error)?)
+        .cloned()
+        .unwrap_or(Value::Null))
+}
+
+/// The clock of each fixture finishes 1 s after the game starts.
+fn rules_run_in_order(ctx: &mut Ctx) -> Result<(), Stop> {
+    for frame_hz in [30.0, 60.0, 144.0] {
+        let mut lab = Lab::open(ctx, "logic-order", frame_hz)?;
+        lab.run(0.9);
+        let before = score(&lab, TOTAL)?;
+        ctx.check(
+            &format!("{frame_hz} Hz: nothing before the clock"),
+            before == 0,
+            0,
+            before,
+        );
+        lab.run(0.2);
+        // First resets, then Second sets Count to 2, then adds 2 × 2 and 1:
+        // 5 only in that order.
+        let total = score(&lab, TOTAL)?;
+        ctx.check(
+            &format!("{frame_hz} Hz: reset, then 4, then 1"),
+            total == 5,
+            5,
+            total,
+        );
+        let runs = stats(&lab).runs;
+        ctx.check(
+            &format!("{frame_hz} Hz: three rules ran once"),
+            runs == 3,
+            3,
+            runs,
+        );
+        lab.run(1.0);
+        let total = score(&lab, TOTAL)?;
+        ctx.check(
+            &format!("{frame_hz} Hz: nothing more after"),
+            total == 5,
+            5,
+            total,
+        );
+    }
+    Ok(())
+}
+
+fn loop_is_cut(ctx: &mut Ctx) -> Result<(), Stop> {
+    let limit = engine_runtime::behaviors::logic::MAX_CUSTOM_EVENTS_PER_FRAME as i64;
+    let mut lab = Lab::open(ctx, "logic-loop", 60.0)?;
+    lab.run(1.1);
+    let cut = stats(&lab).cut;
+    ctx.check("the loop is cut", cut >= 1, "1 or more", cut);
+    let echoes = count(&lab, FIRST)?;
+    ctx.check(
+        "the echoes stop at the frame's limit",
+        echoes == json!(limit),
+        limit,
+        &echoes,
+    );
+    let reported: Vec<String> = lab
+        .app
+        .world()
+        .resource::<LogicReport>()
+        .0
+        .iter()
+        .map(|entry| format!("{} {}: {}", entry.object_name, entry.place, entry.message))
+        .collect();
+    let expected = format!(
+        "Echo Rule “Echo”: A loop of events was cut: more than {limit} custom events in one frame."
+    );
+    ctx.check(
+        "the rule is named in the report",
+        reported == [expected.clone()],
+        &expected,
+        reported.join(" | "),
+    );
+    // The game goes on: the Ticker finishes at 2 s and its rule runs.
+    lab.run(1.1);
+    let total = score(&lab, TOTAL)?;
+    ctx.check("another rule runs after the cut", total == 1, 1, total);
+    let again = stats(&lab).cut;
+    ctx.check("the loop does not come back", again == cut, cut, again);
+    Ok(())
+}
+
+fn wait_is_cancelled_with_its_owner(ctx: &mut Ctx) -> Result<(), Stop> {
+    let mut lab = Lab::open(ctx, "logic-wait", 60.0)?;
+    lab.run(1.1);
+    for (n, name) in [(TOTAL, "Total"), (LOST, "Lost")] {
+        let value = score(&lab, n)?;
+        ctx.check(
+            &format!("{name}: the part before Wait ran"),
+            value == 1,
+            1,
+            value,
+        );
+    }
+    // While both rules wait, the player walks.
+    let start = lab.position(PLAYER)?;
+    lab.hold(&[KeyCode::KeyW], 0.3);
+    let walked = lab.position(PLAYER)?.distance(start);
+    ctx.check(
+        "the player walks while rules wait",
+        walked > 0.5,
+        "more than 0.5 m",
+        format!("{walked:.2} m"),
+    );
+    let waiting = lab.get::<LogicSheet>(FIRST)?.waiting();
+    ctx.check("Kept still waits", waiting == 1, 1, waiting);
+    // Doomed is destroyed before its Wait is over.
+    let doomed = lab.entity(SECOND)?;
+    lab.app.world_mut().despawn(doomed);
+    lab.run(0.8);
+    let total = score(&lab, TOTAL)?;
+    ctx.check("Kept: the rest ran 1 s later", total == 11, 11, total);
+    let lost = score(&lab, LOST)?;
+    ctx.check("Doomed: the rest never ran", lost == 1, 1, lost);
+    let errors = stats(&lab).errors;
+    ctx.check("no error", errors == 0, 0, errors);
+    Ok(())
 }

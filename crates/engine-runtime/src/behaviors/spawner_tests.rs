@@ -191,3 +191,57 @@ fn a_prefab_named_by_identity_is_found_after_a_rename() {
     );
     std::fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn each_copy_has_its_own_rule_variables() {
+    // Each time its score changes, a copy counts it in its own variable.
+    let root = Uuid::from_u128(900);
+    let count = "0a000000-0000-4000-8000-000000000001";
+    let prefab = PrefabFile::from_json(&format!(
+        r#"{{"schemaVersion": 2, "objects": [
+        {{"id": "{root}", "name": "Crate", "components": {{
+            "Transform": {{}}, "Score": {{}},
+            "Logic": {{"schemaVersion": 1,
+                "variables": [{{"id": "{count}", "name": "Count", "type": "int", "default": 0}}],
+                "rules": [{{"id": "0b000000-0000-4000-8000-000000000001",
+                    "when": {{"op": "component.event", "source": "self", "component": "Score", "event": "changed"}},
+                    "do": [{{"op": "variable.add", "variable": "{count}", "value": {{"value": 1}}}}]}}]}}}}}}]}}"#
+    ))
+    .unwrap();
+    let mut app = game(1.0);
+    app.world_mut()
+        .resource_mut::<PrefabCache>()
+        .insert(PATH, prefab);
+    ask(&mut app, SPAWNER, "Spawner", "spawn", Some(("count", 2.0)));
+    run(&mut app, 0.1, 60.0);
+    let copies: Vec<Entity> = {
+        let world = app.world_mut();
+        let mut query = world.query::<(Entity, &Name, &LogicSheet)>();
+        query
+            .iter(world)
+            .filter(|(_, name, _)| name.as_str() == "Crate")
+            .map(|(entity, _, _)| entity)
+            .collect()
+    };
+    assert_eq!(copies.len(), 2);
+    app.world_mut().write_message(ActionRequest {
+        target: copies[0],
+        component: "Score".into(),
+        action: "add".into(),
+        parameters: [("amount".to_owned(), 1.0)].into_iter().collect(),
+    });
+    run(&mut app, 0.1, 60.0);
+    let counted = |entity: Entity| {
+        app.world()
+            .get::<LogicSheet>(entity)
+            .unwrap()
+            .value(Uuid::parse_str(count).unwrap())
+            .cloned()
+    };
+    assert_eq!(counted(copies[0]), Some(serde_json::json!(1)));
+    assert_eq!(
+        counted(copies[1]),
+        Some(serde_json::json!(0)),
+        "the other copy shares nothing"
+    );
+}

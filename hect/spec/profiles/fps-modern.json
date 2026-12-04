@@ -172,6 +172,24 @@
       "requirement": "mandatory"
     },
     {
+      "id": "HECT-LOG-010",
+      "suite": "logic",
+      "title": "Rules run in a stable order, by object, rule and action, at 30, 60 and 144 frames per second",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-LOG-012",
+      "suite": "logic",
+      "title": "A loop of custom events is cut and reported, and the game goes on",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-LOG-013",
+      "suite": "logic",
+      "title": "Wait does not block the game and is cancelled with its owner",
+      "requirement": "mandatory"
+    },
+    {
       "id": "HECT-AST-010",
       "suite": "assets",
       "title": "A renamed asset keeps the objects and prefabs that use it",

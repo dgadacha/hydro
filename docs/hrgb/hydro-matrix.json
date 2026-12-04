@@ -121,11 +121,14 @@
    "id": "D3-CORE-03",
    "R": {
     "status": "PARTIAL",
-    "note": "Behavior events run links in a stable order with a per-frame cap; a Timer component; no custom events, no Wait, no cancel.",
+    "note": "Behavior events run links and rules in a stable order with a per-frame cap; custom events without payload, Wait cancelled with its owner, re-entry ignored while a rule waits.",
     "evidence": [
      "cargo:engine_runtime::behaviors::bindings_tests::several_links_of_one_event_run_in_their_order",
      "cargo:engine_runtime::behaviors::bindings_tests::a_timer_finishes_once_on_time_whatever_the_picture_rate",
-     "cargo:engine_runtime::behaviors::bindings_tests::too_many_actions_in_a_frame_are_dropped_and_counted"
+     "cargo:engine_runtime::behaviors::bindings_tests::too_many_actions_in_a_frame_are_dropped_and_counted",
+     "cargo:engine_runtime::behaviors::logic_tests::rules_run_in_order_of_objects_rules_and_actions_at_any_rate",
+     "cargo:engine_runtime::behaviors::logic_tests::wait_lets_the_game_go_on_ignores_new_events_and_ends_with_its_owner",
+     "cargo:engine_runtime::behaviors::logic_tests::a_loop_of_custom_events_is_cut_and_reported_and_the_game_goes_on"
     ]
    },
    "S": {
@@ -152,9 +155,12 @@
    },
    "T": {
     "status": "PARTIAL",
-    "note": "A timer event fires once, on time, at 3 frame rates. No custom events yet.",
+    "note": "A timer event fires once, on time, at 3 frame rates; rules run in a stable order; a loop of custom events is cut; Wait is cancelled with its owner. Custom events carry no payload yet.",
     "evidence": [
-     "hect:HECT-LOG-011"
+     "hect:HECT-LOG-010",
+     "hect:HECT-LOG-011",
+     "hect:HECT-LOG-012",
+     "hect:HECT-LOG-013"
     ]
    },
    "primitives": [
@@ -163,7 +169,7 @@
    ],
    "lot": "L3",
    "priority": "P0",
-   "gap": "No custom typed events, no conditions, no Wait or cancellation.",
+   "gap": "No payload on custom events, no conditions or rules in Studio, one re-entry policy only.",
    "studio": "Rule editor (L4).",
    "mode": "no-code",
    "acceptance": "A custom event with a payload is sent, received in order and cancelled with its owner.",
@@ -171,6 +177,7 @@
    "hect": [
     "HECT-LOG-010",
     "HECT-LOG-011",
+    "HECT-LOG-012",
     "HECT-LOG-013"
    ]
   },
@@ -1247,8 +1254,10 @@
    "id": "D3-LEVEL-09",
    "R": {
     "status": "PARTIAL",
-    "note": "A link can open a passage when an event fires.",
-    "evidence": []
+    "note": "A link can open a passage when an event fires; a rule runs its actions only when its condition holds.",
+    "evidence": [
+     "cargo:engine_runtime::behaviors::logic_tests::a_false_condition_asks_nothing_and_each_object_has_its_own_variables"
+    ]
    },
    "S": {
     "status": "PARTIAL",
@@ -1269,7 +1278,7 @@
    },
    "T": {
     "status": "PARTIAL",
-    "note": "Conditions are written and checked in logic sheets, kept through a save, and links convert into rules. No rule runs yet.",
+    "note": "Conditions are written, checked, kept through a save and run: a rule acts only when its condition holds. No rule can be made in Studio yet.",
     "evidence": [
      "hect:HECT-LOG-002",
      "hect:HECT-LOG-003",

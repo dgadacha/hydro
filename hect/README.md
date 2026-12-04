@@ -62,6 +62,7 @@ Tests use the engine's public API, as a game would:
 - the build and rendering tests start the real `player` binary on a fixture project, read its smoke output and look at the picture it saves.
 - the identity and asset tests work on files: they read and write scenes, prefabs and sidecars through `engine-core`, on a copy of a fixture in the evidence folder, never on the fixture itself.
 - the logic tests read the `logic-sheets` fixture through `engine-core` and write their saves into the evidence folder. Its scene file is stored in the form a save writes, so that HECT-LOG-004 can compare bytes.
+- the logic runtime tests (`logic-order`, `logic-loop`, `logic-wait`) open their fixture in a `Lab` and read the rules' results: scores, variables, `LogicStats` and `LogicReport`.
 
 ## Profiles
 

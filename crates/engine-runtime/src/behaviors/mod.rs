@@ -15,6 +15,7 @@ pub mod follow;
 pub mod gameplay;
 pub mod input;
 pub mod interface;
+pub mod logic;
 pub mod motor;
 pub mod nav;
 pub mod spawner;
@@ -37,6 +38,8 @@ mod follow_tests;
 #[cfg(test)]
 mod interface_tests;
 #[cfg(test)]
+mod logic_tests;
+#[cfg(test)]
 mod spawner_tests;
 #[cfg(test)]
 mod tests;
@@ -57,6 +60,7 @@ pub use follow::FollowTarget;
 pub use gameplay::{GameTimer, Interactable, Score};
 pub use input::{ActionMap, LookInput, MoveIntent, PlayerInput, PointerCapture};
 pub use interface::{Crosshair, InterfaceDrawingPlugin, InterfacePreview, UiText};
+pub use logic::{LogicReport, LogicSheet, LogicStats};
 pub use motor::{CharacterMotor, MotorSettings, PhysicsPose};
 pub use spawner::{PrefabCache, Spawned, Spawner};
 pub use world::{
@@ -88,6 +92,7 @@ impl Plugin for BehaviorsPlugin {
             spawner::SpawnerPlugin,
             animator::AnimatorPlugin,
             nav::NavPlugin,
+            logic::LogicPlugin,
         ))
         .add_systems(Update, cameras::want_pointer);
     }
