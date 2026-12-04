@@ -192,8 +192,9 @@ final class EngineSessionTests: XCTestCase {
         XCTAssertEqual(text.actions.map(\.id), ["show", "hide"])
         XCTAssertNotNil(catalog.component("Crosshair"))
         let flow = try XCTUnwrap(catalog.component("GameFlow"))
-        XCTAssertEqual(flow.actions.map(\.id), ["end", "restart"])
-        XCTAssertEqual(flow.actions[1].parameters.map(\.name), ["delay"])
+        XCTAssertEqual(flow.actions.map(\.id), ["pause", "resume", "setTimeScale", "end", "restart"])
+        XCTAssertEqual(flow.actions.first { $0.id == "setTimeScale" }?.parameters.map(\.name), ["scale"])
+        XCTAssertEqual(flow.actions.first { $0.id == "restart" }?.parameters.map(\.name), ["delay"])
 
         let player: [String: JSONValue] = [
             "Transform": .object([:]), "Score": .object([:]), "Timer": .object([:]),

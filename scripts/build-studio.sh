@@ -27,6 +27,12 @@ test -f "$LIB_DIR/libengine_ffi.a"
 
 cd "$ROOT/studio/macos"
 if [ "$MODE" = test ]; then
+  # SwiftPM does not track the static library: force a relink of the tests
+  # when it changed, or they would run against an older engine.
+  TESTS=".build/debug/D2OStudioPackageTests.xctest"
+  if [ -d "$TESTS" ] && [ "$LIB_DIR/libengine_ffi.a" -nt "$TESTS" ]; then
+    rm -rf "$TESTS"
+  fi
   D2O_REPO_ROOT="$ROOT" swift test -Xlinker "-L$LIB_DIR"
   exit 0
 fi
