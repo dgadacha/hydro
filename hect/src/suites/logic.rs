@@ -66,6 +66,22 @@ pub fn tests() -> Vec<TestDef> {
             control: false,
             run: wait_is_cancelled_with_its_owner,
         },
+        TestDef {
+            id: "HECT-LOG-021",
+            suite: "logic",
+            title: "An unavailable operation is reported and its rule skipped, the others run",
+            timeout_s: 30,
+            control: false,
+            run: unavailable_operation_is_skipped,
+        },
+        TestDef {
+            id: "HECT-LOG-022",
+            suite: "logic",
+            title: "Trigger Enter and Exit fire once each, at 30, 60 and 144 frames per second",
+            timeout_s: 60,
+            control: false,
+            run: trigger_enter_and_exit_fire_once,
+        },
     ]
 }
 
@@ -434,5 +450,85 @@ fn wait_is_cancelled_with_its_owner(ctx: &mut Ctx) -> Result<(), Stop> {
     ctx.check("Doomed: the rest never ran", lost == 1, 1, lost);
     let errors = stats(&lab).errors;
     ctx.check("no error", errors == 0, 0, errors);
+    Ok(())
+}
+
+fn reported(lab: &Lab) -> Vec<String> {
+    lab.app
+        .world()
+        .resource::<LogicReport>()
+        .0
+        .iter()
+        .map(|entry| format!("{} {}: {}", entry.object_name, entry.place, entry.message))
+        .collect()
+}
+
+/// Two On Start rules: the first plays a sound, which this version has
+/// not, then adds 100; the second adds 1.
+fn unavailable_operation_is_skipped(ctx: &mut Ctx) -> Result<(), Stop> {
+    let scene = load(
+        &ctx.fixture("logic-unavailable")?
+            .join("scenes/Main.scene.json"),
+    )?;
+    let checks = said(&scene);
+    let expected = "Play Sound is not available in this version of Hydro: it has no audio yet.";
+    ctx.check(
+        "the checks report the operation as unavailable",
+        checks.iter().any(|line| line.ends_with(expected)),
+        expected,
+        format!("{checks:?}"),
+    );
+    let mut lab = Lab::open(ctx, "logic-unavailable", 60.0)?;
+    lab.run(0.5);
+    let total = score(&lab, TOTAL)?;
+    ctx.check("only the other rule ran", total == 1, 1, total);
+    let skipped = stats(&lab).skipped;
+    ctx.check("one rule skipped", skipped == 1, 1, skipped);
+    let lines = reported(&lab);
+    let expected = "First Rule “Sound”: It has a problem: it does not run until it is fixed.";
+    ctx.check(
+        "the skipped rule is named",
+        lines == [expected],
+        expected,
+        format!("{lines:?}"),
+    );
+    Ok(())
+}
+
+/// A sensor box 3 m ahead of the player: Enter adds 1, Exit adds 10. The
+/// player walks through it, back, then stops inside.
+fn trigger_enter_and_exit_fire_once(ctx: &mut Ctx) -> Result<(), Stop> {
+    for frame_hz in [30.0, 60.0, 144.0] {
+        let mut lab = Lab::open(ctx, "logic-trigger", frame_hz)?;
+        lab.run(0.5);
+        let mut step = |lab: &mut Lab, what: &str, expected: i64| -> Result<(), Stop> {
+            let total = score(lab, TOTAL)?;
+            ctx.check(
+                &format!("{frame_hz} Hz: {what}"),
+                total == expected,
+                expected,
+                total,
+            );
+            Ok(())
+        };
+        step(&mut lab, "the floor under the zone does not enter it", 0)?;
+        lab.hold(&[KeyCode::KeyW], 1.5);
+        lab.run(0.5);
+        step(&mut lab, "through once: Enter, then Exit", 11)?;
+        lab.hold(&[KeyCode::KeyS], 1.5);
+        lab.run(0.5);
+        step(&mut lab, "back through", 22)?;
+        lab.key(KeyCode::KeyW, true);
+        let mut frames = 0;
+        while lab.position(PLAYER)?.z > -3.0 && frames < 1000 {
+            lab.run(1.0 / frame_hz);
+            frames += 1;
+        }
+        lab.key(KeyCode::KeyW, false);
+        lab.run(2.0);
+        step(&mut lab, "standing inside adds nothing", 23)?;
+        let errors = stats(&lab).errors;
+        ctx.check(&format!("{frame_hz} Hz: no error"), errors == 0, 0, errors);
+    }
     Ok(())
 }

@@ -190,6 +190,18 @@
       "requirement": "mandatory"
     },
     {
+      "id": "HECT-LOG-021",
+      "suite": "logic",
+      "title": "An unavailable operation is reported and its rule skipped, the others run",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-LOG-022",
+      "suite": "logic",
+      "title": "Trigger Enter and Exit fire once each, at 30, 60 and 144 frames per second",
+      "requirement": "mandatory"
+    },
+    {
       "id": "HECT-AST-010",
       "suite": "assets",
       "title": "A renamed asset keeps the objects and prefabs that use it",

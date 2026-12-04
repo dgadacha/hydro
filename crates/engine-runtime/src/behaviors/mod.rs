@@ -38,6 +38,8 @@ mod follow_tests;
 #[cfg(test)]
 mod interface_tests;
 #[cfg(test)]
+mod logic_adapter_tests;
+#[cfg(test)]
 mod logic_tests;
 #[cfg(test)]
 mod spawner_tests;

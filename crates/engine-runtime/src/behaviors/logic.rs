@@ -11,6 +11,9 @@
 use std::collections::{BTreeMap, VecDeque};
 
 use bevy::prelude::*;
+use bevy_rapier3d::prelude::{
+    Collider, ColliderDisabled, CollisionEvent, PhysicsSet, RigidBody, Sensor,
+};
 use engine_core::Uuid;
 use engine_core::logic::{LogicProblem, Values};
 use serde_json::Value;
@@ -27,6 +30,9 @@ pub const MAX_CUSTOM_EVENTS_PER_FRAME: usize = 256;
 pub const HANDLED: &[&str] = &[
     "component.event",
     "event.received",
+    "object.started",
+    "trigger.entered",
+    "trigger.exited",
     "compare",
     "all",
     "any",
@@ -51,7 +57,25 @@ enum Trigger {
         event: String,
     },
     Custom(String),
+    Start,
+    Touch {
+        source: Entity,
+        entered: bool,
+    },
 }
+
+/// Something entered or left a trigger that rules listen to (ADR 0010).
+#[derive(Message, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TriggerTouch {
+    pub trigger: Entity,
+    pub visitor: Entity,
+    pub entered: bool,
+}
+
+/// A sensor that a rule listens to: the physics engine reports what
+/// crosses it.
+#[derive(Component, Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct TriggerSource;
 
 #[derive(Debug, Clone, PartialEq)]
 enum Step {
@@ -105,6 +129,8 @@ pub struct LogicSheet {
     rules: Vec<Rule>,
     values: Values,
     waiting: Vec<Waiting>,
+    /// On Start has run.
+    started: bool,
 }
 
 impl LogicSheet {
@@ -189,7 +215,12 @@ impl Plugin for LogicPlugin {
         app.init_resource::<LogicOrder>()
             .init_resource::<LogicStats>()
             .init_resource::<LogicReport>()
-            .add_systems(FixedUpdate, count_waits)
+            .init_resource::<TriggerContents>()
+            .add_message::<TriggerTouch>()
+            .add_systems(
+                FixedUpdate,
+                (count_waits, announce_touches.after(PhysicsSet::Writeback)),
+            )
             .add_systems(Last, run_rules.after(super::bindings::run_links));
     }
 }
@@ -265,6 +296,14 @@ pub fn insert_sheet(
     for (id, place, message) in &skipped {
         report.add(object.id, &object.name, Some(*id), place, message);
     }
+    // The triggers its rules listen to report what crosses them.
+    for rule in &rules {
+        if let Trigger::Touch { source, .. } = rule.trigger
+            && let Ok(mut source) = world.get_entity_mut(source)
+        {
+            source.insert((TriggerSource, super::world::trigger_bundle()));
+        }
+    }
     world.entity_mut(entity).insert(LogicSheet {
         order,
         entity,
@@ -273,6 +312,7 @@ pub fn insert_sheet(
         rules,
         values,
         waiting: Vec::new(),
+        started: false,
     });
 }
 
@@ -297,6 +337,11 @@ fn compile(
             event: text(when, "event"),
         },
         Some("event.received") => Trigger::Custom(text(when, "event")),
+        Some("object.started") => Trigger::Start,
+        Some(op @ ("trigger.entered" | "trigger.exited")) => Trigger::Touch {
+            source: resolve(when.get("source")).ok_or_else(missing)?,
+            entered: op == "trigger.entered",
+        },
         _ => return Err("Its event cannot run.".into()),
     };
     let steps = rule
@@ -351,6 +396,69 @@ fn count_waits(time: Res<Time>, mut sheets: Query<&mut LogicSheet>) {
         }
         for waiting in &mut sheet.waiting {
             waiting.left -= delta;
+        }
+    }
+}
+
+/// What is inside each trigger that rules listen to: an Exit only follows
+/// an Enter.
+#[derive(Resource, Debug, Default)]
+pub struct TriggerContents(std::collections::HashSet<(Entity, Entity)>);
+
+/// What enters or leaves the triggers rules listen to, after the physics
+/// step that saw it. Only what moves enters: an object of a moving body
+/// (character, dynamic or kinematic), not the floor a zone rests on, and
+/// not another sensor. A trigger that was switched off or destroyed says
+/// nothing more.
+fn announce_touches(
+    mut collisions: MessageReader<CollisionEvent>,
+    sources: Query<Has<ColliderDisabled>, With<TriggerSource>>,
+    visitors: Query<Has<Sensor>, With<Collider>>,
+    bodies: Query<&RigidBody>,
+    parents: Query<&ChildOf>,
+    mut inside: ResMut<TriggerContents>,
+    mut touches: MessageWriter<TriggerTouch>,
+) {
+    let moves = |mut entity: Entity| loop {
+        if let Ok(body) = bodies.get(entity) {
+            return *body != RigidBody::Fixed;
+        }
+        match parents.get(entity) {
+            Ok(parent) => entity = parent.parent(),
+            Err(_) => return false,
+        }
+    };
+    for event in collisions.read() {
+        match *event {
+            CollisionEvent::Started(a, b, _) => {
+                for (trigger, visitor) in [(a, b), (b, a)] {
+                    if sources.get(trigger) != Ok(false)
+                        || visitors.get(visitor) != Ok(false)
+                        || !moves(visitor)
+                        || !inside.0.insert((trigger, visitor))
+                    {
+                        continue;
+                    }
+                    touches.write(TriggerTouch {
+                        trigger,
+                        visitor,
+                        entered: true,
+                    });
+                }
+            }
+            CollisionEvent::Stopped(a, b, _) => {
+                for (trigger, visitor) in [(a, b), (b, a)] {
+                    // A visitor destroyed inside is gone from the world: it
+                    // left.
+                    if inside.0.remove(&(trigger, visitor)) && sources.get(trigger) == Ok(false) {
+                        touches.write(TriggerTouch {
+                            trigger,
+                            visitor,
+                            entered: false,
+                        });
+                    }
+                }
+            }
         }
     }
 }
@@ -528,12 +636,14 @@ impl Frame<'_, '_> {
 /// empty or the frame's budget is spent.
 fn run_rules(
     mut events: MessageReader<BehaviorEvent>,
+    mut touches: MessageReader<TriggerTouch>,
     mut sheets: Query<&mut LogicSheet>,
     mut requests: MessageWriter<ActionRequest>,
     mut stats: ResMut<LogicStats>,
     mut report: ResMut<LogicReport>,
 ) {
     let events: Vec<BehaviorEvent> = events.read().copied().collect();
+    let touches: Vec<TriggerTouch> = touches.read().copied().collect();
     // Sheets in spawn order.
     let mut listed: Vec<(u64, Entity)> = sheets
         .iter()
@@ -563,11 +673,33 @@ fn run_rules(
             frame.run(&mut sheets, entity, waiting.rule, waiting.next);
         }
     }
+    // On Start, once per sheet spawned.
+    for &(_, entity) in &listed {
+        let Ok(mut sheet) = sheets.get_mut(entity) else {
+            continue;
+        };
+        if sheet.started {
+            continue;
+        }
+        sheet.started = true;
+        frame.start(&mut sheets, entity, |trigger| *trigger == Trigger::Start);
+    }
     for event in &events {
         for &(_, entity) in &listed {
             frame.start(&mut sheets, entity, |trigger| {
                 matches!(trigger, Trigger::Behavior { source, component, event: name }
                     if *source == event.source && component == event.component && name == event.event)
+            });
+        }
+    }
+    for touch in &touches {
+        for &(_, entity) in &listed {
+            frame.start(&mut sheets, entity, |trigger| {
+                *trigger
+                    == Trigger::Touch {
+                        source: touch.trigger,
+                        entered: touch.entered,
+                    }
             });
         }
     }

@@ -132,6 +132,10 @@ pub fn restart(world: &mut World) {
     clear::<EnteredKillZone>(world);
     clear::<ReachedCheckpoint>(world);
     clear::<Respawned>(world);
+    clear::<super::logic::TriggerTouch>(world);
+    if let Some(mut inside) = world.get_resource_mut::<super::logic::TriggerContents>() {
+        *inside = default();
+    }
     respawn_scene(world, &document.scene);
 }
 

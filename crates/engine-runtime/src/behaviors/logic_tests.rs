@@ -99,8 +99,7 @@ fn game() -> String {
 
 #[test]
 fn the_runtime_runs_exactly_the_operations_of_the_registry() {
-    let registry: BTreeSet<_> = engine_core::logic::operations()
-        .iter()
+    let registry: BTreeSet<_> = engine_core::logic::available_operations()
         .map(|info| info.id)
         .collect();
     let runtime: BTreeSet<_> = HANDLED.iter().copied().collect();

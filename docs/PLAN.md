@@ -23,7 +23,9 @@ L2 is done on 2026-12-04 (ADR 0007): one set of value types for fields and link 
 
 L3 has started on 2026-12-04 with its first slice, the format of logic sheets (ADR 0008): a `Logic` component holds typed variables and rules (event, condition, actions), checked against one registry of operations; what this version does not know is kept and reported; links convert into rules and back. HECT tests LOG-002 to 004 in the FPS Modern draft.
 
-The second slice of L3 (ADR 0009) runs the rules in Play (the exported game uses the same runtime, not yet tried with rules): a stable order, Wait in game time cancelled with its owner, custom events without payload, a per-frame limit that cuts loops, and run-time errors that stop only their rule. Studio does not show rules yet (L4). HECT tests LOG-010, 012 and 013. Next in L3: adapters, tags and game time.
+The second slice of L3 (ADR 0009) runs the rules in Play (the exported game uses the same runtime, not yet tried with rules): a stable order, Wait in game time cancelled with its owner, custom events without payload, a per-frame limit that cuts loops, and run-time errors that stop only their rule. Studio does not show rules yet (L4). HECT tests LOG-010, 012 and 013.
+
+The third slice of L3 (ADR 0010) adds the first adapters: On Start, Trigger Enter and Exit (once each per crossing), and operations marked unavailable, reported and skipped (Play Sound, no audio yet). HECT tests LOG-021 and 022. Next in L3: the rest of the adapters, tags and game time.
 
 ## Strategy since 2026-12-01: one template at a time
 

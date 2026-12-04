@@ -38,6 +38,9 @@ pub struct OperationInfo {
     pub id: &'static str,
     pub kind: OperationKind,
     pub title: &'static str,
+    /// Why this build cannot run it, when its system is missing. An editor
+    /// lists it greyed out; a rule that uses it is skipped (ADR 0010).
+    pub unavailable: Option<&'static str>,
 }
 
 const OPERATIONS: &[OperationInfo] = &[
@@ -45,82 +48,126 @@ const OPERATIONS: &[OperationInfo] = &[
         id: "component.event",
         kind: OperationKind::Event,
         title: "Behavior Event",
+        unavailable: None,
     },
     OperationInfo {
         id: "event.received",
         kind: OperationKind::Event,
         title: "Custom Event Received",
+        unavailable: None,
     },
     OperationInfo {
         id: "compare",
         kind: OperationKind::Condition,
         title: "Compare",
+        unavailable: None,
     },
     OperationInfo {
         id: "all",
         kind: OperationKind::Condition,
         title: "All Of",
+        unavailable: None,
     },
     OperationInfo {
         id: "any",
         kind: OperationKind::Condition,
         title: "Any Of",
+        unavailable: None,
     },
     OperationInfo {
         id: "not",
         kind: OperationKind::Condition,
         title: "Not",
+        unavailable: None,
     },
     OperationInfo {
         id: "component.action",
         kind: OperationKind::Action,
         title: "Behavior Action",
+        unavailable: None,
     },
     OperationInfo {
         id: "variable.set",
         kind: OperationKind::Action,
         title: "Set Variable",
+        unavailable: None,
     },
     OperationInfo {
         id: "variable.add",
         kind: OperationKind::Action,
         title: "Add to Variable",
+        unavailable: None,
     },
     OperationInfo {
         id: "event.send",
         kind: OperationKind::Action,
         title: "Send Custom Event",
+        unavailable: None,
     },
     OperationInfo {
         id: "wait",
         kind: OperationKind::Action,
         title: "Wait",
+        unavailable: None,
     },
     OperationInfo {
         id: "math.add",
         kind: OperationKind::Expression,
         title: "Add",
+        unavailable: None,
     },
     OperationInfo {
         id: "math.subtract",
         kind: OperationKind::Expression,
         title: "Subtract",
+        unavailable: None,
     },
     OperationInfo {
         id: "math.multiply",
         kind: OperationKind::Expression,
         title: "Multiply",
+        unavailable: None,
     },
     OperationInfo {
         id: "math.divide",
         kind: OperationKind::Expression,
         title: "Divide",
+        unavailable: None,
+    },
+    OperationInfo {
+        id: "object.started",
+        kind: OperationKind::Event,
+        title: "On Start",
+        unavailable: None,
+    },
+    OperationInfo {
+        id: "trigger.entered",
+        kind: OperationKind::Event,
+        title: "Trigger Enter",
+        unavailable: None,
+    },
+    OperationInfo {
+        id: "trigger.exited",
+        kind: OperationKind::Event,
+        title: "Trigger Exit",
+        unavailable: None,
+    },
+    OperationInfo {
+        id: "audio.play",
+        kind: OperationKind::Action,
+        title: "Play Sound",
+        unavailable: Some("it has no audio yet"),
     },
 ];
 
 /// Every operation this build understands.
 pub fn operations() -> &'static [OperationInfo] {
     OPERATIONS
+}
+
+/// The operations a rule can use in this build.
+pub fn available_operations() -> impl Iterator<Item = &'static OperationInfo> {
+    OPERATIONS.iter().filter(|info| info.unavailable.is_none())
 }
 
 pub fn operation(id: &str) -> Option<&'static OperationInfo> {
@@ -376,6 +423,14 @@ impl<'a> Checker<'a> {
             return None;
         };
         match operation(id) {
+            Some(info) if info.kind == kind && info.unavailable.is_some() => {
+                self.report(format!(
+                    "{} is not available in this version of Hydro: {}.",
+                    info.title,
+                    info.unavailable.unwrap_or_default()
+                ));
+                None
+            }
             Some(info) if info.kind == kind => Some(info.id),
             Some(info) => {
                 self.report(format!("{} cannot be used here.", info.title));
@@ -415,6 +470,24 @@ impl<'a> Checker<'a> {
         let Some(id) = self.known(node, OperationKind::Event) else {
             return;
         };
+        if id == "object.started" {
+            return;
+        }
+        if id.starts_with("trigger.") {
+            let Some(source) = self.object_of(node.get("source"), "is the trigger") else {
+                return;
+            };
+            match source.components.get("Collider") {
+                None => self.report(format!("“{}” has no Collider.", source.name)),
+                Some(collider) if collider.get("sensor") != Some(&Value::Bool(true)) => self
+                    .report(format!(
+                        "The Collider of “{}” is solid: tick Sensor to make it a trigger.",
+                        source.name
+                    )),
+                Some(_) => {}
+            }
+            return;
+        }
         if id == "event.received" {
             let sheet = self.object.components.get(LOGIC_COMPONENT);
             if !declares(sheet, node.get("event")) {
@@ -1398,6 +1471,58 @@ mod tests {
                 .unwrap_err()
                 .contains("two events have the id")
         );
+    }
+
+    #[test]
+    fn triggers_start_and_unavailable_operations_are_checked() {
+        let mut value = sheet(
+            None,
+            json!([{"op": "audio.play", "sound": "sounds/door.ogg"}, {"op": "variable.set", "variable": OPEN, "value": {"value": true}}]),
+        );
+        value["rules"][0]["when"] = json!({"op": "trigger.entered", "source": "self"});
+        let rule = value["rules"][0].clone();
+        let mut start = rule.clone();
+        start["id"] = json!("0b000000-0000-4000-8000-000000000002");
+        start["name"] = json!("Start");
+        start["when"] = json!({"op": "object.started"});
+        start["do"] = json!([]);
+        let mut exit = start.clone();
+        exit["id"] = json!("0b000000-0000-4000-8000-000000000003");
+        exit["name"] = json!("Leave");
+        exit["when"] = json!({"op": "trigger.exited", "source": GAME});
+        value["rules"].as_array_mut().unwrap().extend([start, exit]);
+        validate_sheet(&value).unwrap();
+        let mut found = scene(value.clone());
+        assert_eq!(
+            messages(&found),
+            [
+                "Rule “Open”, its event: “Door” has no Collider.",
+                "Rule “Open”, action 1: Play Sound is not available in this version of Hydro: it has no audio yet.",
+                "Rule “Leave”, its event: “Game” has no Collider.",
+            ]
+        );
+        found.objects[0].components.insert(
+            "Collider".into(),
+            json!({"shape": {"box": {"size": [1, 1, 1]}}, "sensor": true}),
+        );
+        found.objects[1].components.insert(
+            "Collider".into(),
+            json!({"shape": {"box": {"size": [1, 1, 1]}}}),
+        );
+        assert_eq!(
+            messages(&found),
+            [
+                "Rule “Open”, action 1: Play Sound is not available in this version of Hydro: it has no audio yet.",
+                "Rule “Leave”, its event: The Collider of “Game” is solid: tick Sensor to make it a trigger.",
+            ]
+        );
+        // Its fields are kept as they are.
+        let again = SceneFile::from_json(&found.to_json()).unwrap();
+        assert_eq!(
+            again.objects[0].components["Logic"]["rules"][0]["do"][0],
+            json!({"op": "audio.play", "sound": "sounds/door.ogg"})
+        );
+        assert!(available_operations().all(|info| info.id != "audio.play"));
     }
 
     #[test]

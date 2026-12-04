@@ -320,9 +320,28 @@ Run on the final state:
 - HRGB: collect, check (0 problems) and render. D3-CORE-03 gets runtime and HECT evidence and stays PARTIAL: custom events carry no payload.
 - `mkdocs build --strict`: no warning. No manual change: rules cannot be made in Studio yet.
 
+## Lot L3, third slice (2026-12-04): On Start, triggers, unavailable operations
+
+Decisions in `docs/adr/0010-logic-adapters.md`. Primitive P-LOGIC-ADAPTERS, first part.
+
+- On Start (`object.started`): runs once for each sheet spawned (scene load, each Spawner copy, again after a restart), inactive objects included, before the events of its frame.
+- Trigger Enter and Exit (`trigger.entered`, `trigger.exited`, on `self` or another object): the source must be a sensor Collider, otherwise the checks report it. What enters is an object of a moving body that is not itself a sensor; the floor a zone rests on never enters, nor does a Collider without a body. The runtime keeps what is inside each trigger, so a crossing gives one Enter and one Exit. Exit also fires when what is inside is deactivated or destroyed; nothing fires once the trigger itself is switched off (a pickup that deactivates itself gets no Exit).
+- Unavailable operations: the registry can mark an operation unavailable with its reason. The first is Play Sound (`audio.play`, no audio yet). Its use is reported and its rule skipped; the other rules run.
+- Restart clears the trigger messages and what was inside the triggers.
+- Out of this slice: setting a component property from a rule, collisions between solid bodies, a layer filter on rule triggers.
+
+Run on the final state:
+
+- `cargo fmt --all --check`: OK. `cargo clippy --workspace --all-targets --locked -- -D warnings`: clean. `cargo test --workspace --locked`: 307 passed, 0 failed (8 runtime tests in `logic_adapter_tests`: Enter and Exit once each per crossing at 30, 60 and 144 frames per second, a rule on another object's trigger whichever is spawned first, a pickup that deactivates itself gets no Exit, what is destroyed or deactivated inside leaves once, what never entered never leaves, On Start once per spawn and again after a restart, an unavailable operation skips its rule; two in `spawner_tests`: each copy runs its On Start once, a copy listens to its own trigger; one in `engine-core` `logic` for the new checks).
+- `scripts/build-studio.sh test`: 119 passed, 0 failed (Studio Play embeds the runtime).
+- Studio self-test (release, final build): 142 of 142, at the first run.
+- HECT: core-3d 1.0.0 (frozen, unchanged) 14 PASS, 15 NOT_IMPLEMENTED; fps-modern 0.1.0 (draft) 42 PASS, 21 NOT_IMPLEMENTED. New tests on the `logic-unavailable` and `logic-trigger` fixtures: HECT-LOG-021 (an unavailable operation is reported and its rule skipped, the others run) and LOG-022 (Trigger Enter and Exit fire once each at 30, 60 and 144 frames per second; the floor under the zone does not enter it; standing inside adds nothing). LOG-022 was shown to fail when static objects may enter (and the cargo test `what_never_entered_never_leaves` when the runtime forgets what is inside), LOG-021 when the checks do not report unavailable operations. The code was put back.
+- HRGB: collect, check (0 problems) and render. D3-LEVEL-03 gets runtime and HECT evidence for Enter and Exit and stays PARTIAL (no once mode). D3-PLAY-11 (pickups) moves from NOT_IMPLEMENTED to PARTIAL on the runtime axis: nothing restores a pickup after a load.
+- `mkdocs build --strict`: no warning. No manual change: rules cannot be made in Studio yet.
+
 ## Next task
 
-Lot L2 delivered on 2026-12-04, and the first two slices of L3, logic sheets and their runtime (above). Next in lot L3 of `docs/hrgb/ROADMAP.md`: adapters for existing systems (P-LOGIC-ADAPTERS), tags (P-TAGS) and game time (P-TIME). What follows is the task before the reset.
+Lot L2 delivered on 2026-12-04, and the first three slices of L3: logic sheets, their runtime, and the first adapters (above). Next in lot L3 of `docs/hrgb/ROADMAP.md`: the rest of the adapters (property set, solid collisions, layer filter), tags (P-TAGS) and game time (P-TIME). What follows is the task before the reset.
 
 
 Empty 3D validated by the user on 2026-12-01. Phase 2 (`docs/PLAN.md`): game interface (P2a) done and tried by the user; end of game and restart (P2b) done and tried by the user; then INFERNO.

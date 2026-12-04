@@ -245,3 +245,98 @@ fn each_copy_has_its_own_rule_variables() {
         "the other copy shares nothing"
     );
 }
+
+#[test]
+fn each_copy_runs_its_on_start_once() {
+    let root = Uuid::from_u128(900);
+    let count = "0a000000-0000-4000-8000-000000000001";
+    let prefab = PrefabFile::from_json(&format!(
+        r#"{{"schemaVersion": 2, "objects": [
+        {{"id": "{root}", "name": "Crate", "components": {{
+            "Transform": {{}},
+            "Logic": {{"schemaVersion": 1,
+                "variables": [{{"id": "{count}", "name": "Count", "type": "int", "default": 0}}],
+                "rules": [{{"id": "0b000000-0000-4000-8000-000000000001",
+                    "when": {{"op": "object.started"}},
+                    "do": [{{"op": "variable.add", "variable": "{count}", "value": {{"value": 1}}}}]}}]}}}}}}]}}"#
+    ))
+    .unwrap();
+    let mut app = game(1.0);
+    app.world_mut()
+        .resource_mut::<PrefabCache>()
+        .insert(PATH, prefab);
+    ask(&mut app, SPAWNER, "Spawner", "spawn", Some(("count", 2.0)));
+    run(&mut app, 0.5, 60.0);
+    let counts: Vec<_> = {
+        let world = app.world_mut();
+        let mut query = world.query::<&LogicSheet>();
+        query
+            .iter(world)
+            .map(|sheet| sheet.value(Uuid::parse_str(count).unwrap()).cloned())
+            .collect()
+    };
+    assert_eq!(
+        counts,
+        [Some(serde_json::json!(1)), Some(serde_json::json!(1))]
+    );
+}
+
+#[test]
+fn a_copy_listens_to_its_own_trigger() {
+    // A pad whose root counts what enters its child sensor.
+    let (root, pad) = (Uuid::from_u128(900), Uuid::from_u128(901));
+    let count = "0a000000-0000-4000-8000-000000000001";
+    let prefab = PrefabFile::from_json(&format!(
+        r#"{{"schemaVersion": 2, "objects": [
+        {{"id": "{root}", "name": "Pad", "components": {{
+            "Transform": {{}},
+            "Logic": {{"schemaVersion": 1,
+                "variables": [{{"id": "{count}", "name": "Count", "type": "int", "default": 0}}],
+                "rules": [{{"id": "0b000000-0000-4000-8000-000000000001",
+                    "when": {{"op": "trigger.entered", "source": "{pad}"}},
+                    "do": [{{"op": "variable.add", "variable": "{count}", "value": {{"value": 1}}}}]}}]}}}}}},
+        {{"id": "{pad}", "name": "Sensor", "parent": "{root}", "components": {{
+            "Transform": {{}},
+            "Collider": {{"shape": {{"box": {{"size": [2, 2, 2]}}}}, "sensor": true}}}}}}]}}"#
+    ))
+    .unwrap();
+    let mut app = game(0.0);
+    app.world_mut()
+        .resource_mut::<PrefabCache>()
+        .insert(PATH, prefab);
+    ask(&mut app, SPAWNER, "Spawner", "spawn", Some(("count", 2.0)));
+    run(&mut app, 0.2, 60.0);
+    let pads: Vec<Entity> = {
+        let world = app.world_mut();
+        let mut query = world.query::<(Entity, &Name, &LogicSheet)>();
+        query
+            .iter(world)
+            .filter(|(_, name, _)| name.as_str() == "Pad")
+            .map(|(entity, _, _)| entity)
+            .collect()
+    };
+    assert_eq!(pads.len(), 2);
+    // Move the second copy far away, then walk the player through the first.
+    app.world_mut()
+        .get_mut::<Transform>(pads[1])
+        .unwrap()
+        .translation = Vec3::new(50.0, 0.95, 50.0);
+    let first = app.world().get::<Transform>(pads[0]).unwrap().translation;
+    let player = entity(&app, PLAYER);
+    app.world_mut()
+        .get_mut::<Transform>(player)
+        .unwrap()
+        .translation = Vec3::new(first.x, 0.95, first.z + 3.0);
+    run(&mut app, 0.2, 60.0);
+    super::tests::key(&mut app, KeyCode::KeyW, true);
+    run(&mut app, 1.5, 60.0);
+    let counted = |entity: Entity| {
+        app.world()
+            .get::<LogicSheet>(entity)
+            .unwrap()
+            .value(Uuid::parse_str(count).unwrap())
+            .cloned()
+    };
+    assert_eq!(counted(pads[0]), Some(serde_json::json!(1)));
+    assert_eq!(counted(pads[1]), Some(serde_json::json!(0)));
+}
