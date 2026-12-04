@@ -54,7 +54,8 @@
    "before_reset": "",
    "hect": [
     "HECT-TIM-001",
-    "HECT-TIM-002"
+    "HECT-TIM-002",
+    "HECT-TIM-003"
    ]
   },
   {
@@ -169,7 +170,8 @@
    "before_reset": "",
    "hect": [
     "HECT-LOG-010",
-    "HECT-LOG-011"
+    "HECT-LOG-011",
+    "HECT-LOG-013"
    ]
   },
   {
@@ -219,8 +221,8 @@
    "acceptance": "A renamed asset keeps its references; a missing one blocks export with its name.",
    "before_reset": "",
    "hect": [
-    "HECT-AST-001",
-    "HECT-AST-002"
+    "HECT-AST-010",
+    "HECT-AST-011"
    ]
   },
   {
@@ -262,7 +264,7 @@
    "acceptance": "A variable set in scene A is read in scene B after Load Scene; nothing of A remains.",
    "before_reset": "",
    "hect": [
-    "HECT-SCN-001",
+    "HECT-SCN-006",
     "HECT-SCN-002"
    ]
   },
@@ -316,7 +318,8 @@
    "before_reset": "Fire and Reload keys existed for the removed Weapon.",
    "hect": [
     "HECT-INP-001",
-    "HECT-INP-002"
+    "HECT-INP-002",
+    "HECT-INP-005"
    ]
   },
   {
@@ -951,7 +954,8 @@
    "acceptance": "A character walks on a mesh collider ramp.",
    "before_reset": "",
    "hect": [
-    "HECT-PHY-060"
+    "HECT-PHY-060",
+    "HECT-PHY-062"
    ]
   },
   {
@@ -1000,7 +1004,8 @@
    "acceptance": "Enter and Exit fire once each; once mode fires once.",
    "before_reset": "",
    "hect": [
-    "HECT-LOG-020"
+    "HECT-LOG-020",
+    "HECT-LOG-022"
    ]
   },
   {
@@ -1584,7 +1589,7 @@
    "acceptance": "An impulse gives the expected speed for the mass.",
    "before_reset": "",
    "hect": [
-    "HECT-PHY-070"
+    "HECT-PHY-072"
    ]
   },
   {
@@ -1816,7 +1821,8 @@
    "acceptance": "A kick moves the view and returns; the body does not move.",
    "before_reset": "",
    "hect": [
-    "HECT-CAM-001"
+    "HECT-CAM-001",
+    "HECT-CAM-004"
    ]
   },
   {
@@ -1981,7 +1987,7 @@
    "acceptance": "Acquire, select and remove an item; saved and restored.",
    "before_reset": "",
    "hect": [
-    "HECT-LOG-040"
+    "HECT-LOG-042"
    ]
   },
   {
@@ -2280,7 +2286,8 @@
    "acceptance": "An agent reaches a point on another floor.",
    "before_reset": "",
    "hect": [
-    "HECT-AI-010"
+    "HECT-AI-010",
+    "HECT-AI-012"
    ]
   },
   {
@@ -2325,7 +2332,7 @@
    "acceptance": "A target behind a wall or outside the cone is not seen.",
    "before_reset": "",
    "hect": [
-    "HECT-AI-001"
+    "HECT-AI-003"
    ]
   },
   {
@@ -2578,7 +2585,7 @@
    "acceptance": "Idle, chase, attack and death transitions run once each.",
    "before_reset": "",
    "hect": [
-    "HECT-LOG-030"
+    "HECT-LOG-032"
    ]
   },
   {
@@ -2884,7 +2891,7 @@
    "acceptance": "An event at a time fires once per play.",
    "before_reset": "",
    "hect": [
-    "HECT-ANI-001"
+    "HECT-ANI-004"
    ]
   },
   {
@@ -3081,7 +3088,7 @@
    "acceptance": "Attenuation and position measured on the mix.",
    "before_reset": "",
    "hect": [
-    "HECT-AUD-001"
+    "HECT-AUD-004"
    ]
   },
   {
@@ -3657,7 +3664,8 @@
    "acceptance": "Keys go to the UI while it has focus, back to the game after.",
    "before_reset": "",
    "hect": [
-    "HECT-INP-002"
+    "HECT-INP-002",
+    "HECT-INP-006"
    ]
   },
   {
@@ -4653,7 +4661,7 @@
    "acceptance": "Export ships only the closure and runs on a clean machine.",
    "before_reset": "",
    "hect": [
-    "HECT-AST-003"
+    "HECT-AST-012"
    ]
   },
   {

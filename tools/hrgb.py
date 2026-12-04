@@ -33,6 +33,7 @@ ROOT = Path(__file__).resolve().parent.parent
 HRGB = ROOT / "docs" / "hrgb"
 LOGS = ROOT / "artifacts" / "hrgb"
 HECT_REPORTS = ROOT / "artifacts" / "hect"
+HECT_PROFILES = ROOT / "hect" / "spec" / "profiles"
 DOOM3 = Path(os.environ.get("HRGB_DOOM3", Path.home() / "Documents/hydro-references/DOOM-3"))
 
 DOOM3_URL = "https://github.com/id-Software/DOOM-3"
@@ -326,6 +327,49 @@ def check_matrix(matrix, caps, primitives, roadmap, run, problems: Problems) -> 
     return rows
 
 
+HECT_ID_RE = re.compile(r"^HECT-[A-Z]+(-[A-Z]+)?-\d{3}$")
+
+
+def hect_titles() -> dict:
+    """The title of every test a HECT profile lists, by ID."""
+    titles = {}
+    for path in sorted(HECT_PROFILES.glob("*.json")):
+        with open(path, encoding="utf-8") as handle:
+            for entry in json.load(handle).get("tests", []):
+                titles[entry["id"]] = entry["title"]
+    return titles
+
+
+def check_hect_ids(rows, primitives, problems: Problems) -> None:
+    """A planned HECT ID names one test. An ID a HECT profile already uses
+    keeps that test's meaning: a primitive cites it with the profile's title,
+    and a matrix row plans it only as T evidence or through a primitive of
+    the row that cites it."""
+    titles = hect_titles()
+    planned = {}
+    for prim in primitives:
+        for entry in prim.get("hect", []):
+            test_id, _, text = entry.partition(" ")
+            if not HECT_ID_RE.match(test_id):
+                problems.add(f"primitive {prim['id']}: bad HECT ID {test_id}")
+                continue
+            if test_id in titles and text != titles[test_id]:
+                problems.add(f"primitive {prim['id']}: {test_id} is \"{titles[test_id]}\" in a HECT profile, planned here as \"{text}\"")
+            if planned.setdefault(test_id, text) != text:
+                problems.add(f"primitive {prim['id']}: {test_id} planned twice with different meanings")
+    cited = {prim["id"]: {e.partition(" ")[0] for e in prim.get("hect", [])} for prim in primitives}
+    for row_id, row in rows.items():
+        evidence = {e[len("hect:"):] for e in row.get("T", {}).get("evidence", []) if e.startswith("hect:")}
+        by_primitive = set().union(*(cited.get(p, set()) for p in row.get("primitives", [])))
+        for test_id in row.get("hect", []):
+            if not HECT_ID_RE.match(test_id):
+                problems.add(f"matrix {row_id}: bad HECT ID {test_id}")
+            elif test_id in titles and test_id not in evidence and test_id not in by_primitive:
+                problems.add(f"matrix {row_id}: plans {test_id}, which is \"{titles[test_id]}\" in a HECT profile")
+        for test_id in sorted(evidence - set(row.get("hect", []))):
+            problems.add(f"matrix {row_id}: T evidence {test_id} missing from its planned HECT list")
+
+
 def order_lots(roadmap, primitives, problems: Problems) -> list[str]:
     lots = {lot["id"]: lot for lot in roadmap["lots"]}
     for lot in lots.values():
@@ -391,6 +435,7 @@ def run_checks(verbose=True):
     if not stats["doom3_available"]:
         problems.add(f"Doom 3 clone not found at {DOOM3}: sources not verified")
     rows = check_matrix(matrix, caps, primitives, roadmap, run, problems)
+    check_hect_ids(rows, primitives, problems)
     order = order_lots(roadmap, primitives, problems)
     if verbose:
         print(f"capabilities: {len(caps)}; sources verified {stats['sources_verified']}/{stats['sources_checked']}")

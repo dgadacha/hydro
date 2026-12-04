@@ -153,6 +153,25 @@ fn player_draws_a_lit_scene(ctx: &mut Ctx) -> Result<(), Stop> {
         true,
         run.succeeded,
     );
+    if run
+        .stdout
+        .lines()
+        .any(|l| l == "SMOKE window occluded=true")
+    {
+        return Err(Stop::Blocked(
+            "macOS hid the player window while it drew: the picture cannot be judged".into(),
+        ));
+    }
+    let occlusion_known = run
+        .stdout
+        .lines()
+        .any(|l| l.starts_with("SMOKE window occluded="));
+    ctx.check(
+        "the player says whether its window was visible",
+        occlusion_known,
+        true,
+        occlusion_known,
+    );
     let bytes = std::fs::read(&screenshot).ok();
     ctx.check(
         "a picture is saved",

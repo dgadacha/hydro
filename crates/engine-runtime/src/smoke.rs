@@ -2,6 +2,7 @@
 
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
+use bevy::window::WindowOccluded;
 use bevy_rapier3d::prelude::RigidBody;
 
 use crate::behaviors::Score;
@@ -30,10 +31,19 @@ fn run_smoke(
     stats: Res<SimulationStats>,
     objects: Query<(&Name, &Transform, Has<RigidBody>), With<ObjectId>>,
     scores: Query<(&Name, &Score), With<ObjectId>>,
+    mut occlusions: MessageReader<WindowOccluded>,
+    mut occluded: Local<(bool, bool)>,
     mut frame: Local<u32>,
     mut exit: MessageWriter<AppExit>,
 ) {
     *frame += 1;
+    // (hidden now, hidden at some point before the picture was taken)
+    for message in occlusions.read() {
+        occluded.0 = message.occluded;
+    }
+    if *frame <= smoke.frames - 20 {
+        occluded.1 |= occluded.0;
+    }
     if *frame == smoke.frames - 20
         && let Some(path) = &smoke.screenshot
     {
@@ -71,6 +81,9 @@ fn run_smoke(
     for (name, score) in &scores {
         println!("SMOKE score {name} value={}", score.value());
     }
+    // Not a check: a hidden window says nothing about the engine, but its
+    // picture is black and must not be judged.
+    println!("SMOKE window occluded={}", occluded.1);
     println!(
         "SMOKE frames={} fixed_ticks={} overruns={}",
         *frame, stats.fixed_ticks, stats.overruns

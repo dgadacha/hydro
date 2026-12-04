@@ -47,7 +47,7 @@ A required test that cannot run (BLOCKED) or has no code (NOT_IMPLEMENTED) fails
 | PASS | The test process exited cleanly, returned a result for this test, recorded at least one assertion, and every assertion holds |
 | FAIL | At least one assertion does not hold |
 | ERROR | No verdict: crash, abort, panic, timeout, missing fixture, unreadable result, or no assertion recorded |
-| BLOCKED | The test exists but cannot run here (no window with `--headless`, no `player` binary) |
+| BLOCKED | The test exists but cannot run here (no window with `--headless`, no `player` binary, player window hidden by macOS while it drew) |
 | NOT_IMPLEMENTED | The profile requires it and no executable test exists yet; the profile says what is missing |
 | NOT_APPLICABLE | The profile excludes it, with a reason |
 | SKIPPED, PENDING_MANUAL | Reserved; no test uses them yet |
@@ -78,6 +78,8 @@ A frozen profile qualifies only when the whole profile ran and every mandatory t
 2. Put what it needs in `fixtures/`: a project folder (`project.json`, `scenes/`), loaded like a real project.
 3. List the ID in the profiles that require it.
 4. When the test proves part of a capability of the HRGB matrix, add `hect:<ID>` to the T column of that row (`docs/hrgb/hydro-matrix.json`), then run `python3 tools/hrgb.py collect`, `check` and `render`.
+
+An ID names one test, written or only planned. The matrix rows and the primitives (`docs/hrgb/primitives.json`) list planned tests by ID; `check` refuses an ID that a profile already uses for another test, and a planned ID used with two meanings. A new test takes the next free number of its domain.
 
 A test must be able to fail: check it once against a broken engine or fixture before relying on it.
 

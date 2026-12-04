@@ -1031,7 +1031,7 @@ final class SelfTest {
                 "dragging a move handle moves the object along that axis, as one undo step",
                 dragged && changed == [axis] && editorState()?.sceneRevision == revision + 1
                     && model.snapshot?.undoLabel == "Move" && editorState()?.dragging == false,
-                "axis \(["X", "Y", "Z"][axis]): \(before) -> \(after)")
+                "axis \(["X", "Y", "Z"][axis]): \(before) -> \(after); drag started: \(dragged), revision +\((editorState()?.sceneRevision ?? 0) - revision), undo: \(model.snapshot?.undoLabel ?? "none"), still dragging: \(editorState()?.dragging == true)")
             check(
                 "the camera does not orbit while a handle is dragged", (try? session.cameraState()) == cameraBefore)
             commands.perform("edit.undo")

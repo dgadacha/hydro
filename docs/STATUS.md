@@ -245,8 +245,13 @@ M1 memory trials, built-in display only: editor shadows at 1024 instead of 2048,
 - Studio self-test (release): 138 of 138 checks passed, after two out-of-date checks were updated (the move-handle drag now turns snapping off; the CAMetalLayer check accepts the labels' sublayers). Frame cost p95 1.30 ms with the Mac idle. An earlier run that day failed 5 checks: Studio had lost the foreground (palette, viewport, sprint, crouch), and the frame cost measured 4.58 ms on a charging battery.
 - HECT `--profile core-3d` 1.0.0, 29 mandatory tests: 14 have code, 15 have none yet (NOT_IMPLEMENTED). The exit code is 1, as expected while requirements have no test.
   - First full run: 14 PASS.
-  - Last run: 13 PASS and HECT-REN-001 FAIL: the player's picture was all black. The same test passed earlier that day with a real picture. Likely cause, not proven: the player window opened under another window, and macOS does not draw a fully covered window (see the limits above).
-  - `--profile fps-modern` 0.1.0 (draft): 27 PASS, 1 FAIL (the same HECT-REN-001), 21 NOT_IMPLEMENTED.
+  - One run gave HECT-REN-001 FAIL with an all-black picture: the player window was covered, and macOS does not draw a covered window. Fixed: during a self-check (`--smoke-frames`) the player window stays on top, and the player prints `SMOKE window occluded=true|false`; HECT-REN-001 is BLOCKED when it was hidden. Checked by hiding the window during a run: `occluded=true`, black picture, BLOCKED; visible: PASS.
+  - Last run: 14 PASS. `--profile fps-modern` 0.1.0 (draft): 28 PASS, 21 NOT_IMPLEMENTED.
+  - Studio self-test after this change, three runs:
+    - 135 of 138: Studio's window was hidden at launch ("visible: false, active: false"), which failed the visible-window check and the viewport picture.
+    - 137 of 138, then 138 of 138 on an idle Mac.
+    - The three export checks passed every time. They run the exported game with `--smoke-frames 120`, so with its window on top.
+  - The move-handle drag failed in the first two runs and passed in the third. The move was the same every time (X 0 → 0.11851404), so another condition failed (drag started, one revision, "Move" undo label, drag ended). The cause is not established; the check now prints each condition.
   - Report: `artifacts/hect/report.json`.
 - HECT checked against broken fixtures (a copy, through `HECT_DIR`): every test with code turned to FAIL or ERROR, except TIM-001 and TIM-002. A fixture cannot break those, nor the focus loss of INP-002. A runner whose verdict ignored failed assertions and timeouts failed 3 of its own tests.
 - `mkdocs build --strict`: no warning.

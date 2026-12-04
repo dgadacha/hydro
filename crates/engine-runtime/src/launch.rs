@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use bevy::prelude::*;
-use bevy::window::WindowResolution;
+use bevy::window::{WindowLevel, WindowResolution};
 
 /// Automated run: play for a number of frames, optionally save a frame, then exit.
 #[derive(Resource, Debug, Clone, PartialEq)]
@@ -94,6 +94,13 @@ impl LaunchOptions {
                 primary_window: Some(Window {
                     title: title.to_owned(),
                     resolution: WindowResolution::new(1280, 720),
+                    // A self-check takes a picture: macOS does not draw a
+                    // window that another one covers, so it stays on top.
+                    window_level: if self.smoke.is_some() {
+                        WindowLevel::AlwaysOnTop
+                    } else {
+                        WindowLevel::Normal
+                    },
                     ..default()
                 }),
                 ..default()
