@@ -153,11 +153,46 @@ const OPERATIONS: &[OperationInfo] = &[
         unavailable: None,
     },
     OperationInfo {
+        id: "input.pressed",
+        kind: OperationKind::Event,
+        title: "Key Pressed",
+        unavailable: None,
+    },
+    OperationInfo {
+        id: "input.released",
+        kind: OperationKind::Event,
+        title: "Key Released",
+        unavailable: None,
+    },
+    OperationInfo {
         id: "audio.play",
         kind: OperationKind::Action,
         title: "Play Sound",
         unavailable: Some("it has no audio yet"),
     },
+];
+
+/// The key actions a Key Pressed or Key Released event can name, with
+/// their titles (ADR 0013). Actions, not keys: each is bound to physical
+/// key positions by the game's action map.
+pub const KEY_ACTIONS: &[(&str, &str)] = &[
+    ("forward", "Move Forward"),
+    ("backward", "Move Backward"),
+    ("left", "Move Left"),
+    ("right", "Move Right"),
+    ("jump", "Jump"),
+    ("sprint", "Sprint"),
+    ("crouch", "Crouch"),
+    ("interact", "Interact"),
+    ("pause", "Pause"),
+];
+
+/// When a key event fires, by the state of the game (ADR 0013). The first
+/// is the default.
+pub const KEY_EVENT_STATES: &[(&str, &str)] = &[
+    ("running", "Game Running"),
+    ("paused", "Game Paused"),
+    ("always", "Always"),
 ];
 
 /// Every operation this build understands.
@@ -471,6 +506,24 @@ impl<'a> Checker<'a> {
             return;
         };
         if id == "object.started" {
+            return;
+        }
+        if id.starts_with("input.") {
+            match node.get("action").and_then(Value::as_str) {
+                None => self.report("Choose the key action."),
+                Some(action) if !KEY_ACTIONS.iter().any(|(id, _)| *id == action) => self.report(
+                    format!("“{action}” is not a key action. Choose another one."),
+                ),
+                Some(_) => {}
+            }
+            match node.get("while") {
+                None => {}
+                Some(Value::String(state))
+                    if KEY_EVENT_STATES.iter().any(|(id, _)| id == state) => {}
+                Some(_) => self.report(
+                    "Choose when the key counts: while the game runs, while it is paused, or always.",
+                ),
+            }
             return;
         }
         if id.starts_with("trigger.") {
@@ -1590,6 +1643,39 @@ mod tests {
             json!({"op": "audio.play", "sound": "sounds/door.ogg"})
         );
         assert!(available_operations().all(|info| info.id != "audio.play"));
+    }
+
+    #[test]
+    fn key_events_name_a_key_action_and_a_game_state() {
+        let mut value = sheet(None, json!([]));
+        value["rules"][0]["when"] = json!({"op": "input.pressed", "action": "pause"});
+        let mut rules = vec![value["rules"][0].clone()];
+        for (number, when) in [
+            json!({"op": "input.released", "action": "jump", "while": "always"}),
+            json!({"op": "input.pressed"}),
+            json!({"op": "input.pressed", "action": "fire"}),
+            json!({"op": "input.released", "action": "jump", "while": "sometimes"}),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let mut rule = rules[0].clone();
+            rule["id"] = json!(format!("0c000000-0000-4000-8000-00000000000{number}"));
+            rule["name"] = json!(format!("Key {}", number + 2));
+            rule["when"] = when;
+            rules.push(rule);
+        }
+        value["rules"] = json!(rules);
+        validate_sheet(&value).unwrap();
+        assert_eq!(
+            messages(&scene(value)),
+            [
+                "Rule “Key 3”, its event: Choose the key action.",
+                "Rule “Key 4”, its event: “fire” is not a key action. Choose another one.",
+                "Rule “Key 5”, its event: Choose when the key counts: while the game runs, while it is paused, or always.",
+            ]
+        );
+        assert_eq!(KEY_EVENT_STATES[0].0, "running", "the default comes first");
     }
 
     #[test]

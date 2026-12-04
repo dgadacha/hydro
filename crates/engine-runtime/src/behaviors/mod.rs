@@ -39,6 +39,8 @@ mod follow_tests;
 #[cfg(test)]
 mod interface_tests;
 #[cfg(test)]
+mod key_event_tests;
+#[cfg(test)]
 mod logic_adapter_tests;
 #[cfg(test)]
 mod logic_tests;
@@ -65,7 +67,7 @@ pub use first_person::FirstPersonCamera;
 pub use flow::{GameFlow, GameFlowState};
 pub use follow::FollowTarget;
 pub use gameplay::{GameTimer, Interactable, Score};
-pub use input::{ActionMap, LookInput, MoveIntent, PlayerInput, PointerCapture};
+pub use input::{ActionEdges, ActionMap, LookInput, MoveIntent, PlayerInput, PointerCapture};
 pub use interface::{Crosshair, InterfaceDrawingPlugin, InterfacePreview, UiText};
 pub use logic::{LogicReport, LogicSheet, LogicStats};
 pub use motor::{CharacterMotor, MotorSettings, PhysicsPose};

@@ -378,9 +378,30 @@ Run on the final state:
 - HRGB: collect, check (0 problems) and render. D3-CORE-01 gets runtime and HECT evidence and stays PARTIAL: no key pauses the game yet. The export axis does not move.
 - `mkdocs build --strict`: no warning. Manual: Timer, Game Flow and Win, Lose and Restart, in English and French.
 
+## Lot L3, sixth slice (2026-12-04): key events in rules
+
+Decisions in `docs/adr/0013-key-events.md`. Primitive P-LOGIC-ADAPTERS, input.
+
+- Two rule events: Key Pressed (`input.pressed`) and Key Released (`input.released`). They name an action of the action map (move forward, back, left, right, jump, sprint, crouch, interact, pause), never a key, so the keyboard layout does not matter. The checker reports a missing or unknown action.
+- A new action, Pause, on P. Only rules read it. Escape stays the key that gives the pointer back.
+- An action goes down with the first of its keys and up with the last; a tap within one frame says Pressed then Released; a held key does not repeat; a lost keyboard releases what is held.
+- Keys are read every frame, so they reach rules while the game is paused or ended. The field `while` chooses the state: `running` (default), `paused` or `always`, as it is at the start of the frame's rules. So two rules on one key pause and resume the game, without a variable. Nothing is said while Studio pauses or during the splash.
+- What a rule asks of a behavior while the game is paused waits for Resume, as with links: five presses, five actions at Resume.
+- Not visible in Studio: rules have no editor yet (L4), they are written in the scene file. The manual says so (Game Flow, Player Input).
+- Out of this slice: Held and Is Action Down, mouse buttons, gamepads, editing the action map (P-INPUT, L6).
+
+Run on the final state:
+
+- `cargo fmt --all --check`: OK. `cargo clippy --workspace --all-targets --locked -- -D warnings`: clean. `cargo test --workspace --locked`: 334 passed, 0 failed (8 runtime tests in `key_event_tests`: one key pauses and resumes the game at 30, 60 and 144 frames per second, a held key is one press, an action goes down with its first key and up with its last, a tap within one frame says Pressed then Released, a lost keyboard releases held actions, the state of the game chooses which events fire, what keys ask during the pause happens at Resume, nothing is said while Studio pauses; every key action has keys; one `engine-core` test for the checker).
+- `scripts/build-studio.sh test`: 119 passed, 0 failed. The CI of the fifth slice failed on a Swift test that still expected only End Game and Restart on Game Flow: in `test` mode the script did not relink the tests when the engine library changed, so they ran locally against an older engine and passed. The script now relinks them (shown by putting the old expectation back: it fails), and the test knows the three new actions.
+- Studio self-test (release, final build): 142 of 142. Two runs on battery had the frame cost check fail (p95 5.15 and 5.68 ms for a limit of 4.17 ms); a run without the new key system did worse (7.32 ms), so the change is not the cause. On mains power: p95 1.28 ms.
+- HECT: core-3d 1.0.0 (frozen, unchanged) 14 PASS, 15 NOT_IMPLEMENTED; fps-modern 0.1.0 (draft) 46 PASS, 21 NOT_IMPLEMENTED. New test on the `logic-keys` fixture: HECT-LOG-023 (two rules on P pause and resume the game; a third counts presses; a held key is one press). It was shown to fail when keys are not read while the game is paused. The code was put back.
+- HRGB: collect, check (0 problems) and render. D3-CORE-01 gets runtime and HECT evidence and stays PARTIAL: no editor writes the key rules and the exported game is not tried. P-INPUT keeps remapping, Held, the mouse and gamepads.
+- `mkdocs build --strict`: no warning. Manual: Game Flow and Player Input, in English and French.
+
 ## Next task
 
-Lot L2 delivered on 2026-12-04, and the first five slices of L3: logic sheets, their runtime, the first adapters, tags and game time (above). Next in lot L3 of `docs/hrgb/ROADMAP.md`: the rest of the adapters (key events, property set, solid collisions, layer filter), the rest of the tags (counting the objects of a tag, Has Tag, a custom event sent to a tag, triggers filtered by tag) and the rest of game time (real-time Waits). What follows is the task before the reset.
+Lot L2 delivered on 2026-12-04, and the first six slices of L3: logic sheets, their runtime, the first adapters, tags, game time and key events (above). Next in lot L3 of `docs/hrgb/ROADMAP.md`: the rest of the adapters (property set, solid collisions, layer filter), the rest of the tags (counting the objects of a tag, Has Tag, a custom event sent to a tag, triggers filtered by tag) and the rest of game time (real-time Waits). What follows is the task before the reset.
 
 
 Empty 3D validated by the user on 2026-12-01. Phase 2 (`docs/PLAN.md`): game interface (P2a) done and tried by the user; end of game and restart (P2b) done and tried by the user; then INFERNO.

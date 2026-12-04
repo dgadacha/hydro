@@ -11,7 +11,9 @@ use engine_core::{SceneFile, Uuid, io};
 use serde_json::{Value, json};
 
 use bevy::prelude::*;
-use engine_runtime::behaviors::{LogicReport, LogicSheet, LogicStats, Score};
+use engine_runtime::behaviors::{
+    GameFlowState, GameTimer, LogicReport, LogicSheet, LogicStats, Score,
+};
 
 use crate::harness::Lab;
 use crate::model::{Ctx, Stop, TestDef};
@@ -81,6 +83,14 @@ pub fn tests() -> Vec<TestDef> {
             timeout_s: 60,
             control: false,
             run: trigger_enter_and_exit_fire_once,
+        },
+        TestDef {
+            id: "HECT-LOG-023",
+            suite: "logic",
+            title: "A key pauses the game and the same key resumes it, once per press, at 30, 60 and 144 frames per second",
+            timeout_s: 60,
+            control: false,
+            run: a_key_pauses_and_resumes_the_game,
         },
         TestDef {
             id: "HECT-TAG-001",
@@ -593,6 +603,65 @@ fn an_action_on_a_tag_reaches_only_its_objects(ctx: &mut Ctx) -> Result<(), Stop
             after == [1],
             "[1]",
             format!("{after:?}"),
+        );
+    }
+    Ok(())
+}
+
+/// Two rules on the pause key: Pause Game while the game runs, Resume Game
+/// while it is paused; a third counts presses. A game timer of 3 s runs
+/// from the start.
+fn a_key_pauses_and_resumes_the_game(ctx: &mut Ctx) -> Result<(), Stop> {
+    const CLOCK: u128 = 53;
+    const GAME: u128 = 50;
+    let presses = Uuid::parse_str("0d000000-0000-4000-8000-000000000001").map_err(error)?;
+    for frame_hz in [30.0, 60.0, 144.0] {
+        let mut lab = Lab::open(ctx, "logic-keys", frame_hz)?;
+        let paused = |lab: &Lab| lab.app.world().resource::<GameFlowState>().is_paused();
+        let left = |lab: &Lab| -> Result<f32, Stop> { Ok(lab.get::<GameTimer>(CLOCK)?.time()) };
+        let count = |lab: &Lab| -> Result<i64, Stop> {
+            Ok(lab
+                .get::<LogicSheet>(GAME)?
+                .value(presses)
+                .and_then(Value::as_i64)
+                .unwrap_or(-1))
+        };
+        lab.run(0.5);
+        lab.hold(&[KeyCode::KeyP], 1.0 / frame_hz);
+        lab.run(0.2);
+        let held = left(&lab)?;
+        lab.run(1.0);
+        ctx.check(
+            &format!("{frame_hz} Hz: P paused the game and its timer holds"),
+            paused(&lab) && (left(&lab)? - held).abs() < 1e-6 && count(&lab)? == 1,
+            "paused, timer still, 1 press",
+            format!(
+                "paused {}, timer {:.3} then {:.3} s left, {} presses",
+                paused(&lab),
+                held,
+                left(&lab)?,
+                count(&lab)?
+            ),
+        );
+        lab.hold(&[KeyCode::KeyP], 1.0 / frame_hz);
+        lab.run(0.5);
+        ctx.check(
+            &format!("{frame_hz} Hz: the same P resumed it and the timer counts again"),
+            !paused(&lab) && left(&lab)? < held - 0.3 && count(&lab)? == 2,
+            "running, timer down by 0.3 s or more, 2 presses",
+            format!(
+                "paused {}, {:.3} s left, {} presses",
+                paused(&lab),
+                left(&lab)?,
+                count(&lab)?
+            ),
+        );
+        lab.hold(&[KeyCode::KeyP], 0.5);
+        ctx.check(
+            &format!("{frame_hz} Hz: a key held down is one press"),
+            paused(&lab) && count(&lab)? == 3,
+            "paused, 3 presses",
+            format!("paused {}, {} presses", paused(&lab), count(&lab)?),
         );
     }
     Ok(())

@@ -33,6 +33,8 @@ pub const HANDLED: &[&str] = &[
     "object.started",
     "trigger.entered",
     "trigger.exited",
+    "input.pressed",
+    "input.released",
     "compare",
     "all",
     "any",
@@ -62,6 +64,19 @@ enum Trigger {
         source: Entity,
         entered: bool,
     },
+    Key {
+        action: &'static str,
+        pressed: bool,
+        during: KeyState,
+    },
+}
+
+/// In which state of the game a key event fires (ADR 0013).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum KeyState {
+    Running,
+    Paused,
+    Always,
 }
 
 /// Something entered or left a trigger that rules listen to (ADR 0010).
@@ -349,6 +364,20 @@ fn compile(
         Some(op @ ("trigger.entered" | "trigger.exited")) => Trigger::Touch {
             source: resolve(when.get("source")).ok_or_else(missing)?,
             entered: op == "trigger.entered",
+        },
+        Some(op @ ("input.pressed" | "input.released")) => Trigger::Key {
+            action: engine_core::logic::KEY_ACTIONS
+                .iter()
+                .map(|(id, _)| *id)
+                .find(|id| when.get("action").and_then(Value::as_str) == Some(id))
+                .ok_or("Its key action is not one the game knows.")?,
+            pressed: op == "input.pressed",
+            during: match when.get("while").and_then(Value::as_str) {
+                None | Some("running") => KeyState::Running,
+                Some("paused") => KeyState::Paused,
+                Some("always") => KeyState::Always,
+                Some(_) => return Err("Its event cannot run.".into()),
+            },
         },
         _ => return Err("Its event cannot run.".into()),
     };
@@ -661,9 +690,12 @@ impl Frame<'_, '_> {
 /// Runs the rules of the frame: waits that are over, then the events of
 /// behaviors, then the custom events those runs sent, until the queue is
 /// empty or the frame's budget is spent.
+#[allow(clippy::too_many_arguments)]
 fn run_rules(
     mut events: MessageReader<BehaviorEvent>,
     mut touches: MessageReader<TriggerTouch>,
+    keys: Option<Res<super::input::ActionEdges>>,
+    flow: Option<Res<super::flow::GameFlowState>>,
     mut sheets: Query<&mut LogicSheet>,
     tagged: Query<(Entity, &super::tags::Tagged)>,
     mut requests: MessageWriter<ActionRequest>,
@@ -729,6 +761,22 @@ fn run_rules(
                         source: touch.trigger,
                         entered: touch.entered,
                     }
+            });
+        }
+    }
+    // Keys, in the state the game is in at the start of the frame's rules.
+    let ended = flow.as_ref().is_some_and(|flow| flow.is_ended());
+    let paused = flow.as_ref().is_some_and(|flow| flow.is_paused());
+    let fires = |during: KeyState| match during {
+        KeyState::Running => !ended && !paused,
+        KeyState::Paused => paused && !ended,
+        KeyState::Always => true,
+    };
+    for &(key, down) in keys.iter().flat_map(|keys| keys.changes.iter()) {
+        for &(_, entity) in &listed {
+            frame.start(&mut sheets, entity, |trigger| {
+                matches!(trigger, Trigger::Key { action, pressed, during }
+                    if *action == key && *pressed == down && fires(*during))
             });
         }
     }

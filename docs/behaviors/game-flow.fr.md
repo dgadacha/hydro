@@ -18,7 +18,7 @@ Termine, met en pause, ralentit et relance la partie. Il n'a pas de propriété 
 Limites :
 
 - Pas encore d'événement de fin ni de redémarrage : pour enchaîner, lier le même événement à plusieurs actions.
-- Aucune touche ne peut encore reprendre une partie en pause : les règles n'ont pas d'événement de touche. Utiliser un timer en Real Time.
+- Les liaisons n'ont pas d'événement de touche. Les règles en ont un (Key Pressed sur la touche Pause, P), mais Studio ne sait pas encore modifier les règles : elles s'écrivent dans le fichier de scène. Depuis Studio, reprendre avec un timer en Real Time.
 - Les animations continuent pendant la pause.
 - Le pointeur reste capturé après End Game : Échap le rend.
 - Un seul niveau : Restart relance la scène en cours, il n'y a pas de passage à une autre scène.

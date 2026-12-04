@@ -24,6 +24,39 @@ pub struct ActionMap {
     pub sprint: Vec<KeyCode>,
     pub crouch: Vec<KeyCode>,
     pub interact: Vec<KeyCode>,
+    /// Only rules use it (ADR 0013). Not Escape: it gives the pointer back.
+    pub pause: Vec<KeyCode>,
+}
+
+impl ActionMap {
+    /// The keys of an action, by the name rules give it
+    /// (`engine_core::logic::KEY_ACTIONS`).
+    pub fn keys(&self, action: &str) -> Option<&[KeyCode]> {
+        Some(match action {
+            "forward" => &self.forward,
+            "backward" => &self.backward,
+            "left" => &self.left,
+            "right" => &self.right,
+            "jump" => &self.jump,
+            "sprint" => &self.sprint,
+            "crouch" => &self.crouch,
+            "interact" => &self.interact,
+            "pause" => &self.pause,
+            _ => return None,
+        })
+    }
+}
+
+/// The key actions that went down or up this frame, for rules (ADR 0013).
+/// An action goes down with the first of its keys and up with the last.
+/// Nothing is said while game time is paused (Studio's pause, the splash).
+#[derive(Resource, Debug, Clone, Default, PartialEq, Eq)]
+pub struct ActionEdges {
+    /// Actions held at the end of the last frame read.
+    held: Vec<&'static str>,
+    /// This frame: (action, went down), in the order of `KEY_ACTIONS`, a
+    /// press before a release.
+    pub changes: Vec<(&'static str, bool)>,
 }
 
 impl Default for ActionMap {
@@ -37,6 +70,7 @@ impl Default for ActionMap {
             sprint: vec![KeyCode::ShiftLeft, KeyCode::ShiftRight],
             crouch: vec![KeyCode::KeyC, KeyCode::ControlLeft, KeyCode::ControlRight],
             interact: vec![KeyCode::KeyE],
+            pause: vec![KeyCode::KeyP],
         }
     }
 }
@@ -139,7 +173,11 @@ impl Plugin for InputPlugin {
         app.init_resource::<ActionMap>()
             .init_resource::<LookInput>()
             .init_resource::<PointerCapture>()
-            .add_systems(PreUpdate, read_look.after(bevy::input::InputSystems))
+            .init_resource::<ActionEdges>()
+            .add_systems(
+                PreUpdate,
+                (read_look, read_action_edges).after(bevy::input::InputSystems),
+            )
             // Before the physics steps of the frame, so that a key pressed
             // now is used now.
             .add_systems(
@@ -161,6 +199,44 @@ fn read_look(
         Some(motion) if capture.granted && !ended => motion.delta,
         _ => Vec2::ZERO,
     };
+}
+
+fn read_action_edges(
+    map: Res<ActionMap>,
+    keys: Option<Res<ButtonInput<KeyCode>>>,
+    time: Option<Res<Time<Virtual>>>,
+    mut edges: ResMut<ActionEdges>,
+) {
+    edges.changes.clear();
+    let Some(keys) = keys else {
+        return;
+    };
+    if time.is_some_and(|time| time.is_paused()) {
+        return;
+    }
+    let mut held = Vec::new();
+    let mut changes = Vec::new();
+    for &(action, _) in engine_core::logic::KEY_ACTIONS {
+        let Some(bound) = map.keys(action) else {
+            continue;
+        };
+        let was = edges.held.contains(&action);
+        let now = keys.any_pressed(bound.iter().copied());
+        // Held now, or tapped within the frame; a key held through Studio's
+        // pause counts when the game goes on.
+        let down = !was && (now || keys.any_just_pressed(bound.iter().copied()));
+        if down {
+            changes.push((action, true));
+        }
+        if (was || down) && !now {
+            changes.push((action, false));
+        }
+        if now {
+            held.push(action);
+        }
+    }
+    edges.held = held;
+    edges.changes = changes;
 }
 
 /// Tells the game a key went down or up, by its physical position. This is

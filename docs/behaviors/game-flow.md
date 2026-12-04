@@ -18,7 +18,7 @@ Ends, pauses, slows down and restarts the game. It has no properties: it is driv
 Limitations:
 
 - No end or restart event yet: to chain steps, link the same event to several actions.
-- No key can resume a paused game yet: rules have no key event. Use a Real Time timer.
+- Links have no key event. Rules have one (Key Pressed on the Pause key, P), but Studio cannot edit rules yet: they are written in the scene file. From Studio, use a Real Time timer to resume.
 - Animations keep playing while the game is paused.
 - The pointer stays captured after End Game: Esc releases it.
 - A single level: Restart restarts the current scene; there is no switching to another scene.

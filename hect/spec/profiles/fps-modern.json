@@ -202,6 +202,12 @@
       "requirement": "mandatory"
     },
     {
+      "id": "HECT-LOG-023",
+      "suite": "logic",
+      "title": "A key pauses the game and the same key resumes it, once per press, at 30, 60 and 144 frames per second",
+      "requirement": "mandatory"
+    },
+    {
       "id": "HECT-TAG-001",
       "suite": "logic",
       "title": "An action on a tag reaches every tagged object and only them, at 30, 60 and 144 frames per second",
