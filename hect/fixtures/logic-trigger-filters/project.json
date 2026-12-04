@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "name": "HECT Logic Trigger Filters",
+  "mainScene": "scenes/Main.scene.json",
+  "madeWithHydro": false
+}

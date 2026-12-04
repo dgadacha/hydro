@@ -417,9 +417,28 @@ Run on the final state:
 - HRGB: collect, check (0 problems) and render. D3-CORE-01 gets runtime and HECT evidence and stays PARTIAL: no editor writes rules and the exported game is not tried.
 - `mkdocs build --strict`: no warning. The manual does not change: Waits are only in rules, which Studio cannot edit yet.
 
+## Lot L3, eighth slice (2026-12-04): trigger filters and rules that run once
+
+Decisions in `docs/adr/0015-trigger-filters-and-once.md`. Primitives P-LOGIC-ADAPTERS and P-TAGS.
+
+- Trigger Enter and Exit take two optional filters: `affects` (anything, player or enemy, the words of the Kill Zone) and `tag`. Both must hold when both are given.
+- The layer and the tags are those of the visitor when it entered, kept until it leaves: the Exit of a visitor destroyed or deactivated inside, or whose tag was removed inside, is filtered the same way.
+- A rule takes `once`: once its actions have started, it never runs again in this game. A filter that does not match, a false condition or a run refused because the rule waits does not spend it. Each Spawner copy has its own; Restart gives it back. A rule with `once` has no link form.
+- The checker reports a wrong `affects`, `tag` or `once`; the runtime skips that rule.
+- Not visible in Studio: rules have no editor yet (L4). Out of this slice: a cooldown, named layers (P-LAYERS).
+
+Run on the final state:
+
+- `cargo fmt --all --check`: OK. `cargo clippy --workspace --all-targets --locked -- -D warnings`: clean. `cargo test --workspace --locked`: 345 passed, 0 failed (5 new runtime tests in `logic_adapter_tests`: filters by layer and tag at 30, 60 and 144 frames per second; an Exit filtered by what the visitor was when it entered, with its tag removed, destroyed or deactivated inside; a once rule runs on its first passing event only; Restart gives it back; a `once` that is neither on nor off skips its rule. One in `spawner_tests`: each copy has its own once rule. One in `engine-core`: the checks, and no link form for a once rule).
+- `scripts/build-studio.sh test`: 119 passed, 0 failed.
+- Studio self-test (release, final build): 142 of 142.
+- HECT: core-3d 1.0.0 (frozen, unchanged) 14 PASS, 15 NOT_IMPLEMENTED; fps-modern 0.1.0 (draft) 48 PASS, 21 NOT_IMPLEMENTED. New test on the `logic-trigger-filters` fixture: HECT-LOG-024 (the player, on the player layer and tagged `hero`, walks through and back; only the matching rules run, the once rule on the first crossing). It was shown to fail when the layer filter always holds and when a once rule is never spent. The code was put back.
+- HRGB: collect, check (0 problems) and render. D3-LEVEL-03 gets runtime and HECT evidence and stays PARTIAL: no cooldown, no rule editor.
+- `mkdocs build --strict`: no warning. The manual does not change: Studio cannot edit rules yet.
+
 ## Next task
 
-Lot L2 delivered on 2026-12-04, and the first seven slices of L3: logic sheets, their runtime, the first adapters, tags, game time, key events and real-time Waits (above). Next in lot L3 of `docs/hrgb/ROADMAP.md`: the rest of the adapters (property set, solid collisions, layer filter) and the rest of the tags (counting the objects of a tag, Has Tag, a custom event sent to a tag, triggers filtered by tag). What follows is the task before the reset.
+Lot L2 delivered on 2026-12-04, and the first eight slices of L3: logic sheets, their runtime, the first adapters, tags, game time, key events, real-time Waits and trigger filters (above). Next in lot L3 of `docs/hrgb/ROADMAP.md`: the rest of the adapters (property set, solid collisions) and the rest of the tags (counting the objects of a tag, Has Tag, a custom event sent to a tag). What follows is the task before the reset.
 
 
 Empty 3D validated by the user on 2026-12-01. Phase 2 (`docs/PLAN.md`): game interface (P2a) done and tried by the user; end of game and restart (P2b) done and tried by the user; then INFERNO.

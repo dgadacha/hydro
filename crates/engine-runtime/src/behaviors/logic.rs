@@ -63,6 +63,10 @@ enum Trigger {
     Touch {
         source: Entity,
         entered: bool,
+        /// Only what is on this layer counts (ADR 0015).
+        affects: engine_core::components::Affects,
+        /// Only what has this tag counts.
+        tag: Option<String>,
     },
     Key {
         action: &'static str,
@@ -80,11 +84,22 @@ enum KeyState {
 }
 
 /// Something entered or left a trigger that rules listen to (ADR 0010).
-#[derive(Message, Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Message, Debug, Clone, PartialEq, Eq)]
 pub struct TriggerTouch {
     pub trigger: Entity,
     pub visitor: Entity,
     pub entered: bool,
+    /// What the visitor was when it entered: its layer and its tags. An
+    /// Exit says the same, even for a visitor destroyed inside (ADR 0015).
+    pub visitor_is: Visitor,
+}
+
+/// The layer and the tags of what crosses a trigger, for the filters of
+/// rules.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Visitor {
+    pub layer: engine_core::components::CollisionLayer,
+    pub tags: Vec<String>,
 }
 
 /// A sensor that a rule listens to: the physics engine reports what
@@ -134,6 +149,10 @@ struct Rule {
     trigger: Trigger,
     condition: Option<Value>,
     steps: Vec<Step>,
+    /// Runs at most once in this game (ADR 0015).
+    once: bool,
+    /// Its actions have started once.
+    spent: bool,
 }
 
 /// The rest of a rule that waits.
@@ -370,6 +389,18 @@ fn compile(
         Some(op @ ("trigger.entered" | "trigger.exited")) => Trigger::Touch {
             source: resolve(when.get("source")).ok_or_else(missing)?,
             entered: op == "trigger.entered",
+            affects: match when.get("affects") {
+                None => Default::default(),
+                Some(affects) => serde_json::from_value(affects.clone())
+                    .map_err(|_| "Its event cannot run.".to_owned())?,
+            },
+            tag: match when.get("tag") {
+                None => None,
+                Some(Value::String(tag)) if engine_core::tags::tag_problem(tag).is_none() => {
+                    Some(tag.clone())
+                }
+                Some(_) => return Err("Its event cannot run.".into()),
+            },
         },
         Some(op @ ("input.pressed" | "input.released")) => Trigger::Key {
             action: engine_core::logic::KEY_ACTIONS
@@ -435,12 +466,19 @@ fn compile(
             })
         })
         .collect::<Result<Vec<_>, String>>()?;
+    let once = match rule.get("once") {
+        None => false,
+        Some(Value::Bool(once)) => *once,
+        Some(_) => return Err("Its Once is neither on nor off.".into()),
+    };
     Ok(Rule {
         id,
         place,
         trigger,
         condition: rule.get("if").cloned(),
         steps,
+        once,
+        spent: false,
     })
 }
 
@@ -473,7 +511,15 @@ fn count_clock(real: bool, delta: f64, mut sheets: Query<&mut LogicSheet>) {
 /// What is inside each trigger that rules listen to: an Exit only follows
 /// an Enter.
 #[derive(Resource, Debug, Default)]
-pub struct TriggerContents(std::collections::HashSet<(Entity, Entity)>);
+pub struct TriggerContents(std::collections::HashMap<(Entity, Entity), Visitor>);
+
+/// What a collider that crosses a trigger is: a sensor or not, its layer
+/// and its tags.
+type VisitorOf = (
+    Has<Sensor>,
+    Option<&'static super::world::Layer>,
+    Option<&'static super::tags::Tagged>,
+);
 
 /// What enters or leaves the triggers rules listen to, after the physics
 /// step that saw it. Only what moves enters: an object of a moving body
@@ -483,7 +529,7 @@ pub struct TriggerContents(std::collections::HashSet<(Entity, Entity)>);
 fn announce_touches(
     mut collisions: MessageReader<CollisionEvent>,
     sources: Query<Has<ColliderDisabled>, With<TriggerSource>>,
-    visitors: Query<Has<Sensor>, With<Collider>>,
+    visitors: Query<VisitorOf, With<Collider>>,
     bodies: Query<&RigidBody>,
     parents: Query<&ChildOf>,
     mut inside: ResMut<TriggerContents>,
@@ -502,17 +548,27 @@ fn announce_touches(
         match *event {
             CollisionEvent::Started(a, b, _) => {
                 for (trigger, visitor) in [(a, b), (b, a)] {
+                    let Ok((false, layer, tagged)) = visitors.get(visitor) else {
+                        continue;
+                    };
                     if sources.get(trigger) != Ok(false)
-                        || visitors.get(visitor) != Ok(false)
                         || !moves(visitor)
-                        || !inside.0.insert((trigger, visitor))
+                        || inside.0.contains_key(&(trigger, visitor))
                     {
                         continue;
                     }
+                    let visitor_is = Visitor {
+                        layer: layer.map(|layer| layer.0).unwrap_or_default(),
+                        tags: tagged
+                            .map(|tagged| tagged.names().map(str::to_owned).collect())
+                            .unwrap_or_default(),
+                    };
+                    inside.0.insert((trigger, visitor), visitor_is.clone());
                     touches.write(TriggerTouch {
                         trigger,
                         visitor,
                         entered: true,
+                        visitor_is,
                     });
                 }
             }
@@ -520,11 +576,14 @@ fn announce_touches(
                 for (trigger, visitor) in [(a, b), (b, a)] {
                     // A visitor destroyed inside is gone from the world: it
                     // left.
-                    if inside.0.remove(&(trigger, visitor)) && sources.get(trigger) == Ok(false) {
+                    if let Some(visitor_is) = inside.0.remove(&(trigger, visitor))
+                        && sources.get(trigger) == Ok(false)
+                    {
                         touches.write(TriggerTouch {
                             trigger,
                             visitor,
                             entered: false,
+                            visitor_is,
                         });
                     }
                 }
@@ -594,6 +653,9 @@ impl Frame<'_, '_> {
             return;
         };
         let sheet = &mut *sheet;
+        if from == 0 && sheet.rules[index].spent {
+            return;
+        }
         self.stats.runs += 1;
         let rule = &sheet.rules[index];
         if from == 0
@@ -611,6 +673,10 @@ impl Frame<'_, '_> {
                 }
             }
         }
+        if from == 0 && sheet.rules[index].once {
+            sheet.rules[index].spent = true;
+        }
+        let rule = &sheet.rules[index];
         for (number, step) in rule.steps.iter().enumerate().skip(from) {
             let done = match step {
                 Step::Behavior {
@@ -732,7 +798,7 @@ fn run_rules(
     mut report: ResMut<LogicReport>,
 ) {
     let events: Vec<BehaviorEvent> = events.read().copied().collect();
-    let touches: Vec<TriggerTouch> = touches.read().copied().collect();
+    let touches: Vec<TriggerTouch> = touches.read().cloned().collect();
     // Sheets in spawn order.
     let mut listed: Vec<(u64, Entity)> = sheets
         .iter()
@@ -785,11 +851,11 @@ fn run_rules(
     for touch in &touches {
         for &(_, entity) in &listed {
             frame.start(&mut sheets, entity, |trigger| {
-                *trigger
-                    == Trigger::Touch {
-                        source: touch.trigger,
-                        entered: touch.entered,
-                    }
+                matches!(trigger, Trigger::Touch { source, entered, affects, tag }
+                    if *source == touch.trigger
+                        && *entered == touch.entered
+                        && affects.includes(touch.visitor_is.layer)
+                        && tag.as_ref().is_none_or(|tag| touch.visitor_is.tags.contains(tag)))
             });
         }
     }

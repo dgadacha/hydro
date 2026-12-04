@@ -30,7 +30,7 @@
    "why_not_existing": "Events and actions exist only for a few behaviors; trigger exit, collision, On Start, scene restart and property set have no rule form.",
    "uses_outside_reference": ["A platformer coin adds to the score and disappears on Trigger Enter", "A sports game resets the ball on Trigger Exit of the field"],
    "studio": "Every event and action listed in the rule editor with typed parameters.",
-   "hect": ["HECT-LOG-022 Trigger Enter and Exit fire once each, at 30, 60 and 144 frames per second", "HECT-LOG-021 An unavailable operation is reported and its rule skipped, the others run", "HECT-LOG-023 A key pauses the game and the same key resumes it, once per press, at 30, 60 and 144 frames per second"]},
+   "hect": ["HECT-LOG-022 Trigger Enter and Exit fire once each, at 30, 60 and 144 frames per second", "HECT-LOG-021 An unavailable operation is reported and its rule skipped, the others run", "HECT-LOG-023 A key pauses the game and the same key resumes it, once per press, at 30, 60 and 144 frames per second", "HECT-LOG-024 Trigger rules filtered by layer or tag run only for what matches, and a once rule runs once, at 30, 60 and 144 frames per second"]},
   {"id": "P-TAGS", "title": "Tags and object groups", "lot": "L3", "depends_on": ["P-ID"],
    "why_not_existing": "A link targets one object; nothing addresses all the lights of a room or counts the enemies left.",
    "uses_outside_reference": ["Switch off every lamp of a house at once", "Count the remaining enemies of an arena game"],

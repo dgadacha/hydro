@@ -282,6 +282,49 @@ fn each_copy_runs_its_on_start_once() {
 }
 
 #[test]
+fn each_copy_has_its_own_once_rule() {
+    // On Start sends Ping twice; the Ping rule runs once per copy.
+    let root = Uuid::from_u128(900);
+    let count = "0a000000-0000-4000-8000-000000000001";
+    let ping = "0c000000-0000-4000-8000-000000000001";
+    let prefab = PrefabFile::from_json(&format!(
+        r#"{{"schemaVersion": 2, "objects": [
+        {{"id": "{root}", "name": "Crate", "components": {{
+            "Transform": {{}},
+            "Logic": {{"schemaVersion": 1,
+                "variables": [{{"id": "{count}", "name": "Count", "type": "int", "default": 0}}],
+                "events": [{{"id": "{ping}", "name": "Ping"}}],
+                "rules": [
+                  {{"id": "0b000000-0000-4000-8000-000000000001",
+                    "when": {{"op": "object.started"}},
+                    "do": [{{"op": "event.send", "target": "self", "event": "{ping}"}},
+                           {{"op": "event.send", "target": "self", "event": "{ping}"}}]}},
+                  {{"id": "0b000000-0000-4000-8000-000000000002", "once": true,
+                    "when": {{"op": "event.received", "event": "{ping}"}},
+                    "do": [{{"op": "variable.add", "variable": "{count}", "value": {{"value": 1}}}}]}}]}}}}}}]}}"#
+    ))
+    .unwrap();
+    let mut app = game(1.0);
+    app.world_mut()
+        .resource_mut::<PrefabCache>()
+        .insert(PATH, prefab);
+    ask(&mut app, SPAWNER, "Spawner", "spawn", Some(("count", 2.0)));
+    run(&mut app, 0.5, 60.0);
+    let counts: Vec<_> = {
+        let world = app.world_mut();
+        let mut query = world.query::<&LogicSheet>();
+        query
+            .iter(world)
+            .map(|sheet| sheet.value(Uuid::parse_str(count).unwrap()).cloned())
+            .collect()
+    };
+    assert_eq!(
+        counts,
+        [Some(serde_json::json!(1)), Some(serde_json::json!(1))]
+    );
+}
+
+#[test]
 fn a_copy_listens_to_its_own_trigger() {
     // A pad whose root counts what enters its child sensor.
     let (root, pad) = (Uuid::from_u128(900), Uuid::from_u128(901));

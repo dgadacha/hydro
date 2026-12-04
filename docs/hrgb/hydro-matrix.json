@@ -999,7 +999,7 @@
    "id": "D3-LEVEL-03",
    "R": {
     "status": "PARTIAL",
-    "note": "Sensor colliders; Interactable in trigger mode counts each entry; Kill Zone and Checkpoint; rules run on Trigger Enter and Exit, once each per crossing, also when what is inside is deactivated or destroyed. No once or cooldown option.",
+    "note": "Sensor colliders; Interactable in trigger mode counts each entry; Kill Zone and Checkpoint; rules run on Trigger Enter and Exit, once each per crossing, also when what is inside is deactivated or destroyed. Rule triggers filter by layer and by tag; a rule can run once. No cooldown.",
     "evidence": [
      "cargo:engine_runtime::behaviors::world_tests::walking_into_a_trigger_counts_every_time",
      "cargo:engine_runtime::behaviors::world_tests::triggers_react_only_to_the_layer_they_affect",
@@ -1007,7 +1007,12 @@
      "cargo:engine_runtime::behaviors::logic_adapter_tests::enter_and_exit_fire_once_each_crossing_at_any_rate",
      "cargo:engine_runtime::behaviors::logic_adapter_tests::a_rule_listens_to_the_trigger_of_another_object",
      "cargo:engine_runtime::behaviors::logic_adapter_tests::what_is_destroyed_inside_leaves_once",
-     "cargo:engine_runtime::behaviors::logic_adapter_tests::what_is_deactivated_inside_leaves_once"
+     "cargo:engine_runtime::behaviors::logic_adapter_tests::what_is_deactivated_inside_leaves_once",
+     "cargo:engine_runtime::behaviors::logic_adapter_tests::filters_choose_what_crosses_at_any_rate",
+     "cargo:engine_runtime::behaviors::logic_adapter_tests::an_exit_is_filtered_by_what_the_visitor_was_when_it_entered",
+     "cargo:engine_runtime::behaviors::logic_adapter_tests::a_once_rule_runs_on_its_first_passing_event_only",
+     "cargo:engine_runtime::behaviors::logic_adapter_tests::restart_gives_a_once_rule_back",
+     "cargo:engine_runtime::behaviors::spawner_tests::each_copy_has_its_own_once_rule"
     ]
    },
    "S": {
@@ -1029,10 +1034,11 @@
    },
    "T": {
     "status": "PARTIAL",
-    "note": "A trigger counts each crossing; Trigger Enter and Exit fire once each at 3 frame rates. Once mode is not done.",
+    "note": "A trigger counts each crossing; Trigger Enter and Exit fire once each at 3 frame rates; rules filtered by layer or tag run only for what matches, and a once rule runs once.",
     "evidence": [
      "hect:HECT-LOG-020",
-     "hect:HECT-LOG-022"
+     "hect:HECT-LOG-022",
+     "hect:HECT-LOG-024"
     ]
    },
    "primitives": [
@@ -1040,14 +1046,15 @@
    ],
    "lot": "L3",
    "priority": "P0",
-   "gap": "No once/cooldown option, no layer filter on rule triggers, no rule editor in Studio.",
+   "gap": "No cooldown option, no rule editor in Studio.",
    "studio": "Trigger Enter and Exit events.",
    "mode": "no-code",
    "acceptance": "Enter and Exit fire once each; once mode fires once.",
    "before_reset": "",
    "hect": [
     "HECT-LOG-020",
-    "HECT-LOG-022"
+    "HECT-LOG-022",
+    "HECT-LOG-024"
    ]
   },
   {

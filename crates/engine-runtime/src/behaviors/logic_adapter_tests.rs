@@ -275,3 +275,201 @@ fn an_unavailable_operation_skips_its_rule_and_the_others_run() {
         ["First Rule “Sound”: It has a problem: it does not run until it is fixed."]
     );
 }
+
+// Filters on triggers and rules that run once (ADR 0015).
+
+/// The player is on the player layer and tagged `hero`.
+fn hero(app: &mut App) {
+    let player = entity(app, PLAYER);
+    app.world_mut()
+        .entity_mut(player)
+        .insert(super::world::Layer(
+            engine_core::components::CollisionLayer::Player,
+        ));
+    super::tags::insert_tags(app.world_mut(), player, &json!({"names": ["hero"]}));
+}
+
+fn entered(filters: Value) -> Value {
+    let mut when = json!({"op": "trigger.entered", "source": "self"});
+    when.as_object_mut()
+        .unwrap()
+        .extend(filters.as_object().unwrap().clone());
+    when
+}
+
+fn walk_in(app: &mut App, frame_hz: f64) {
+    let z = |app: &mut App| super::tests::position(app).z;
+    key(app, KeyCode::KeyW, true);
+    while z(app) > -3.0 {
+        run(app, 1.0 / frame_hz, frame_hz);
+    }
+    key(app, KeyCode::KeyW, false);
+    run(app, 0.5, frame_hz);
+}
+
+#[test]
+fn filters_choose_what_crosses_at_any_rate() {
+    for frame_hz in [30.0, 60.0, 144.0] {
+        let rules = vec![
+            rule(
+                "Player",
+                entered(json!({"affects": "player"})),
+                json!([add(1)]),
+            ),
+            rule(
+                "Enemy",
+                entered(json!({"affects": "enemy"})),
+                json!([add(10)]),
+            ),
+            rule("Hero", entered(json!({"tag": "hero"})), json!([add(100)])),
+            rule(
+                "Ghost",
+                entered(json!({"tag": "ghost"})),
+                json!([add(1000)]),
+            ),
+            rule(
+                "Both",
+                entered(json!({"affects": "player", "tag": "hero"})),
+                json!([add(10000)]),
+            ),
+            rule(
+                "Out",
+                json!({"op": "trigger.exited", "source": "self", "affects": "player", "tag": "hero"}),
+                json!([add(100000)]),
+            ),
+        ];
+        let mut app = world(frame_hz, DEFAULTS, &[game(), zone(rules)]);
+        hero(&mut app);
+        walk(&mut app, KeyCode::KeyW, 1.5, frame_hz);
+        assert_eq!(score(&app), 110101, "{frame_hz} Hz");
+        assert_eq!(stats(&app).errors, 0);
+    }
+}
+
+#[test]
+fn an_exit_is_filtered_by_what_the_visitor_was_when_it_entered() {
+    let rules = || {
+        vec![
+            rule("In", entered(json!({"tag": "hero"})), json!([add(1)])),
+            rule(
+                "Out",
+                json!({"op": "trigger.exited", "source": "self", "tag": "hero"}),
+                json!([add(10)]),
+            ),
+        ]
+    };
+    // Its tag removed inside: it still leaves as a hero.
+    let mut app = world(60.0, DEFAULTS, &[game(), zone(rules())]);
+    hero(&mut app);
+    walk_in(&mut app, 60.0);
+    let player = entity(&app, PLAYER);
+    app.world_mut()
+        .entity_mut(player)
+        .remove::<super::tags::Tagged>();
+    walk(&mut app, KeyCode::KeyW, 1.0, 60.0);
+    assert_eq!(score(&app), 11, "tag removed inside");
+    // Destroyed inside: its Exit is filtered the same way.
+    let mut app = world(60.0, DEFAULTS, &[game(), zone(rules())]);
+    hero(&mut app);
+    walk_in(&mut app, 60.0);
+    let player = entity(&app, PLAYER);
+    app.world_mut().despawn(player);
+    run(&mut app, 1.0, 60.0);
+    assert_eq!(score(&app), 11, "destroyed inside");
+    // Deactivated inside.
+    let mut app = world(60.0, DEFAULTS, &[game(), zone(rules())]);
+    hero(&mut app);
+    walk_in(&mut app, 60.0);
+    let player = entity(&app, PLAYER);
+    app.world_mut().write_message(ActionRequest {
+        target: player,
+        component: "Transform".into(),
+        action: "deactivate".into(),
+        parameters: Default::default(),
+    });
+    run(&mut app, 1.0, 60.0);
+    assert_eq!(score(&app), 11, "deactivated inside");
+}
+
+const ARMED: &str = "0f000000-0000-4000-8000-000000000001";
+
+/// A zone where Exit arms it and Enter adds 1 once, when armed.
+fn once_zone() -> String {
+    let sheet = json!({
+        "schemaVersion": 1,
+        "variables": [{"id": ARMED, "name": "Armed", "type": "bool", "default": false}],
+        "rules": [
+            {"id": engine_core::Uuid::new_v4().to_string(), "name": "Once", "once": true,
+             "when": {"op": "trigger.entered", "source": "self"},
+             "if": {"op": "compare", "left": {"variable": ARMED}, "operator": "eq", "right": {"value": true}},
+             "do": [add(1)]},
+            {"id": engine_core::Uuid::new_v4().to_string(), "name": "Arm",
+             "when": {"op": "trigger.exited", "source": "self"},
+             "do": [{"op": "variable.set", "variable": ARMED, "value": {"value": true}}]},
+        ],
+    });
+    object(
+        ZONE,
+        "Zone",
+        [0.0, 1.0, -3.0],
+        &format!(
+            r#","Collider":{{"shape":{{"box":{{"size":[10,2,1]}}}},"sensor":true}},"Logic":{sheet}"#
+        ),
+    )
+}
+
+#[test]
+fn a_once_rule_runs_on_its_first_passing_event_only() {
+    for frame_hz in [30.0, 60.0, 144.0] {
+        let mut app = world(frame_hz, DEFAULTS, &[game(), once_zone()]);
+        walk(&mut app, KeyCode::KeyW, 1.5, frame_hz);
+        assert_eq!(
+            score(&app),
+            0,
+            "{frame_hz} Hz: a false condition does not spend it"
+        );
+        walk(&mut app, KeyCode::KeyS, 1.5, frame_hz);
+        assert_eq!(score(&app), 1, "{frame_hz} Hz: runs once armed");
+        walk(&mut app, KeyCode::KeyW, 1.5, frame_hz);
+        walk(&mut app, KeyCode::KeyS, 1.5, frame_hz);
+        assert_eq!(score(&app), 1, "{frame_hz} Hz: never again");
+    }
+}
+
+#[test]
+fn restart_gives_a_once_rule_back() {
+    let rules = vec![{
+        let mut once = rule("Once", entered(json!({})), json!([add(1)]));
+        once["once"] = json!(true);
+        once
+    }];
+    let mut app = world(60.0, DEFAULTS, &[game(), zone(rules)]);
+    walk(&mut app, KeyCode::KeyW, 1.5, 60.0);
+    walk(&mut app, KeyCode::KeyS, 1.5, 60.0);
+    assert_eq!(score(&app), 1);
+    super::flow::restart(app.world_mut());
+    run(&mut app, 0.5, 60.0);
+    assert_eq!(score(&app), 0, "a new game");
+    walk(&mut app, KeyCode::KeyW, 1.5, 60.0);
+    assert_eq!(score(&app), 1, "once again in the new game");
+}
+
+#[test]
+fn a_once_that_is_not_on_or_off_skips_its_rule() {
+    let mut bad = rule("Bad", entered(json!({})), json!([add(1)]));
+    bad["once"] = json!("yes");
+    let mut app = world(
+        60.0,
+        DEFAULTS,
+        &[
+            game(),
+            zone(vec![
+                bad,
+                rule("Good", entered(json!({})), json!([add(10)])),
+            ]),
+        ],
+    );
+    walk(&mut app, KeyCode::KeyW, 1.5, 60.0);
+    assert_eq!(score(&app), 10);
+    assert_eq!(report(&app).len(), 1, "{:?}", report(&app));
+}

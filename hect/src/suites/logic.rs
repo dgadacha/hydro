@@ -93,6 +93,14 @@ pub fn tests() -> Vec<TestDef> {
             run: a_key_pauses_and_resumes_the_game,
         },
         TestDef {
+            id: "HECT-LOG-024",
+            suite: "logic",
+            title: "Trigger rules filtered by layer or tag run only for what matches, and a once rule runs once, at 30, 60 and 144 frames per second",
+            timeout_s: 60,
+            control: false,
+            run: trigger_filters_and_once,
+        },
+        TestDef {
             id: "HECT-TAG-001",
             suite: "logic",
             title: "An action on a tag reaches every tagged object and only them, at 30, 60 and 144 frames per second",
@@ -663,6 +671,39 @@ fn a_key_pauses_and_resumes_the_game(ctx: &mut Ctx) -> Result<(), Stop> {
             "paused, 3 presses",
             format!("paused {}, {} presses", paused(&lab), count(&lab)?),
         );
+    }
+    Ok(())
+}
+
+/// The player, on the player layer and tagged `hero`, walks through the
+/// zone and back. Its Enter rules: player layer +1, enemy layer +10, tag
+/// `hero` +100, tag `ghost` +1000, and a once rule +10000.
+fn trigger_filters_and_once(ctx: &mut Ctx) -> Result<(), Stop> {
+    for frame_hz in [30.0, 60.0, 144.0] {
+        let mut lab = Lab::open(ctx, "logic-trigger-filters", frame_hz)?;
+        lab.run(0.5);
+        lab.hold(&[KeyCode::KeyW], 1.5);
+        lab.run(0.5);
+        let total = score(&lab, TOTAL)?;
+        ctx.check(
+            &format!(
+                "{frame_hz} Hz: through once: the player layer, the hero tag and the once rule"
+            ),
+            total == 10101,
+            10101,
+            total,
+        );
+        lab.hold(&[KeyCode::KeyS], 1.5);
+        lab.run(0.5);
+        let total = score(&lab, TOTAL)?;
+        ctx.check(
+            &format!("{frame_hz} Hz: back through: the once rule does not run again"),
+            total == 10202,
+            10202,
+            total,
+        );
+        let errors = stats(&lab).errors;
+        ctx.check(&format!("{frame_hz} Hz: no error"), errors == 0, 0, errors);
     }
     Ok(())
 }

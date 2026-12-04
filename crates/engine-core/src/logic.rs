@@ -430,6 +430,10 @@ impl<'a> Checker<'a> {
             let rule_place = label.map_or(format!("Rule {}", index + 1), |name| {
                 format!("Rule “{name}”")
             });
+            if rule.get("once").is_some_and(|once| !once.is_boolean()) {
+                self.place = rule_place.clone();
+                self.report("Once is on or off.");
+            }
             if let Some(when) = rule.get("when") {
                 self.place = format!("{rule_place}, its event");
                 self.event(when);
@@ -527,6 +531,19 @@ impl<'a> Checker<'a> {
             return;
         }
         if id.starts_with("trigger.") {
+            // Filters on what crosses (ADR 0015).
+            if let Some(affects) = node.get("affects")
+                && serde_json::from_value::<crate::components::Affects>(affects.clone()).is_err()
+            {
+                self.report("Choose what the trigger reacts to: anything, the player or enemies.");
+            }
+            if let Some(tag) = node.get("tag")
+                && !tag
+                    .as_str()
+                    .is_some_and(|name| crate::tags::tag_problem(name).is_none())
+            {
+                self.report("Choose the tag of the objects the trigger reacts to.");
+            }
             let Some(source) = self.object_of(node.get("source"), "is the trigger") else {
                 return;
             };
@@ -1165,6 +1182,9 @@ pub fn links_from_rules(sheet: &Value) -> Option<BindingsData> {
             };
             if rule.get("if").is_some()
                 || rule.get("enabled") == Some(&Value::Bool(false))
+                || rule
+                    .get("once")
+                    .is_some_and(|once| once != &Value::Bool(false))
                 || when.get("op")? != "component.event"
                 || when.get("source")? != "self"
                 || action.get("op")? != "component.action"
@@ -1685,6 +1705,56 @@ mod tests {
             ]
         );
         assert_eq!(KEY_EVENT_STATES[0].0, "running", "the default comes first");
+    }
+
+    #[test]
+    fn trigger_filters_and_once_are_checked() {
+        let mut value = sheet(None, json!([]));
+        let mut rules = Vec::new();
+        for (number, (when, once)) in [
+            (json!({"op": "trigger.entered", "source": "self", "affects": "player", "tag": "key"}), json!(true)),
+            (json!({"op": "trigger.exited", "source": "self", "affects": "monsters"}), json!(false)),
+            (json!({"op": "trigger.entered", "source": "self", "tag": ""}), json!("yes")),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let mut rule = value["rules"][0].clone();
+            rule["id"] = json!(format!("0c000000-0000-4000-8000-00000000001{number}"));
+            rule["name"] = json!(format!("Zone {}", number + 1));
+            rule["when"] = when;
+            rule["once"] = once;
+            rules.push(rule);
+        }
+        value["rules"] = json!(rules);
+        validate_sheet(&value).unwrap();
+        let mut found = scene(value.clone());
+        found.objects[0].components.insert(
+            "Collider".into(),
+            json!({"shape": {"box": {"size": [1, 1, 1]}}, "sensor": true}),
+        );
+        assert_eq!(
+            messages(&found),
+            [
+                "Rule “Zone 2”, its event: Choose what the trigger reacts to: anything, the player or enemies.",
+                "Rule “Zone 3”: Once is on or off.",
+                "Rule “Zone 3”, its event: Choose the tag of the objects the trigger reacts to.",
+            ]
+        );
+
+        // A rule that runs once has no link form: as a link it would run
+        // every time.
+        let links: BindingsData = serde_json::from_value(json!({"links": [
+            {"component": "Interactable", "event": "interacted", "target": GAME,
+             "targetComponent": "Score", "action": "reset"},
+        ]}))
+        .unwrap();
+        let mut link = rules_from_links(Uuid::parse_str(DOOR).unwrap(), &links);
+        assert!(links_from_rules(&link).is_some());
+        link["rules"][0]["once"] = json!(true);
+        assert_eq!(links_from_rules(&link), None);
+        link["rules"][0]["once"] = json!(false);
+        assert!(links_from_rules(&link).is_some());
     }
 
     #[test]

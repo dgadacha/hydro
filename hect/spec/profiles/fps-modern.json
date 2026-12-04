@@ -208,6 +208,12 @@
       "requirement": "mandatory"
     },
     {
+      "id": "HECT-LOG-024",
+      "suite": "logic",
+      "title": "Trigger rules filtered by layer or tag run only for what matches, and a once rule runs once, at 30, 60 and 144 frames per second",
+      "requirement": "mandatory"
+    },
+    {
       "id": "HECT-TAG-001",
       "suite": "logic",
       "title": "An action on a tag reaches every tagged object and only them, at 30, 60 and 144 frames per second",
