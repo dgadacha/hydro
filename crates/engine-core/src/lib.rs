@@ -19,6 +19,7 @@ pub mod paths;
 pub mod prefab;
 pub mod project;
 pub mod scene;
+pub mod tags;
 pub mod values;
 
 pub use commands::{Outcome, SceneCommand};

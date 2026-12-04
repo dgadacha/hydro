@@ -340,3 +340,49 @@ fn a_copy_listens_to_its_own_trigger() {
     assert_eq!(counted(pads[0]), Some(serde_json::json!(1)));
     assert_eq!(counted(pads[1]), Some(serde_json::json!(0)));
 }
+
+#[test]
+fn an_action_on_a_tag_reaches_the_copies_spawned_since() {
+    let root = Uuid::from_u128(900);
+    let prefab = PrefabFile::from_json(&format!(
+        r#"{{"schemaVersion": 2, "objects": [
+        {{"id": "{root}", "name": "Crate", "components": {{
+            "Transform": {{}}, "Score": {{}}, "Tags": {{"names": ["crate"]}}}}}}]}}"#
+    ))
+    .unwrap();
+    let clock = object(62, "Clock", [0.0, 5.0, 0.0], r#","Timer":{"duration":1}"#);
+    let sheet = serde_json::json!({"schemaVersion": 1, "rules": [{
+        "id": "0b000000-0000-4000-8000-000000000001",
+        "when": {"op": "component.event", "source": id(62).to_string(), "component": "Timer", "event": "finished"},
+        "do": [{"op": "component.action", "target": {"tag": "crate"}, "component": "Score",
+                "action": "add", "parameters": {"amount": {"value": 1}}}],
+    }]});
+    let rules = object(
+        63,
+        "Rules",
+        [0.0, 5.0, 0.0],
+        &format!(r#","Logic":{sheet}"#),
+    );
+    let spawner = object(
+        SPAWNER,
+        "Spawner",
+        [0.0, 0.95, -8.0],
+        &format!(r#","Spawner":{{"prefab":"{PATH}","radius":1}}"#),
+    );
+    let mut app = world(60.0, "{}", &[spawner, clock, rules]);
+    app.world_mut()
+        .resource_mut::<PrefabCache>()
+        .insert(PATH, prefab);
+    ask(&mut app, SPAWNER, "Spawner", "spawn", Some(("count", 2.0)));
+    run(&mut app, 1.0, 60.0);
+    let scores: Vec<i64> = {
+        let world = app.world_mut();
+        let mut query = world.query::<(&Name, &Score)>();
+        query
+            .iter(world)
+            .filter(|(name, _)| name.as_str() == "Crate")
+            .map(|(_, score)| score.value())
+            .collect()
+    };
+    assert_eq!(scores, [1, 1]);
+}

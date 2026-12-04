@@ -339,9 +339,27 @@ Run on the final state:
 - HRGB: collect, check (0 problems) and render. D3-LEVEL-03 gets runtime and HECT evidence for Enter and Exit and stays PARTIAL (no once mode). D3-PLAY-11 (pickups) moves from NOT_IMPLEMENTED to PARTIAL on the runtime axis: nothing restores a pickup after a load.
 - `mkdocs build --strict`: no warning. No manual change: rules cannot be made in Studio yet.
 
+## Lot L3, fourth slice (2026-12-04): tags
+
+Decisions in `docs/adr/0011-tags.md`. Primitive P-TAGS, first part.
+
+- `engine-core` `tags`: a `Tags` component (`{"names": [...]}`) on any object, a prefab object too. A name is 1 to 64 characters without spaces at its ends, compared exactly; a broken shape refuses the file.
+- A rule's `component.action` may target a tag (`{"tag": "enemy"}`). The tag is resolved when the action runs: every object of the tag at that moment gets the request, inactive ones and Spawner copies included, in spawn order. An object of the tag without the component ignores it. That no object has the tag is not a problem. Such a rule has no link form.
+- `engine-runtime`: a `Tagged` component at spawn, with the spawn order. A switched-off `Tags` component gives no tags.
+- Out of this slice: sending a custom event to a tag, filtering triggers by tag, counting the objects of a tag, a Has Tag condition. Studio has no tag field yet (L4).
+
+Run on the final state:
+
+- `cargo fmt --all --check`: OK. `cargo clippy --workspace --all-targets --locked -- -D warnings`: clean. `cargo test --workspace --locked`: 314 passed, 0 failed (in `engine-core`: tags checked and read, a tag target checked without an object and with no link form, a prefab keeping tags and tag targets; in `engine-runtime`: an action on a tag reaches every object of the tag and only them, a tag resolved when the action runs (after a Wait, an object destroyed meanwhile gets nothing, one without the component ignores it), objects of a tag in spawn order, and in `spawner_tests` the copies spawned since are reached).
+- `scripts/build-studio.sh test`: 119 passed, 0 failed.
+- Studio self-test (release, final build): 142 of 142, at the first run.
+- HECT: core-3d 1.0.0 (frozen, unchanged) 14 PASS, 15 NOT_IMPLEMENTED; fps-modern 0.1.0 (draft) 43 PASS, 21 NOT_IMPLEMENTED. A first fps-modern run of the final build had HECT-REN-001 BLOCKED (macOS hid the player window while it drew); the profile run again passed it. New test on the `tags-wake` fixture: HECT-TAG-001 (the player enters a trigger, its rule wakes every hidden object of the tag and reaches a Spawner copy carrying it, at 30, 60 and 144 frames per second; an object without tags and one of another tag stay hidden). It was shown to fail when `wave-2` is read as `wave`; the code was put back.
+- HRGB: collect, check (0 problems) and render. D3-AI-11 (a trigger wakes a group) gets runtime evidence and HECT PARTIAL: tags and rules are not made in Studio yet.
+- `mkdocs build --strict`: no warning. No manual change: tags cannot be set in Studio yet.
+
 ## Next task
 
-Lot L2 delivered on 2026-12-04, and the first three slices of L3: logic sheets, their runtime, and the first adapters (above). Next in lot L3 of `docs/hrgb/ROADMAP.md`: the rest of the adapters (property set, solid collisions, layer filter), tags (P-TAGS) and game time (P-TIME). What follows is the task before the reset.
+Lot L2 delivered on 2026-12-04, and the first four slices of L3: logic sheets, their runtime, the first adapters and tags (above). Next in lot L3 of `docs/hrgb/ROADMAP.md`: game time (P-TIME), the rest of the tags (counting the objects of a tag, Has Tag, a custom event sent to a tag, triggers filtered by tag) and the rest of the adapters (property set, solid collisions, layer filter). What follows is the task before the reset.
 
 
 Empty 3D validated by the user on 2026-12-01. Phase 2 (`docs/PLAN.md`): game interface (P2a) done and tried by the user; end of game and restart (P2b) done and tried by the user; then INFERNO.

@@ -569,14 +569,26 @@ impl<'a> Checker<'a> {
         };
         match id {
             "component.action" => {
-                let Some(target) = self.object_of(node.get("target"), "acts") else {
-                    return;
-                };
                 let component = text(node, "component");
                 let action = text(node, "action");
-                if !target.components.contains_key(component) {
-                    self.report(format!("“{}” has no {}.", target.name, title(component)));
-                    return;
+                // A tag names the objects of the moment the action runs: no
+                // object of the scene has to have it or the component.
+                if let Some(tag) = node.get("target").and_then(|target| target.get("tag")) {
+                    match tag.as_str() {
+                        Some(name) if crate::tags::tag_problem(name).is_none() => {}
+                        _ => {
+                            self.report("Choose the tag of the objects that act.");
+                            return;
+                        }
+                    }
+                } else {
+                    let Some(target) = self.object_of(node.get("target"), "acts") else {
+                        return;
+                    };
+                    if !target.components.contains_key(component) {
+                        self.report(format!("“{}” has no {}.", target.name, title(component)));
+                        return;
+                    }
                 }
                 let Some(info) = catalog::component(component)
                     .and_then(|info| info.actions.iter().find(|a| a.id == action))
@@ -1470,6 +1482,61 @@ mod tests {
             validate_sheet(&twice)
                 .unwrap_err()
                 .contains("two events have the id")
+        );
+    }
+
+    #[test]
+    fn a_tag_target_is_checked_without_an_object_and_has_no_link_form() {
+        let act = |target: Value, component: &str, action: &str| {
+            json!({"op": "component.action", "target": target, "component": component,
+                   "action": action, "parameters": {}})
+        };
+        let value = sheet(
+            None,
+            json!([
+                act(json!({"tag": "enemy"}), "Transform", "activate"),
+                act(json!({"tag": "nobody has it"}), "Score", "reset"),
+                act(json!({"tag": ""}), "Transform", "activate"),
+                act(json!({"tag": 3}), "Transform", "activate"),
+                act(json!({"tag": "enemy"}), "Transform", "fly"),
+            ]),
+        );
+        validate_sheet(&value).unwrap();
+        assert_eq!(
+            messages(&scene(value.clone())),
+            [
+                "Rule “Open”, action 3: Choose the tag of the objects that act.",
+                "Rule “Open”, action 4: Choose the tag of the objects that act.",
+                "Rule “Open”, action 5: Transform has no action named “fly”.",
+            ]
+        );
+        let one = sheet(
+            None,
+            json!([act(json!({"tag": "enemy"}), "Transform", "activate")]),
+        );
+        assert_eq!(links_from_rules(&one), None, "a tag has no link form");
+    }
+
+    #[test]
+    fn a_prefab_keeps_the_tags_and_the_tag_targets_of_its_objects() {
+        use crate::PrefabFile;
+        let mut scene = scene(sheet(
+            None,
+            json!([{"op": "component.action", "target": {"tag": "lamp"}, "component": "Transform",
+                    "action": "activate", "parameters": {}}]),
+        ));
+        scene.objects[0].components.insert(
+            crate::tags::TAGS_COMPONENT.into(),
+            json!({"names": ["lamp"]}),
+        );
+        let (prefab, extraction) =
+            PrefabFile::from_scene(&scene, Uuid::parse_str(DOOR).unwrap()).unwrap();
+        assert!(extraction.cleared.is_empty());
+        let copy = prefab.instantiate(None, [0.0; 3]);
+        assert_eq!(copy[0].components["Tags"], json!({"names": ["lamp"]}));
+        assert_eq!(
+            copy[0].components["Logic"]["rules"][0]["do"][0]["target"],
+            json!({"tag": "lamp"})
         );
     }
 

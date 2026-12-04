@@ -1026,6 +1026,7 @@ pub fn validate_component(name: &str, value: &serde_json::Value) -> Result<(), S
         ColliderData::NAME => check::<ColliderData>(value),
         RigidBodyData::NAME => check::<RigidBodyData>(value),
         crate::logic::LOGIC_COMPONENT => crate::logic::validate_sheet(value),
+        crate::tags::TAGS_COMPONENT => crate::tags::validate_tags(value),
         _ => Ok(()),
     }
 }

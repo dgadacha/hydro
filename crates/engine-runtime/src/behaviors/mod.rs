@@ -19,6 +19,7 @@ pub mod logic;
 pub mod motor;
 pub mod nav;
 pub mod spawner;
+pub mod tags;
 pub mod world;
 
 #[cfg(test)]
@@ -44,6 +45,8 @@ mod logic_tests;
 #[cfg(test)]
 mod spawner_tests;
 #[cfg(test)]
+mod tags_tests;
+#[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod world_tests;
@@ -65,6 +68,7 @@ pub use interface::{Crosshair, InterfaceDrawingPlugin, InterfacePreview, UiText}
 pub use logic::{LogicReport, LogicSheet, LogicStats};
 pub use motor::{CharacterMotor, MotorSettings, PhysicsPose};
 pub use spawner::{PrefabCache, Spawned, Spawner};
+pub use tags::Tagged;
 pub use world::{
     Checkpoint, EnteredKillZone, KillZone, Layer, ReachedCheckpoint, RespawnPoint, Respawned,
 };

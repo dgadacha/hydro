@@ -82,6 +82,14 @@ pub fn tests() -> Vec<TestDef> {
             control: false,
             run: trigger_enter_and_exit_fire_once,
         },
+        TestDef {
+            id: "HECT-TAG-001",
+            suite: "logic",
+            title: "An action on a tag reaches every tagged object and only them, at 30, 60 and 144 frames per second",
+            timeout_s: 60,
+            control: false,
+            run: an_action_on_a_tag_reaches_only_its_objects,
+        },
     ]
 }
 
@@ -529,6 +537,63 @@ fn trigger_enter_and_exit_fire_once(ctx: &mut Ctx) -> Result<(), Stop> {
         step(&mut lab, "standing inside adds nothing", 23)?;
         let errors = stats(&lab).errors;
         ctx.check(&format!("{frame_hz} Hz: no error"), errors == 0, 0, errors);
+    }
+    Ok(())
+}
+
+/// The player enters the Alarm: its rule activates the tag `wave` and adds
+/// 1 to its scores. Two hidden objects of the tag and a Spawner copy that
+/// carries it are reached; an object without tags and one of `wave-2` are
+/// not.
+fn an_action_on_a_tag_reaches_only_its_objects(ctx: &mut Ctx) -> Result<(), Stop> {
+    const MEMBERS: [(u128, &str, bool); 4] = [
+        (40, "Wave A", true),
+        (41, "Wave B", true),
+        (42, "Bystander", false),
+        (43, "Next wave", false),
+    ];
+    for frame_hz in [30.0, 60.0, 144.0] {
+        let mut lab = Lab::open(ctx, "tags-wake", frame_hz)?;
+        lab.run(0.5);
+        let copies = |lab: &mut Lab| -> Vec<i64> {
+            let world = lab.app.world_mut();
+            let mut query = world.query::<(&Name, &Score)>();
+            query
+                .iter(world)
+                .filter(|(name, _)| name.as_str() == "Late")
+                .map(|(_, score)| score.value())
+                .collect()
+        };
+        let before = copies(&mut lab);
+        ctx.check(
+            &format!("{frame_hz} Hz: the Spawner made its copy"),
+            before == [0],
+            "[0]",
+            format!("{before:?}"),
+        );
+        lab.hold(&[KeyCode::KeyW], 1.5);
+        lab.run(0.5);
+        for (n, name, reached) in MEMBERS {
+            let shown = *lab.get::<Visibility>(n)? != Visibility::Hidden;
+            let total = score(&lab, n)?;
+            let expected = i64::from(reached);
+            ctx.check(
+                &format!(
+                    "{frame_hz} Hz: {name} {}",
+                    if reached { "wakes" } else { "stays hidden" }
+                ),
+                shown == reached && total == expected,
+                format!("shown {reached}, score {expected}"),
+                format!("shown {shown}, score {total}"),
+            );
+        }
+        let after = copies(&mut lab);
+        ctx.check(
+            &format!("{frame_hz} Hz: the copy spawned since is reached"),
+            after == [1],
+            "[1]",
+            format!("{after:?}"),
+        );
     }
     Ok(())
 }

@@ -202,6 +202,12 @@
       "requirement": "mandatory"
     },
     {
+      "id": "HECT-TAG-001",
+      "suite": "logic",
+      "title": "An action on a tag reaches every tagged object and only them, at 30, 60 and 144 frames per second",
+      "requirement": "mandatory"
+    },
+    {
       "id": "HECT-AST-010",
       "suite": "assets",
       "title": "A renamed asset keeps the objects and prefabs that use it",

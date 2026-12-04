@@ -2720,9 +2720,12 @@
    "id": "D3-AI-11",
    "R": {
     "status": "PARTIAL",
-    "note": "Spawner Spawn action on a link.",
+    "note": "Spawner Spawn action on a link or a rule; a rule's action on a tag reaches every object of the tag, hidden ones woken and Spawner copies reached, and only them.",
     "evidence": [
-     "cargo:engine_runtime::behaviors::spawner_tests::spawn_creates_copies_around_the_spawner_that_chase_the_player"
+     "cargo:engine_runtime::behaviors::spawner_tests::spawn_creates_copies_around_the_spawner_that_chase_the_player",
+     "cargo:engine_runtime::behaviors::tags_tests::an_action_on_a_tag_reaches_every_object_of_the_tag_and_only_them",
+     "cargo:engine_runtime::behaviors::tags_tests::a_tag_is_resolved_when_the_action_runs",
+     "cargo:engine_runtime::behaviors::spawner_tests::an_action_on_a_tag_reaches_the_copies_spawned_since"
     ]
    },
    "S": {
@@ -2743,9 +2746,11 @@
     ]
    },
    "T": {
-    "status": "NOT_IMPLEMENTED",
-    "note": "No HECT test yet.",
-    "evidence": []
+    "status": "PARTIAL",
+    "note": "A trigger wakes every hidden object of a tag and reaches a Spawner copy carrying it, and only them, at 3 frame rates. Tags and rules cannot be made in Studio yet.",
+    "evidence": [
+     "hect:HECT-TAG-001"
+    ]
    },
    "primitives": [
     "P-TAGS",
@@ -2753,7 +2758,7 @@
    ],
    "lot": "L5",
    "priority": "P1",
-   "gap": "No group activation by tag.",
+   "gap": "Tags and rules are written in the scene file: no tag field or rule editor in Studio (L4).",
    "studio": "Activate by tag.",
    "mode": "no-code",
    "acceptance": "A trigger wakes every enemy of a group, and only it.",

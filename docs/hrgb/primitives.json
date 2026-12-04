@@ -35,7 +35,7 @@
    "why_not_existing": "A link targets one object; nothing addresses all the lights of a room or counts the enemies left.",
    "uses_outside_reference": ["Switch off every lamp of a house at once", "Count the remaining enemies of an arena game"],
    "studio": "Tags field on every object; tag picker in rules.",
-   "hect": ["HECT-TAG-001 an action on a tag reaches every tagged object and only them"]},
+   "hect": ["HECT-TAG-001 An action on a tag reaches every tagged object and only them, at 30, 60 and 144 frames per second"]},
   {"id": "P-TIME", "title": "Game time: pause, time scale, game and real time", "lot": "L3", "depends_on": ["P-LOGIC-RUNTIME"],
    "why_not_existing": "Studio can pause Play, but a game cannot pause itself for a menu or slow time down.",
    "uses_outside_reference": ["A pause menu in any game", "Slow motion in a sports replay"],

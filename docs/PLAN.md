@@ -25,7 +25,9 @@ L3 has started on 2026-12-04 with its first slice, the format of logic sheets (A
 
 The second slice of L3 (ADR 0009) runs the rules in Play (the exported game uses the same runtime, not yet tried with rules): a stable order, Wait in game time cancelled with its owner, custom events without payload, a per-frame limit that cuts loops, and run-time errors that stop only their rule. Studio does not show rules yet (L4). HECT tests LOG-010, 012 and 013.
 
-The third slice of L3 (ADR 0010) adds the first adapters: On Start, Trigger Enter and Exit (once each per crossing), and operations marked unavailable, reported and skipped (Play Sound, no audio yet). HECT tests LOG-021 and 022. Next in L3: the rest of the adapters, tags and game time.
+The third slice of L3 (ADR 0010) adds the first adapters: On Start, Trigger Enter and Exit (once each per crossing), and operations marked unavailable, reported and skipped (Play Sound, no audio yet). HECT tests LOG-021 and 022.
+
+The fourth slice of L3 (ADR 0011) adds tags: a `Tags` component, and rule actions on a tag that reach every object of the tag when they run, hidden objects and Spawner copies included. HECT test TAG-001. Next in L3: game time, the rest of the tags (counting, Has Tag, events to a tag, triggers filtered by tag) and the rest of the adapters.
 
 ## Strategy since 2026-12-01: one template at a time
 

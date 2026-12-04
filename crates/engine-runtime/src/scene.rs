@@ -472,6 +472,14 @@ pub fn spawn_scene(world: &mut World, scene: &SceneFile) -> Vec<Entity> {
         if active && let Some(crosshair) = object.enabled_component::<CrosshairData>() {
             world.entity_mut(entity).insert(Crosshair::new(&crosshair));
         }
+        // Switched off, tags are not there while the game runs.
+        if let Some(tags) = object
+            .components
+            .get(engine_core::tags::TAGS_COMPONENT)
+            .filter(|tags| engine_core::components::is_enabled(tags))
+        {
+            crate::behaviors::tags::insert_tags(world, entity, tags);
+        }
         if let Some(sheet) = object.components.get(engine_core::logic::LOGIC_COMPONENT) {
             let index = world.resource::<ObjectIndex>().by_id.clone();
             crate::behaviors::logic::insert_sheet(
@@ -699,7 +707,8 @@ mod tests {
         let scene = SceneFile::from_json(
             r#"{"schemaVersion": 2, "id": "scene-rules", "name": "Rules", "objects": [
                 {"id": "00000000-0000-4000-8000-000000000001", "name": "Door", "parent": null, "active": true,
-                 "components": {"Transform": {}, "Logic": {"schemaVersion": 1, "rules": []}}}]}"#,
+                 "components": {"Transform": {}, "Tags": {"names": ["door"]},
+                                "Logic": {"schemaVersion": 1, "rules": []}}}]}"#,
         )
         .unwrap();
         let entities = spawn_scene(app.world_mut(), &scene);
@@ -708,6 +717,11 @@ mod tests {
             app.world()
                 .get::<crate::behaviors::LogicSheet>(entities[0])
                 .is_some()
+        );
+        assert!(
+            app.world()
+                .get::<crate::behaviors::Tagged>(entities[0])
+                .is_some_and(|tags| tags.has("door"))
         );
     }
 

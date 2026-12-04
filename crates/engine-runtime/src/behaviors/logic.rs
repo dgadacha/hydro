@@ -77,10 +77,18 @@ pub struct TriggerTouch {
 #[derive(Component, Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct TriggerSource;
 
+/// Whom an action asks.
+#[derive(Debug, Clone, PartialEq)]
+enum Target {
+    One(Entity),
+    /// Every object of the tag when the action runs (ADR 0011).
+    Tag(String),
+}
+
 #[derive(Debug, Clone, PartialEq)]
 enum Step {
     Behavior {
-        target: Entity,
+        target: Target,
         component: String,
         action: String,
         parameters: BTreeMap<String, Value>,
@@ -352,7 +360,14 @@ fn compile(
         .map(|step| {
             Ok(match step.get("op").and_then(Value::as_str) {
                 Some("component.action") => Step::Behavior {
-                    target: resolve(step.get("target")).ok_or_else(missing)?,
+                    target: match step
+                        .get("target")
+                        .and_then(|target| target.get("tag"))
+                        .and_then(Value::as_str)
+                    {
+                        Some(tag) => Target::Tag(tag.to_owned()),
+                        None => Target::One(resolve(step.get("target")).ok_or_else(missing)?),
+                    },
                     component: text(step, "component"),
                     action: text(step, "action"),
                     parameters: step
@@ -476,6 +491,8 @@ struct Frame<'a, 'w> {
     stats: &'a mut LogicStats,
     report: &'a mut LogicReport,
     queue: VecDeque<Sent>,
+    /// The objects of each tag, in spawn order.
+    tags: BTreeMap<String, Vec<Entity>>,
     runs: usize,
     /// The rules already reported this frame as cut.
     cut: Vec<(Entity, usize)>,
@@ -557,12 +574,22 @@ impl Frame<'_, '_> {
                     })
                     .collect::<Result<BTreeMap<_, _>, String>>()
                     .map(|parameters| {
-                        self.requests.write(ActionRequest {
-                            target: *target,
-                            component: component.clone(),
-                            action: action.clone(),
-                            parameters,
-                        });
+                        let one;
+                        let targets: &[Entity] = match target {
+                            Target::One(entity) => {
+                                one = [*entity];
+                                &one
+                            }
+                            Target::Tag(tag) => self.tags.get(tag).map_or(&[], Vec::as_slice),
+                        };
+                        for &target in targets {
+                            self.requests.write(ActionRequest {
+                                target,
+                                component: component.clone(),
+                                action: action.clone(),
+                                parameters: parameters.clone(),
+                            });
+                        }
                     }),
                 Step::Set { variable, value } => sheet
                     .values
@@ -638,6 +665,7 @@ fn run_rules(
     mut events: MessageReader<BehaviorEvent>,
     mut touches: MessageReader<TriggerTouch>,
     mut sheets: Query<&mut LogicSheet>,
+    tagged: Query<(Entity, &super::tags::Tagged)>,
     mut requests: MessageWriter<ActionRequest>,
     mut stats: ResMut<LogicStats>,
     mut report: ResMut<LogicReport>,
@@ -655,6 +683,7 @@ fn run_rules(
         stats: &mut stats,
         report: &mut report,
         queue: VecDeque::new(),
+        tags: super::tags::by_tag(tagged.iter()),
         runs: 0,
         cut: Vec::new(),
     };
