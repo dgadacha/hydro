@@ -49,6 +49,8 @@ mod tags_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod time_tests;
+#[cfg(test)]
 mod world_tests;
 
 use bevy::prelude::*;

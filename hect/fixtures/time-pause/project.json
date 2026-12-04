@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "name": "HECT Time Pause",
+  "mainScene": "scenes/Main.scene.json",
+  "madeWithHydro": false
+}

@@ -27,7 +27,9 @@ The second slice of L3 (ADR 0009) runs the rules in Play (the exported game uses
 
 The third slice of L3 (ADR 0010) adds the first adapters: On Start, Trigger Enter and Exit (once each per crossing), and operations marked unavailable, reported and skipped (Play Sound, no audio yet). HECT tests LOG-021 and 022.
 
-The fourth slice of L3 (ADR 0011) adds tags: a `Tags` component, and rule actions on a tag that reach every object of the tag when they run, hidden objects and Spawner copies included. HECT test TAG-001. Next in L3: game time, the rest of the tags (counting, Has Tag, events to a tag, triggers filtered by tag) and the rest of the adapters.
+The fourth slice of L3 (ADR 0011) adds tags: a `Tags` component, and rule actions on a tag that reach every object of the tag when they run, hidden objects and Spawner copies included. HECT test TAG-001.
+
+The fifth slice of L3 (ADR 0012) adds game time: Pause Game, Resume Game and Set Time Scale on Game Flow, and real-time timers that go on while the game is paused. HECT tests TIM-003 and 004. Next in L3: key events and the rest of the adapters, the rest of the tags, real-time Waits.
 
 ## Strategy since 2026-12-01: one template at a time
 

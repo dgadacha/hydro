@@ -42,7 +42,7 @@ An event can have as many links as you need. They run **from top to bottom**.
 | Checkpoint | On Reached | |
 | Spawner | On Spawned | Spawn |
 | Animator | On Finished | Attack, Hit, Die |
-| Game Flow | | End Game, Restart |
+| Game Flow | | Pause Game, Resume Game, Set Time Scale, End Game, Restart |
 | UI Text | | Show, Hide |
 | Any object (on its Transform) | | Activate, Deactivate |
 

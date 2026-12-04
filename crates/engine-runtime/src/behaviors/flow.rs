@@ -6,6 +6,10 @@
 //! itself: a restart delay keeps running while the game is ended, and
 //! stops while Studio pauses.
 //!
+//! Pause Game freezes the game the same way, with its own flag: Resume
+//! lifts it, not End Game, and neither touches Studio's Pause. Set Time
+//! Scale speeds game time up or slows it down (ADR 0012).
+//!
 //! Restart rebuilds the scene from the scene document, with the same ids,
 //! once its delay is over. The request belongs to the world, not to the
 //! object that asked: it happens even if that object was destroyed.
@@ -23,12 +27,32 @@ use crate::scene::{SceneDocument, respawn_scene};
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct GameFlow;
 
+/// Lowest and highest time scale a game can ask for.
+pub const TIME_SCALE_RANGE: (f32, f32) = (0.1, 4.0);
+
 /// Where the game stands, for the whole world.
-#[derive(Resource, Debug, Clone, Copy, Default, PartialEq)]
+#[derive(Resource, Debug, Clone, Copy, PartialEq)]
 pub struct GameFlowState {
     ended: bool,
     /// Seconds of game time before the scene starts again.
     restart_in: Option<f32>,
+    paused: bool,
+    /// Pause Game was asked: it takes effect at the end of the next fixed
+    /// step, so that what was asked with it happens.
+    pause_asked: bool,
+    time_scale: f32,
+}
+
+impl Default for GameFlowState {
+    fn default() -> Self {
+        Self {
+            ended: false,
+            restart_in: None,
+            paused: false,
+            pause_asked: false,
+            time_scale: 1.0,
+        }
+    }
 }
 
 impl GameFlowState {
@@ -36,14 +60,23 @@ impl GameFlowState {
         self.ended
     }
 
+    /// The game paused itself (not Studio's Pause).
+    pub fn is_paused(&self) -> bool {
+        self.paused
+    }
+
+    pub fn time_scale(&self) -> f32 {
+        self.time_scale
+    }
+
     pub fn restart_in(&self) -> Option<f32> {
         self.restart_in
     }
 }
 
-/// True while the game has not been ended.
+/// True while the game has been neither ended nor paused.
 pub fn game_runs(state: Option<Res<GameFlowState>>) -> bool {
-    state.is_none_or(|state| !state.ended)
+    state.is_none_or(|state| !state.ended && !state.paused)
 }
 
 pub struct GameFlowPlugin;
@@ -63,10 +96,15 @@ impl Plugin for GameFlowPlugin {
             // End Game at a fixed step, with the other actions of the
             // step: what is asked along with it still happens.
             .add_systems(FixedUpdate, run_end_requests)
+            // Pause takes effect at the end of a fixed step.
+            .add_systems(FixedLast, apply_pause)
             // Restart every frame: the fixed steps stop once the game is
             // ended. Before PostUpdate, where Rapier forgets the bodies of
             // a scene that was just replaced.
-            .add_systems(Update, (run_restart_requests, restart_when_due).chain());
+            .add_systems(
+                Update,
+                (run_time_requests, run_restart_requests, restart_when_due).chain(),
+            );
     }
 }
 
@@ -79,6 +117,49 @@ fn run_end_requests(
         if request.is(GameFlowData::NAME, "end") && flows.contains(request.target) {
             state.ended = true;
         }
+    }
+}
+
+/// Pause, Resume and Set Time Scale, every frame and in the order asked:
+/// Resume must work while no fixed step runs.
+fn run_time_requests(
+    mut requests: MessageReader<ActionRequest>,
+    flows: Query<(), With<GameFlow>>,
+    mut state: ResMut<GameFlowState>,
+    mut time: ResMut<Time<Virtual>>,
+) {
+    for request in requests.read() {
+        if request.component != GameFlowData::NAME || !flows.contains(request.target) {
+            continue;
+        }
+        match request.action.as_str() {
+            "pause" => state.pause_asked = true,
+            "resume" => {
+                state.pause_asked = false;
+                state.paused = false;
+            }
+            "setTimeScale" => {
+                if let Some(scale) = request.number("scale").filter(|scale| scale.is_finite()) {
+                    let (low, high) = TIME_SCALE_RANGE;
+                    state.time_scale = scale.clamp(low, high);
+                    set_time_scale(&mut time, state.time_scale);
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Game time goes `scale` times as fast. The catch-up limit applies to
+/// the scaled time: a frame never runs more than its fixed steps.
+fn set_time_scale(time: &mut Time<Virtual>, scale: f32) {
+    time.set_relative_speed(scale);
+}
+
+fn apply_pause(mut state: ResMut<GameFlowState>) {
+    if state.pause_asked {
+        state.pause_asked = false;
+        state.paused = true;
     }
 }
 
@@ -121,6 +202,9 @@ fn restart_when_due(world: &mut World) {
 /// Replaces every object by the scene as it was loaded, and lifts the end.
 pub fn restart(world: &mut World) {
     *world.resource_mut::<GameFlowState>() = GameFlowState::default();
+    if let Some(mut time) = world.get_resource_mut::<Time<Virtual>>() {
+        set_time_scale(&mut time, 1.0);
+    }
     let Some(document) = world.get_resource::<SceneDocument>().cloned() else {
         warn!("Restart: no scene to start again");
         return;

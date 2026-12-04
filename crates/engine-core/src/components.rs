@@ -596,7 +596,19 @@ pub enum TimerMode {
     Elapsed,
 }
 
-/// Counts game time and says once when it is done.
+/// Which time a Timer counts (ADR 0012).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum TimerClock {
+    /// Game time: stops while the game is paused or ended, follows the
+    /// time scale.
+    #[default]
+    Game,
+    /// Real time: goes on while the game is paused, ended or slowed down.
+    Real,
+}
+
+/// Counts time and says once when it is done.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct TimerData {
@@ -605,6 +617,8 @@ pub struct TimerData {
     pub mode: TimerMode,
     /// Starts counting when the game starts.
     pub auto_start: bool,
+    /// Game time or real time.
+    pub clock: TimerClock,
 }
 
 impl Default for TimerData {
@@ -613,6 +627,7 @@ impl Default for TimerData {
             duration: 60.0,
             mode: TimerMode::default(),
             auto_start: true,
+            clock: TimerClock::Game,
         }
     }
 }

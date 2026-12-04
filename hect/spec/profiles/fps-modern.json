@@ -208,6 +208,18 @@
       "requirement": "mandatory"
     },
     {
+      "id": "HECT-TIM-003",
+      "suite": "core",
+      "title": "A paused game stops game timers and Waits and keeps real-time ones, at 30, 60 and 144 frames per second",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-TIM-004",
+      "suite": "core",
+      "title": "The time scale slows game time and never runs more than 4 fixed steps a frame",
+      "requirement": "mandatory"
+    },
+    {
       "id": "HECT-AST-010",
       "suite": "assets",
       "title": "A renamed asset keeps the objects and prefabs that use it",

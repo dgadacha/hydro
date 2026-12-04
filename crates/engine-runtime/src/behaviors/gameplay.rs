@@ -3,7 +3,9 @@
 
 use bevy::prelude::*;
 use bevy_rapier3d::prelude::*;
-use engine_core::components::{InteractMode, InteractableData, ScoreData, TimerData, TimerMode};
+use engine_core::components::{
+    InteractMode, InteractableData, ScoreData, TimerClock, TimerData, TimerMode,
+};
 
 use super::bindings::{ActionRequest, BehaviorEvent};
 use super::input::{MoveIntent, PlayerInput};
@@ -46,6 +48,7 @@ impl Score {
 pub struct GameTimer {
     pub duration: f32,
     pub mode: TimerMode,
+    pub clock: TimerClock,
     running: bool,
     elapsed: f32,
     finished: bool,
@@ -56,6 +59,7 @@ impl GameTimer {
         Self {
             duration: data.duration,
             mode: data.mode,
+            clock: data.clock,
             running: data.auto_start,
             elapsed: 0.0,
             finished: false,
@@ -152,7 +156,10 @@ impl Plugin for GameplayPlugin {
                 press_interactables,
                 walk_into_interactables.after(PhysicsSet::Writeback),
             ),
-        );
+        )
+        // Real-time timers count every frame: they go on while the game is
+        // paused or ended (ADR 0012).
+        .add_systems(Update, run_real_timers);
     }
 }
 
@@ -214,6 +221,42 @@ fn run_interactable_actions(
 
 fn run_timers(
     time: Res<Time>,
+    requests: MessageReader<ActionRequest>,
+    timers: Query<(Entity, &mut GameTimer)>,
+    events: MessageWriter<BehaviorEvent>,
+) {
+    count_timers(
+        TimerClock::Game,
+        time.delta_secs(),
+        requests,
+        timers,
+        events,
+    );
+}
+
+/// Real time, stopped while Studio pauses and during the splash (game time
+/// itself is paused then). A long frame counts as the catch-up limit.
+fn run_real_timers(
+    real: Res<Time<bevy::time::Real>>,
+    game: Res<Time<Virtual>>,
+    requests: MessageReader<ActionRequest>,
+    timers: Query<(Entity, &mut GameTimer)>,
+    events: MessageWriter<BehaviorEvent>,
+) {
+    let delta = if game.is_paused() {
+        0.0
+    } else {
+        real.delta()
+            .min(crate::simulation::max_frame_delta())
+            .as_secs_f32()
+    };
+    count_timers(TimerClock::Real, delta, requests, timers, events);
+}
+
+/// Start, Stop and Reset, then counting, for the timers of one clock.
+fn count_timers(
+    clock: TimerClock,
+    delta: f32,
     mut requests: MessageReader<ActionRequest>,
     mut timers: Query<(Entity, &mut GameTimer)>,
     mut events: MessageWriter<BehaviorEvent>,
@@ -225,6 +268,9 @@ fn run_timers(
         let Ok((_, mut timer)) = timers.get_mut(request.target) else {
             continue;
         };
+        if timer.clock != clock {
+            continue;
+        }
         match request.action.as_str() {
             // A finished timer needs a Reset before it runs again.
             "start" => timer.running = !timer.finished,
@@ -237,9 +283,8 @@ fn run_timers(
             _ => {}
         }
     }
-    let delta = time.delta_secs();
     for (entity, mut timer) in &mut timers {
-        if !timer.running {
+        if !timer.running || timer.clock != clock {
             continue;
         }
         timer.elapsed += delta;

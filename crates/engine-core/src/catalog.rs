@@ -1453,6 +1453,14 @@ fn timer() -> ComponentInfo {
             .help("Countdown shows the time left. Elapsed shows the time gone by."),
             field(&["autoStart"], "Auto Start", FieldKind::Bool)
                 .help("Starts counting when the game starts."),
+            field(
+                &["clock"],
+                "Clock",
+                FieldKind::Choice {
+                    options: vec![choice("game", "Game Time"), choice("real", "Real Time")],
+                },
+            )
+            .help("Game Time stops while the game is paused or ended and follows the time scale. Real Time goes on, for example to resume a paused game after a few seconds."),
         ],
         live: vec![
             LiveInfo {
@@ -1485,7 +1493,7 @@ fn timer() -> ComponentInfo {
             TimerData::NAME,
             "Timer",
             "Gameplay",
-            "Counts game time and says once when it is done.",
+            "Counts time and says once when it is done.",
             to_value(&TimerData::default()),
         )
     }
@@ -1726,6 +1734,24 @@ fn game_flow() -> ComponentInfo {
             },
         ],
         actions: vec![
+            signal(
+                "pause",
+                "Pause Game",
+                "Freezes the game as End Game does, until Resume Game. Only real-time timers and a restart go on.",
+            ),
+            signal("resume", "Resume Game", "Lifts Pause Game. End Game stays."),
+            SignalInfo {
+                parameters: vec![ParameterInfo {
+                    name: "scale",
+                    label: "Scale",
+                    kind: ValueType::Float,
+                }],
+                ..signal(
+                    "setTimeScale",
+                    "Set Time Scale",
+                    "Game time goes Scale times as fast: 0.5 for slow motion, 1 for normal, up to 4. Real-time timers are not affected; Restart sets it back to 1.",
+                )
+            },
             signal(
                 "end",
                 "End Game",

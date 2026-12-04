@@ -7,7 +7,7 @@
 | Command | Shortcut | Effect |
 | --- | --- | --- |
 | **Play** | ⌘R | Runs the game in the viewport |
-| **Pause** | ⌃⌘Y | Freezes the game; Play (then called **Resume**) continues it |
+| **Pause** | ⌃⌘Y | Freezes the game; Play (then called **Resume**) continues it. It is not the game's own Pause Game ([Game Flow](../gameplay/game-flow.md)): each has its own resume. |
 | **Stop** | ⌘. | Stops the game and returns to editing |
 
 While the game runs, the window title shows "Playing" and the viewport has a colored frame around it.

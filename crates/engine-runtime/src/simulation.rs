@@ -40,7 +40,8 @@ impl Plugin for SimulationPlugin {
     }
 }
 
-fn max_frame_delta() -> Duration {
+/// The longest frame whose game time is kept whole.
+pub(crate) fn max_frame_delta() -> Duration {
     Duration::from_secs_f64(f64::from(MAX_CATCH_UP_TICKS) / FIXED_HZ)
 }
 

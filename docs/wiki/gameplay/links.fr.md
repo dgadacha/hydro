@@ -42,7 +42,7 @@ Un événement peut avoir autant de liaisons que nécessaire. Elles tournent **d
 | Checkpoint | On Reached | |
 | Spawner | On Spawned | Spawn |
 | Animator | On Finished | Attack, Hit, Die |
-| Game Flow | | End Game, Restart |
+| Game Flow | | Pause Game, Resume Game, Set Time Scale, End Game, Restart |
 | UI Text | | Show, Hide |
 | Tout objet (sur son Transform) | | Activate, Deactivate |
 

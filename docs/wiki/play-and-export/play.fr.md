@@ -7,7 +7,7 @@
 | Commande | Raccourci | Effet |
 | --- | --- | --- |
 | **Play** | ⌘R | Lance le jeu dans le viewport |
-| **Pause** | ⌃⌘Y | Fige le jeu ; Play (alors nommé **Resume**) le reprend |
+| **Pause** | ⌃⌘Y | Fige le jeu ; Play (alors nommé **Resume**) le reprend. Ce n'est pas le Pause Game du jeu lui-même ([Game Flow](../gameplay/game-flow.fr.md)) : chacun a sa reprise. |
 | **Stop** | ⌘. | Arrête le jeu et revient à l'édition |
 
 Pendant le jeu, le titre de la fenêtre indique « Playing » et le viewport est entouré d'un cadre de couleur.

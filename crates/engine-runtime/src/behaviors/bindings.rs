@@ -127,6 +127,9 @@ pub const ACTIONS: &[(&str, &str)] = &[
     ("Transform", "deactivate"),
     ("GameFlow", "end"),
     ("GameFlow", "restart"),
+    ("GameFlow", "pause"),
+    ("GameFlow", "resume"),
+    ("GameFlow", "setTimeScale"),
     ("UIText", "show"),
     ("UIText", "hide"),
 ];

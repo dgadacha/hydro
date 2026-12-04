@@ -1,0 +1,136 @@
+{
+  "schemaVersion": 2,
+  "id": "scene-time-scale",
+  "name": "Main",
+  "objects": [
+    {
+      "id": "00000000-0000-4000-8000-00000000000a",
+      "name": "Floor",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            -0.5,
+            0
+          ]
+        },
+        "Collider": {
+          "shape": {
+            "box": {
+              "size": [
+                200,
+                1,
+                200
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Player",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            0.95,
+            0
+          ]
+        },
+        "CharacterMotor": {},
+        "Collider": {
+          "shape": {
+            "capsule": {
+              "height": 1.8,
+              "radius": 0.35
+            }
+          }
+        },
+        "PlayerInput": {}
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000035",
+      "name": "Game clock",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            5,
+            0
+          ]
+        },
+        "Timer": {
+          "duration": 1
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000036",
+      "name": "Real clock",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            5,
+            0
+          ]
+        },
+        "Timer": {
+          "duration": 1,
+          "clock": "real"
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000032",
+      "name": "Game",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Transform": {
+          "position": [
+            0,
+            5,
+            0
+          ]
+        },
+        "GameFlow": {},
+        "Logic": {
+          "schemaVersion": 1,
+          "rules": [
+            {
+              "id": "0b000000-0000-4000-8000-000000000001",
+              "name": "Slow motion",
+              "when": {
+                "op": "object.started"
+              },
+              "do": [
+                {
+                  "op": "component.action",
+                  "target": "self",
+                  "component": "GameFlow",
+                  "action": "setTimeScale",
+                  "parameters": {
+                    "scale": {
+                      "value": 0.5
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

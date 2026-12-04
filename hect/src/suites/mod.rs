@@ -7,6 +7,7 @@ pub mod core;
 pub mod identity;
 pub mod logic;
 pub mod play;
+pub mod time;
 pub mod world;
 
 use crate::model::TestDef;
@@ -15,6 +16,7 @@ use crate::model::TestDef;
 pub fn registry() -> Vec<TestDef> {
     let mut tests = Vec::new();
     tests.extend(core::tests());
+    tests.extend(time::tests());
     tests.extend(play::tests());
     tests.extend(world::tests());
     tests.extend(identity::tests());

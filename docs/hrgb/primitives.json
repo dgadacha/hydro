@@ -40,7 +40,7 @@
    "why_not_existing": "Studio can pause Play, but a game cannot pause itself for a menu or slow time down.",
    "uses_outside_reference": ["A pause menu in any game", "Slow motion in a sports replay"],
    "studio": "Pause Game and Set Time Scale actions; timers choose game or real time.",
-   "hect": ["HECT-TIM-003 a paused game stops game timers and keeps real-time ones"]},
+   "hect": ["HECT-TIM-003 A paused game stops game timers and Waits and keeps real-time ones, at 30, 60 and 144 frames per second", "HECT-TIM-004 The time scale slows game time and never runs more than 4 fixed steps a frame"]},
   {"id": "P-LOGIC-STUDIO", "title": "Rule editor and Logic debugger", "lot": "L4", "depends_on": ["P-LOGIC-ADAPTERS"],
    "why_not_existing": "The inspector only lists links; there is no sheet editor, no variable view and no trace of what ran.",
    "uses_outside_reference": ["A teacher builds a quiz without code", "A level designer debugs why a gate stays shut"],

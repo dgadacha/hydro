@@ -6,11 +6,16 @@
    "id": "D3-CORE-01",
    "R": {
     "status": "PARTIAL",
-    "note": "Fixed 60 Hz step with interpolation, at most 4 steps per frame; no time scale and no pause a game can ask for.",
+    "note": "Fixed 60 Hz step with interpolation, at most 4 steps per frame, whatever the time scale. A game pauses and resumes itself (Game Flow), sets a time scale between 0.1 and 4, and has real-time timers that go on while it is paused. No key event resumes it yet.",
     "evidence": [
      "cargo:engine_runtime::simulation::tests::one_fixed_tick_per_60_hz_frame",
      "cargo:engine_runtime::simulation::tests::slow_frames_run_at_most_four_ticks",
-     "cargo:engine_runtime::behaviors::tests::drawing_more_often_than_simulating_does_not_change_the_simulation"
+     "cargo:engine_runtime::behaviors::tests::drawing_more_often_than_simulating_does_not_change_the_simulation",
+     "cargo:engine_runtime::behaviors::time_tests::a_paused_game_stops_game_timers_and_keeps_real_time_ones",
+     "cargo:engine_runtime::behaviors::time_tests::what_is_asked_with_pause_still_happens_and_pause_then_resume_runs_on",
+     "cargo:engine_runtime::behaviors::time_tests::pause_end_and_studio_pause_are_lifted_each_by_its_own_resume",
+     "cargo:engine_runtime::behaviors::time_tests::the_time_scale_slows_and_speeds_game_time_only",
+     "cargo:engine_runtime::behaviors::time_tests::a_fast_time_scale_never_runs_more_than_four_steps_a_frame"
     ]
    },
    "S": {
@@ -35,10 +40,12 @@
    },
    "T": {
     "status": "PARTIAL",
-    "note": "Fixed steps measured at 30, 60 and 144 fps, and slow frames capped. No pause in a game yet.",
+    "note": "Fixed steps measured at 30, 60 and 144 fps, and slow frames capped. A paused game stops game timers and Waits and keeps real-time ones; the time scale slows game time within the step cap. No key pauses the game yet.",
     "evidence": [
      "hect:HECT-TIM-001",
-     "hect:HECT-TIM-002"
+     "hect:HECT-TIM-002",
+     "hect:HECT-TIM-003",
+     "hect:HECT-TIM-004"
     ]
    },
    "primitives": [
@@ -47,7 +54,7 @@
    ],
    "lot": "L3",
    "priority": "P0",
-   "gap": "No pause or time scale from the game itself; no game time versus real time.",
+   "gap": "No key event in rules to pause or resume; no real-time Wait; pause and scale not tried in the exported game.",
    "studio": "Pause Game and Set Time Scale actions.",
    "mode": "no-code",
    "acceptance": "A rule pauses the game from a key; game timers stop, real-time ones go on; the same in the exported game.",
@@ -55,7 +62,8 @@
    "hect": [
     "HECT-TIM-001",
     "HECT-TIM-002",
-    "HECT-TIM-003"
+    "HECT-TIM-003",
+    "HECT-TIM-004"
    ]
   },
   {

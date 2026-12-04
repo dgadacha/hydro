@@ -1222,7 +1222,7 @@ mod tests {
         let object = with_timer.object(id(3)).unwrap();
         assert_eq!(
             object.components["Timer"],
-            json!({"duration": 5.0, "mode": "elapsed", "autoStart": true, "enabled": false})
+            json!({"duration": 5.0, "mode": "elapsed", "autoStart": true, "clock": "game", "enabled": false})
         );
         assert!(object.component::<crate::components::TimerData>().is_some());
         assert!(

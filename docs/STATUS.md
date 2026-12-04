@@ -357,9 +357,30 @@ Run on the final state:
 - HRGB: collect, check (0 problems) and render. D3-AI-11 (a trigger wakes a group) gets runtime evidence and HECT PARTIAL: tags and rules are not made in Studio yet.
 - `mkdocs build --strict`: no warning. No manual change: tags cannot be set in Studio yet.
 
+## Lot L3, fifth slice (2026-12-04): game time
+
+Decisions in `docs/adr/0012-game-time.md`. Primitive P-TIME, first part.
+
+- Game Flow gets three actions, for links and rules: Pause Game, Resume Game and Set Time Scale (Scale between 0.1 and 4).
+- Pause Game freezes the game as End Game does, with its own flag: Resume Game does not lift End Game, Studio's Resume does not lift Pause Game, Restart lifts it. It takes effect after the next fixed step, so what was asked with it happens; what is asked while paused waits for Resume. Requests are read every frame, so Resume works while no fixed step runs.
+- Timer gets a Clock: Game Time (as before) or Real Time. A real-time timer counts every frame and goes on while the game is paused, ended or slowed down; it stops during Studio's Pause and the splash.
+- The time scale applies to game time and the restart delay, not to real-time timers. A frame still runs at most 4 fixed steps: at 30 frames per second, 2 is the fastest reached. Restart sets it back to 1.
+- Visible in Studio: the Timer's Clock field and the three actions appear in the inspector and in links, from the catalog alone; no Swift test or self-test check looks at them yet. The link editor fills Scale with 1.
+- Animations keep playing while the game is paused and follow the time scale (they run on the frame's game time). The manual is updated (Timer, Game Flow, Win, Lose and Restart).
+- Out of this slice: a key event in rules (so no key opens or closes a pause yet), real-time Waits, pause and scale tried in an exported game.
+
+Run on the final state:
+
+- `cargo fmt --all --check`: OK. `cargo clippy --workspace --all-targets --locked -- -D warnings`: clean. `cargo test --workspace --locked`: 325 passed, 0 failed (11 runtime tests in `time_tests`: the manual's short pause made with links works twice in a row, a key tapped during the pause is not played after it, the restart delay follows the time scale, a paused game stops game timers and keeps real-time ones at 30, 60 and 144 frames per second, what is asked with Pause still happens and what is asked while paused waits, Pause then Resume runs on, Pause, End Game and Studio's Pause each lifted by its own Resume, Restart lifts the pause and the scale, the scale slows and speeds game time only, never more than 4 steps a frame, a scale kept in range, a key released during the pause; the catalog and the commands tests know the Clock field and the three actions).
+- `scripts/build-studio.sh test`: 119 passed, 0 failed.
+- Studio self-test (release, final build): 142 of 142, at the first run.
+- HECT: core-3d 1.0.0 (frozen, unchanged) 14 PASS, 15 NOT_IMPLEMENTED; fps-modern 0.1.0 (draft) 45 PASS, 21 NOT_IMPLEMENTED. A first run of both profiles had HECT-REN-001 FAIL with the screen locked (a black picture); both passed it once unlocked. New tests on the `time-pause` and `time-scale` fixtures: HECT-TIM-003 (a paused game stops game timers and Waits and keeps real-time ones, a real-time timer resumes it) and TIM-004 (a scale of 0.5 makes a 1 s game timer take 2 s; a scale of 4 with slow frames never runs more than 4 steps a frame). TIM-003 was shown to fail when real-time timers count at the fixed step and when the pause does not stop the steps; TIM-004 when the scale is not applied. The code was put back.
+- HRGB: collect, check (0 problems) and render. D3-CORE-01 gets runtime and HECT evidence and stays PARTIAL: no key pauses the game yet. The export axis does not move.
+- `mkdocs build --strict`: no warning. Manual: Timer, Game Flow and Win, Lose and Restart, in English and French.
+
 ## Next task
 
-Lot L2 delivered on 2026-12-04, and the first four slices of L3: logic sheets, their runtime, the first adapters and tags (above). Next in lot L3 of `docs/hrgb/ROADMAP.md`: game time (P-TIME), the rest of the tags (counting the objects of a tag, Has Tag, a custom event sent to a tag, triggers filtered by tag) and the rest of the adapters (property set, solid collisions, layer filter). What follows is the task before the reset.
+Lot L2 delivered on 2026-12-04, and the first five slices of L3: logic sheets, their runtime, the first adapters, tags and game time (above). Next in lot L3 of `docs/hrgb/ROADMAP.md`: the rest of the adapters (key events, property set, solid collisions, layer filter), the rest of the tags (counting the objects of a tag, Has Tag, a custom event sent to a tag, triggers filtered by tag) and the rest of game time (real-time Waits). What follows is the task before the reset.
 
 
 Empty 3D validated by the user on 2026-12-01. Phase 2 (`docs/PLAN.md`): game interface (P2a) done and tried by the user; end of game and restart (P2b) done and tried by the user; then INFERNO.
