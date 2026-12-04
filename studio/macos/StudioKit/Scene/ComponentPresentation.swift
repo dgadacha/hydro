@@ -68,7 +68,7 @@ public enum ComponentPresentation {
             case ("MeshRenderer", "mesh", .object(let source)):
                 if case .string(let primitive)? = source["primitive"] {
                     lines.append(line("Mesh", .text(humanize(primitive))))
-                } else if case .string(let model)? = source["model"] {
+                } else if let model = source["model"]?.assetPath {
                     lines.append(line("Model", .text(model)))
                 } else {
                     lines.append(line("Mesh", .text(field.display)))

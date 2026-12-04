@@ -679,7 +679,9 @@ final class StudioController {
     func exportGame(to destination: URL) -> Bool {
         guard let project = model.projectURL, saveBeforeExport() else { return false }
         do {
-            try GameExporter.export(project: project, to: destination, runtime: runtimeURL)
+            let closure = try JSONDecoder().decode(
+                ProjectClosure.self, from: Data(try EngineSession.projectClosureJSON(at: project).utf8))
+            try GameExporter.export(project: project, closure: closure, to: destination, runtime: runtimeURL)
             lastExportedGame = destination
             if presentsAlerts {
                 let alert = NSAlert()

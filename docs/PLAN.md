@@ -17,7 +17,9 @@ Rules of conduct:
 
 The reset (`docs/STUDIO_FIRST_RESET.md`) removed the components of the old demo; LAST STAND is abandoned. The order of work is now the dependency-ordered roadmap in `docs/hrgb/ROADMAP.md`: HECT first, then shared identity and assets, Hydro Logic, the Logic editor, linked prefabs, then vertical slices (laboratory, combat, packages, narrative, fidelity, campaign, multiplayer). Doom 3 (2004) is the functional reference; Hydro's real state is in `docs/hrgb/HYDRO_CAPABILITY_MATRIX.md`. The sections below are kept as history where they disagree.
 
-L1 is done on 2026-12-04: the HECT runner (`hect/`), the Core 3D profile 1.0.0 and a draft FPS Modern profile. Every capability whose runtime is proven has HECT tests. Core 3D has code for 14 of its 29 mandatory tests; the 15 others are listed with what they need. Next: L2.
+L1 is done on 2026-12-04: the HECT runner (`hect/`), the Core 3D profile 1.0.0 and a draft FPS Modern profile. Every capability whose runtime is proven has HECT tests. Core 3D has code for 14 of its 29 mandatory tests; the 15 others are listed with what they need.
+
+L2 is done on 2026-12-04 (ADR 0007): one set of value types for fields and link parameters, asset identities in `.meta.json` sidecars, references that follow a rename, scene and prefab schema 2, an export that ships only what the game uses and refuses a missing asset, and prefab copies whose IDs are derived from the copy. HECT tests ID-001 to 003 and AST-010 to 012 in the FPS Modern draft. Next: L3.
 
 ## Strategy since 2026-12-01: one template at a time
 

@@ -388,6 +388,21 @@ public final class EngineSession {
         return try JSONDecoder().decode([String].self, from: Data(json.utf8))
     }
 
+    /// What is wrong with the identities of the project's assets, in words.
+    /// The folder is read again; nothing is repaired.
+    public func assetProblems() throws -> [String] {
+        let json = try Self.takeString { d2o_asset_problems_json(handle, $0) }
+        return try JSONDecoder().decode([String].self, from: Data(json.utf8))
+    }
+
+    /// Renames or moves an asset (paths under `assets`) with its identity.
+    /// The open scene and the prefabs that name it follow it.
+    public func renameAsset(from: String, to: String) throws {
+        try from.withCString { source in
+            try to.withCString { target in try Self.check(d2o_asset_rename(handle, source, target)) }
+        }
+    }
+
     public func playValuesJSON() throws -> String {
         try Self.takeString { d2o_play_values_json(handle, $0) }
     }
@@ -395,6 +410,12 @@ public final class EngineSession {
     /// The engine's catalog of built-in components, as JSON. Needs no session.
     public static func catalogJSON() throws -> String {
         try takeString { d2o_catalog_json($0) }
+    }
+
+    /// What an exported game needs from a project folder, as JSON:
+    /// `{"files": [...], "problems": [...]}` (ADR 0007). Needs no session.
+    public static func projectClosureJSON(at project: URL) throws -> String {
+        try project.path.withCString { path in try takeString { d2o_project_closure_json(path, $0) } }
     }
 
     /// Calls a function that hands out a string and frees it once copied.

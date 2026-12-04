@@ -16,9 +16,13 @@ The export takes less than a second. The application is about 60 MB.
 ## What the Game Contains
 
 - The Hydro engine, without the editor.
-- The project folder: `project.json`, the scenes, the models, the licenses.
+- From the project folder, only what the game uses: `project.json`, the main scene, the models and prefabs it uses (and those its prefabs use), their `.meta.json` identity files, and the `LICENSES/` folder. Other scenes, unused models and your own notes stay out.
 
 The game opens in a window, on the main scene.
+
+## When the Export Is Refused
+
+If the scene or one of its prefabs uses a model or a prefab that is not in the project, nothing is written. Studio names the object and the missing file, for example: *Mesh Renderer of “Gem”: its Model models/gem.glb is missing.* Put the file back, or choose another one in the inspector, then export again.
 
 ## The "Powered by Hydro" Screen
 

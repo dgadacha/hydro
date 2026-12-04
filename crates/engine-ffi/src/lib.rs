@@ -11,12 +11,12 @@ use std::ptr::NonNull;
 
 use engine_editor_api::{
     EditorSession, PlayState, PointerButton, SceneCommand, Space, Tool, Uuid, ViewportInput,
-    ViewportSize, catalog,
+    ViewportSize, catalog, export,
 };
 use serde::Deserialize;
 use serde_json::json;
 
-pub const D2O_ABI_VERSION: u32 = 13;
+pub const D2O_ABI_VERSION: u32 = 14;
 
 #[repr(i32)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -703,6 +703,48 @@ pub unsafe extern "C" fn d2o_play_console_json(
     }
 }
 
+/// Renames or moves an asset of the open project with its identity.
+///
+/// # Safety
+/// `session` as in [`with_session`]; `from` and `to` NUL-terminated strings.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn d2o_asset_rename(
+    session: *mut D2OSession,
+    from: *const c_char,
+    to: *const c_char,
+) -> i32 {
+    // SAFETY: forwarded contract.
+    let (from, to) = match unsafe { (read_str(from, "from"), read_str(to, "to")) } {
+        (Ok(from), Ok(to)) => (from, to),
+        (Err(status), _) | (_, Err(status)) => return status,
+    };
+    // SAFETY: forwarded contract.
+    unsafe { with_session(session, |session| session.rename_asset(from, to)) }
+}
+
+/// # Safety
+/// `session` as in [`with_session`]; `out_json` writable, released with
+/// `d2o_string_free`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn d2o_asset_problems_json(
+    session: *mut D2OSession,
+    out_json: *mut *mut c_char,
+) -> i32 {
+    if out_json.is_null() {
+        return fail(D2OStatus::NullArgument, "out_json is NULL");
+    }
+    // SAFETY: checked non-null and writable per contract.
+    unsafe { out_json.write(std::ptr::null_mut()) };
+    // SAFETY: forwarded contract.
+    unsafe {
+        with_session(session, |session| {
+            let problems = session.asset_problems();
+            // SAFETY: checked non-null and writable per contract.
+            give_string(out_json, json!(problems).to_string())
+        })
+    }
+}
+
 /// # Safety
 /// `session` as in [`with_session`]; `path` a NUL-terminated string;
 /// `out_json` writable, released with `d2o_string_free`.
@@ -1119,6 +1161,37 @@ pub unsafe extern "C" fn d2o_catalog_json(out_json: *mut *mut c_char) -> i32 {
     }
 }
 
+/// What an exported game needs from a project folder (ADR 0007):
+/// `{"files": [...], "problems": [...]}`. Needs no session and no thread.
+///
+/// # Safety
+/// `project_path` a NUL-terminated string; `out_json` null or writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn d2o_project_closure_json(
+    project_path: *const c_char,
+    out_json: *mut *mut c_char,
+) -> i32 {
+    if out_json.is_null() {
+        return fail(D2OStatus::NullArgument, "out_json is NULL");
+    }
+    // SAFETY: checked non-null and writable per contract.
+    unsafe { out_json.write(std::ptr::null_mut()) };
+    // SAFETY: forwarded contract.
+    let path = match unsafe { read_str(project_path, "project_path") } {
+        Ok(path) => path,
+        Err(status) => return status,
+    };
+    let closure = match catch_unwind(|| export::closure(Path::new(path))) {
+        Ok(closure) => closure,
+        Err(_) => return fail(D2OStatus::Panicked, "the closure panicked"),
+    };
+    // SAFETY: checked non-null and writable per contract.
+    match unsafe { give_string(out_json, json!(closure).to_string()) } {
+        Ok(()) => succeed(),
+        Err(message) => fail(D2OStatus::EngineError, message),
+    }
+}
+
 /// Frees a string returned by the engine. NULL is ignored.
 ///
 /// # Safety
@@ -1230,12 +1303,15 @@ mod tests {
             "d2o_prefab_add",
             "d2o_play_console_json",
             "d2o_model_animations_json",
+            "d2o_asset_rename",
+            "d2o_asset_problems_json",
             "d2o_editor_drop_to_ground",
             "d2o_editor_set_top_view",
             "d2o_editor_set_accent_color",
             "d2o_editor_cancel",
             "d2o_editor_focus_selection",
             "d2o_catalog_json",
+            "d2o_project_closure_json",
             "d2o_play_start",
             "d2o_play_stop",
             "d2o_play_set_paused",
@@ -1254,7 +1330,7 @@ mod tests {
         let exported = include_str!("lib.rs")
             .matches("extern \"C\" fn d2o_")
             .count();
-        assert_eq!(exported, 47, "update the header and this test together");
+        assert_eq!(exported, 50, "update the header and this test together");
     }
 
     #[test]

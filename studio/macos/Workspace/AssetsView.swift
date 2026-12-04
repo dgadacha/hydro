@@ -12,6 +12,8 @@ struct AssetsView: View {
     @State private var selection: AssetItem.ID?
     @State private var search = ""
     @State private var isTargeted = false
+    @State private var renaming: AssetItem?
+    @State private var newPath = ""
 
     private var items: [AssetItem] {
         let needle = search.trimmingCharacters(in: .whitespaces).lowercased()
@@ -45,6 +47,18 @@ struct AssetsView: View {
             .padding(.horizontal, DS.Space.m)
             .padding(.vertical, DS.Space.s)
             Divider()
+            // Reported, never repaired: the user decides which file is which.
+            if !model.assetProblems.isEmpty {
+                VStack(alignment: .leading, spacing: DS.Space.xs) {
+                    ForEach(model.assetProblems, id: \.self) { problem in
+                        StatusIndicator(.warning, problem).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.horizontal, DS.Space.m)
+                .padding(.vertical, DS.Space.s)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Divider()
+            }
             if model.assets.isEmpty {
                 EmptyState(
                     "No Assets", message: "Import a .glb or .gltf model, or drop one here from the Finder.",
@@ -75,6 +89,10 @@ struct AssetsView: View {
                     if let item = model.assets.first(where: { ids.contains($0.id) }) {
                         Button("Add to Scene") { model.addToScene(item) }
                             .disabled(!placeable(item))
+                        Button("Rename…") {
+                            newPath = item.path
+                            renaming = item
+                        }
                         Button("Show in Finder") { reveal(item) }
                     }
                 } primaryAction: { ids in
@@ -86,6 +104,18 @@ struct AssetsView: View {
             }
         }
         .background(DS.Color.panel.color)
+        .alert(
+            "Rename Asset", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }),
+            presenting: renaming
+        ) { item in
+            TextField("Path in assets", text: $newPath)
+            Button("Rename") {
+                if model.renameAsset(item, to: newPath) { selection = nil }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("Type a new name, or a path with folders to move it. Everything that uses it follows.")
+        }
         .overlay {
             if isTargeted {
                 RoundedRectangle(cornerRadius: DS.Radius.popover)

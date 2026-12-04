@@ -10,7 +10,8 @@ use uuid::Uuid;
 use crate::components::{ComponentData, validate_component};
 
 /// Newest scene format this build can read and write.
-pub const SCENE_SCHEMA_VERSION: u32 = 1;
+/// Version 2 (ADR 0007): asset references may be written by identifier.
+pub const SCENE_SCHEMA_VERSION: u32 = 2;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -20,6 +21,9 @@ pub struct SceneFile {
     pub name: String,
     /// Objects in display order. Siblings keep the order of this list.
     pub objects: Vec<SceneObject>,
+    /// Fields this build does not know, kept so that saving loses nothing.
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -34,6 +38,9 @@ pub struct SceneObject {
     /// kept untouched so that saving never loses data.
     #[serde(default)]
     pub components: BTreeMap<String, Value>,
+    /// Fields this build does not know, kept so that saving loses nothing.
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
 }
 
 fn yes() -> bool {
@@ -109,6 +116,7 @@ impl SceneObject {
             parent: None,
             active: true,
             components: BTreeMap::new(),
+            extra: BTreeMap::new(),
         }
     }
 
@@ -150,6 +158,7 @@ impl SceneFile {
             id: format!("scene-{}", Uuid::new_v4()),
             name,
             objects: Vec::new(),
+            extra: BTreeMap::new(),
         }
     }
 
@@ -305,7 +314,7 @@ mod tests {
             text,
             "saving twice gives the same bytes"
         );
-        assert!(text.contains("\"schemaVersion\": 1"));
+        assert!(text.contains("\"schemaVersion\": 2"));
         assert!(text.contains("\"primitive\": \"cube\""));
         assert!(text.contains("\"type\": \"dynamic\""));
     }
@@ -344,12 +353,12 @@ mod tests {
 
     #[test]
     fn refuses_a_newer_format_even_with_unknown_shape() {
-        let errors = SceneFile::from_json(r#"{"schemaVersion": 2, "whatever": true}"#).unwrap_err();
+        let errors = SceneFile::from_json(r#"{"schemaVersion": 3, "whatever": true}"#).unwrap_err();
         assert_eq!(
             errors,
             vec![SceneError::FutureSchema {
-                found: 2,
-                supported: 1
+                found: 3,
+                supported: 2
             }]
         );
     }

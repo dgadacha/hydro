@@ -23,7 +23,7 @@ extern "C" {
 #endif
 
 /* Bumped on any incompatible change of this file. */
-#define D2O_ABI_VERSION 13u
+#define D2O_ABI_VERSION 14u
 
 typedef enum D2OStatus {
     D2O_OK = 0,
@@ -199,6 +199,12 @@ int32_t d2o_play_console_json(D2OSession *session, uint64_t after, char **out_js
 /* The names of the animations of a glTF model, `path` under the project's assets: ["Idle", "Walk"].
  * An animation without a name is "Animation<n>", n from 0 in file order. */
 int32_t d2o_model_animations_json(D2OSession *session, const char *path, char **out_json);
+/* Renames or moves an asset (paths under assets/) with its identity. The open
+ * scene and the prefabs that name it follow; the scene is then to be saved. */
+int32_t d2o_asset_rename(D2OSession *session, const char *from, const char *to);
+/* What is wrong with the identities of the project's assets, in words, after reading the folder
+ * again: ["models/a.glb and models/b.glb share one identity: …"]. Nothing is repaired. */
+int32_t d2o_asset_problems_json(D2OSession *session, char **out_json);
 /* Puts the selected objects on what is under them (their Collider's lowest point, or else what they
  * draw), one undo step. out_moved (may be NULL): 1 when something moved. */
 int32_t d2o_editor_drop_to_ground(D2OSession *session, uint32_t *out_moved);
@@ -247,6 +253,12 @@ int32_t d2o_game_release_input(D2OSession *session);
 /* Built-in components: {"version": 3, "components": [...]}, with defaults and
  * the description of every property. Needs no session. Free with d2o_string_free. */
 int32_t d2o_catalog_json(char **out_json);
+
+/* What an exported game needs from a project folder:
+ * {"files": [paths relative to the project], "problems": [sentences]}.
+ * The exporter copies these files only, and refuses while a problem is
+ * listed. Needs no session. Free with d2o_string_free. */
+int32_t d2o_project_closure_json(const char *project_path, char **out_json);
 
 /* Writes a PNG of the viewport after one of the next ticks. */
 int32_t d2o_viewport_screenshot(D2OSession *session, const char *png_path);

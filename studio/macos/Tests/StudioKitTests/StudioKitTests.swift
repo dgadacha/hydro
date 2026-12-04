@@ -383,6 +383,19 @@ final class ProjectTests: XCTestCase {
 }
 
 final class SceneSnapshotTests: XCTestCase {
+    /// ADR 0007: a reference is a path, or an identifier with the path it
+    /// had when saved. Studio shows the path of either form.
+    func testAnAssetReferenceShowsItsPathInBothForms() {
+        XCTAssertEqual(JSONValue.string("models/gem.glb").assetPath, "models/gem.glb")
+        let byID = JSONValue.object([
+            "asset": .string("0b6e1f0e-8a52-4c0f-9a43-5d1d7f3f2c11"), "path": .string("models/gem.glb"),
+        ])
+        XCTAssertEqual(byID.assetPath, "models/gem.glb")
+        XCTAssertEqual(JSONValue.object(["asset": .string("0b6e1f0e-8a52-4c0f-9a43-5d1d7f3f2c11")]).assetPath, "")
+        XCTAssertNil(JSONValue.object(["path": .string("models/gem.glb")]).assetPath)
+        XCTAssertNil(JSONValue.number(3).assetPath)
+    }
+
     private let json = """
         {"revision":3,"modified":true,"undoLabel":"Rename","redoLabel":null,"project":{"schemaVersion":1,"name":"Demo","mainScene":"scenes/Main.scene.json"},
          "scene":{"schemaVersion":1,"id":"scene-main","name":"Main","objects":[
@@ -727,7 +740,7 @@ final class CatalogTests: XCTestCase {
                "fields":[{"path":["initial"],"label":"Initial","kind":"number","unit":""}],
                "live":[{"key":"value","label":"Value","unit":""}],
                "events":[{"id":"changed","label":"On Changed","description":"Changed.","parameters":[]}],
-               "actions":[{"id":"add","label":"Add","description":"Adds.","parameters":[{"name":"amount","label":"Amount","kind":"number"}]}]}
+               "actions":[{"id":"add","label":"Add","description":"Adds.","parameters":[{"name":"amount","label":"Amount","kind":"float"}]}]}
             ]}
             """
         let catalog = try ComponentCatalog.decode(json)
@@ -909,6 +922,9 @@ final class AssetTests: XCTestCase {
         XCTAssertEqual(
             try AssetLibrary.importModel(from: models.appendingPathComponent("gem.glb"), projectRoot: project), "models/gem.glb")
         XCTAssertEqual(AssetLibrary.list(projectRoot: project).map(\.path), ["models/gem 2.glb", "models/gem.glb"])
+        // The file that holds an asset's identity is not listed as an asset.
+        try Data("{}".utf8).write(to: models.appendingPathComponent("gem.glb.meta.json"))
+        XCTAssertEqual(AssetLibrary.list(projectRoot: project).map(\.path), ["models/gem 2.glb", "models/gem.glb"])
     }
 
     /// A .gltf with everything inside becomes one .glb: same content, the
@@ -1019,10 +1035,14 @@ final class GameExporterTests: XCTestCase {
         FileManager.default.fileExists(atPath: url.appendingPathComponent(path).path)
     }
 
+    /// What the engine would list for the test project.
+    private let closure = ProjectClosure(files: ["project.json", "scenes/Main.scene.json", "assets/models/rock.glb"])
+
     func testExportBuildsAStandaloneBundle() throws {
         let app = folder.appendingPathComponent("My Île.app")
         var signed: URL?
-        try GameExporter.export(project: project, to: app, runtime: runtime) { signed = $0 }
+        try Data("glb".utf8).write(to: project.appendingPathComponent("assets/models/unused.glb"))
+        try GameExporter.export(project: project, closure: closure, to: app, runtime: runtime) { signed = $0 }
         XCTAssertNotNil(signed, "the bundle is signed before it is moved into place")
         XCTAssertTrue(exists(app, "Contents/MacOS/my-ile"))
         XCTAssertTrue(FileManager.default.isExecutableFile(atPath: app.appendingPathComponent("Contents/MacOS/my-ile").path))
@@ -1030,6 +1050,7 @@ final class GameExporterTests: XCTestCase {
         XCTAssertTrue(exists(app, "Contents/Resources/project/scenes/Main.scene.json"))
         XCTAssertTrue(exists(app, "Contents/Resources/project/assets/models/rock.glb"))
         XCTAssertFalse(exists(app, "Contents/Resources/project/.DS_Store"), "hidden files stay behind")
+        XCTAssertFalse(exists(app, "Contents/Resources/project/assets/models/unused.glb"), "only the closure ships")
         XCTAssertTrue(GameExporter.isExportedGame(app))
         let plist = try XCTUnwrap(
             PropertyListSerialization.propertyList(
@@ -1046,15 +1067,17 @@ final class GameExporterTests: XCTestCase {
 
     func testExportReplacesItsOwnGameButNeverSomethingElse() throws {
         let app = folder.appendingPathComponent("Game.app")
-        try GameExporter.export(project: project, to: app, runtime: runtime) { _ in }
+        try GameExporter.export(project: project, closure: closure, to: app, runtime: runtime) { _ in }
         try Data("new".utf8).write(to: project.appendingPathComponent("assets/models/tree.glb"))
-        try GameExporter.export(project: project, to: app, runtime: runtime) { _ in }
+        var grown = closure
+        grown.files.append("assets/models/tree.glb")
+        try GameExporter.export(project: project, closure: grown, to: app, runtime: runtime) { _ in }
         XCTAssertTrue(exists(app, "Contents/Resources/project/assets/models/tree.glb"))
 
         let foreign = folder.appendingPathComponent("Photos.app")
         try FileManager.default.createDirectory(at: foreign.appendingPathComponent("Contents"), withIntermediateDirectories: true)
         try "mine".write(to: foreign.appendingPathComponent("Contents/keep.txt"), atomically: true, encoding: .utf8)
-        XCTAssertThrowsError(try GameExporter.export(project: project, to: foreign, runtime: runtime) { _ in }) { error in
+        XCTAssertThrowsError(try GameExporter.export(project: project, closure: closure, to: foreign, runtime: runtime) { _ in }) { error in
             XCTAssertEqual(error as? ExportError, .destinationTaken(foreign))
         }
         XCTAssertTrue(exists(foreign, "Contents/keep.txt"))
@@ -1069,7 +1092,7 @@ final class GameExporterTests: XCTestCase {
         try PropertyListSerialization.data(fromPropertyList: legacy, format: .xml, options: 0)
             .write(to: old.appendingPathComponent("Contents/Info.plist"))
         XCTAssertTrue(GameExporter.isExportedGame(old))
-        try GameExporter.export(project: project, to: old, runtime: runtime) { _ in }
+        try GameExporter.export(project: project, closure: closure, to: old, runtime: runtime) { _ in }
         let plist = try XCTUnwrap(
             PropertyListSerialization.propertyList(
                 from: Data(contentsOf: old.appendingPathComponent("Contents/Info.plist")), format: nil) as? [String: Any])
@@ -1081,23 +1104,28 @@ final class GameExporterTests: XCTestCase {
 
     func testExportFailsCleanly() throws {
         let app = folder.appendingPathComponent("Game.app")
-        XCTAssertThrowsError(try GameExporter.export(project: project, to: app, runtime: nil)) {
+        XCTAssertThrowsError(try GameExporter.export(project: project, closure: closure, to: app, runtime: nil)) {
             XCTAssertEqual($0 as? ExportError, .runtimeMissing)
         }
         XCTAssertThrowsError(
-            try GameExporter.export(project: project, to: app, runtime: folder.appendingPathComponent("nope"))
+            try GameExporter.export(project: project, closure: closure, to: app, runtime: folder.appendingPathComponent("nope"))
         ) { XCTAssertEqual($0 as? ExportError, .runtimeMissing) }
 
         // Signing fails: nothing is left at the destination.
         struct Refused: Error {}
-        XCTAssertThrowsError(try GameExporter.export(project: project, to: app, runtime: runtime) { _ in throw Refused() })
+        XCTAssertThrowsError(try GameExporter.export(project: project, closure: closure, to: app, runtime: runtime) { _ in throw Refused() })
         XCTAssertFalse(FileManager.default.fileExists(atPath: app.path))
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.contains(".exporting-") }, [])
 
-        try FileManager.default.removeItem(at: project.appendingPathComponent("scenes/Main.scene.json"))
-        XCTAssertThrowsError(try GameExporter.export(project: project, to: app, runtime: runtime) { _ in }) { error in
-            XCTAssertTrue(error.localizedDescription.contains("main scene"), error.localizedDescription)
+        // A problem the engine lists blocks the export, in its words.
+        let missing = ProjectClosure(files: closure.files, problems: ["Mesh Renderer of “Rock”: its Model models/rock.glb is missing."])
+        XCTAssertThrowsError(try GameExporter.export(project: project, closure: missing, to: app, runtime: runtime) { _ in }) { error in
+            XCTAssertTrue(error.localizedDescription.contains("models/rock.glb is missing"), error.localizedDescription)
         }
+        // A path that leaves the project is refused.
+        let escaping = ProjectClosure(files: ["project.json", "../secret.txt"])
+        XCTAssertThrowsError(try GameExporter.export(project: project, closure: escaping, to: app, runtime: runtime) { _ in })
+        XCTAssertFalse(FileManager.default.fileExists(atPath: app.path))
     }
 
     func testSlug() {

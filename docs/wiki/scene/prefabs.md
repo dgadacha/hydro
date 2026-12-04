@@ -34,6 +34,10 @@ A reference to an object outside the prefab (a Follow Target aimed at the player
 
 To reach the player, leave the reference empty where the behavior allows it: Follow Target without a target follows the nearest player.
 
+## Rename a Prefab
+
+Right-click the prefab in the **Assets** drawer, then **Rename…**, as for [a model](3d-models.md#rename-or-move-a-model). Spawners that use it, in the scene and in other prefabs, follow it.
+
 ## Limitations
 
 - A copy is not linked to its prefab: changing the prefab does not change the copies already placed.

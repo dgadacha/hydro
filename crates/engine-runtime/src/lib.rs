@@ -18,8 +18,8 @@ pub use behaviors::BehaviorsPlugin;
 pub use console::{ConsoleEntry, ConsoleLevel, ConsolePlugin, GameConsole, console_layer};
 pub use launch::{LaunchOptions, SmokeOptions};
 pub use scene::{
-    ObjectId, ObjectIndex, ProjectRoot, SceneDocument, ScenePlugin, SceneState, respawn_scene,
-    spawn_scene, to_transform,
+    ObjectId, ObjectIndex, ProjectAssets, ProjectRoot, SceneDocument, ScenePlugin, SceneState,
+    asset_path, respawn_scene, spawn_scene, to_transform,
 };
 pub use scripting::{ScriptHost, ScriptingPlugin};
 pub use simulation::{FIXED_HZ, MAX_CATCH_UP_TICKS, SimulationPlugin, SimulationStats};

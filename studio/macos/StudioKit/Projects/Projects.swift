@@ -175,7 +175,7 @@ public enum ProjectVerifier {
         let assets = projectRoot.appendingPathComponent(AssetLibrary.folderName)
         var problems: [String] = []
         for object in scene.objects {
-            if let model = object.components["MeshRenderer"]?.value(at: ["mesh", "model"])?.string,
+            if let model = object.components["MeshRenderer"]?.value(at: ["mesh", "model"])?.assetPath,
                 !FileManager.default.fileExists(atPath: assets.appendingPathComponent(model).path)
             {
                 problems.append("the model “\(model)” used by “\(object.name)” is missing.")

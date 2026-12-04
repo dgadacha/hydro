@@ -66,6 +66,19 @@ public enum JSONValue: Codable, Equatable, Sendable {
         return nil
     }
 
+    /// The path an asset reference shows (ADR 0007): a plain path, or the
+    /// path a reference by identifier had when it was last saved. Only the
+    /// engine finds the file; this is for display and choice lists.
+    public var assetPath: String? {
+        switch self {
+        case .string(let path): return path
+        case .object(let fields):
+            guard case .string? = fields["asset"] else { return nil }
+            return fields["path"]?.string ?? ""
+        default: return nil
+        }
+    }
+
     public var bool: Bool? {
         if case .bool(let value) = self { return value }
         return nil

@@ -155,3 +155,39 @@ fn a_missing_prefab_creates_nothing() {
     run(&mut app, 0.1, 60.0);
     assert!(zombies(&mut app).is_empty());
 }
+
+#[test]
+fn a_prefab_named_by_identity_is_found_after_a_rename() {
+    // The prefab was saved as Old, named by identity, then renamed: the
+    // scene still carries the old path as its hint (ADR 0007).
+    let root = std::env::temp_dir().join(format!("hydro-spawner-identity-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let old = "prefabs/Old.prefab.json";
+    let file = root.join("assets").join(old);
+    std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+    std::fs::write(&file, zombie_prefab().to_json()).unwrap();
+    let mut registry = engine_core::assets::AssetRegistry::scan(&root);
+    let asset = registry.ensure_id(old).unwrap();
+    registry.rename(old, PATH).unwrap();
+
+    let spawner = object(
+        SPAWNER,
+        "Spawner",
+        [0.0, 0.95, -8.0],
+        &format!(r#","Spawner":{{"prefab":{{"asset":"{asset}","path":"{old}"}}}}"#),
+    );
+    let mut app = world(60.0, "{}", &[spawner]);
+    app.world_mut()
+        .insert_resource(crate::ProjectAssets(registry));
+    app.world_mut()
+        .resource_mut::<PrefabCache>()
+        .insert(PATH, zombie_prefab());
+    ask(&mut app, SPAWNER, "Spawner", "spawn", Some(("count", 2.0)));
+    run(&mut app, 0.1, 60.0);
+    assert_eq!(
+        zombies(&mut app).len(),
+        2,
+        "the identity reaches the renamed file"
+    );
+    std::fs::remove_dir_all(root).unwrap();
+}

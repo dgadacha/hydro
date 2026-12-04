@@ -4,6 +4,7 @@ pub mod assets;
 pub mod build;
 pub mod controls;
 pub mod core;
+pub mod identity;
 pub mod play;
 pub mod world;
 
@@ -15,6 +16,7 @@ pub fn registry() -> Vec<TestDef> {
     tests.extend(core::tests());
     tests.extend(play::tests());
     tests.extend(world::tests());
+    tests.extend(identity::tests());
     tests.extend(assets::tests());
     tests.extend(build::tests());
     tests.extend(controls::tests());

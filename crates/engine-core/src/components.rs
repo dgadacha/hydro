@@ -5,6 +5,7 @@
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
+use crate::assets::AssetRef;
 pub use crate::bindings::{BindingData, BindingsData};
 pub use crate::first_person::FirstPersonControllerData;
 use crate::paths::validate_relative;
@@ -29,6 +30,23 @@ pub fn to_value<T: Serialize>(data: &T) -> serde_json::Value {
         .ok()
         .and_then(|text| serde_json::from_str(&text).ok())
         .expect("component data serializes to JSON")
+}
+
+/// A stored asset reference: a path must stay inside the project; the hint
+/// of an identifier, when there is one, too. `suffix` is the end the file
+/// name must have (`.prefab.json`).
+fn validate_reference(reference: &AssetRef, suffix: Option<&str>) -> Result<(), String> {
+    let path = reference.shown_path();
+    if path.is_empty() && reference.id().is_some() {
+        return Ok(());
+    }
+    validate_relative(path)?;
+    if let Some(suffix) = suffix
+        && !path.ends_with(suffix)
+    {
+        return Err(format!("{path} is not a {suffix} file"));
+    }
+    Ok(())
 }
 
 fn finite(label: &str, values: &[f32]) -> Result<(), String> {
@@ -99,8 +117,9 @@ pub enum PrimitiveShape {
 pub enum MeshSource {
     /// `{"primitive": "cube"}`
     Primitive(PrimitiveShape),
-    /// `{"model": "models/gem.glb"}`: first scene of a glTF file, path relative to `assets/`.
-    Model(String),
+    /// `{"model": …}`: first scene of a glTF file, as an asset reference
+    /// (`"models/gem.glb"` or `{"asset": …, "path": …}`, ADR 0007).
+    Model(AssetRef),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -121,7 +140,7 @@ impl ComponentData for MeshRendererData {
     fn validate(&self) -> Result<(), String> {
         finite("color", &self.color)?;
         match &self.mesh {
-            MeshSource::Model(path) => validate_relative(path),
+            MeshSource::Model(reference) => validate_reference(reference, None),
             MeshSource::Primitive(_) => Ok(()),
         }
     }
@@ -702,9 +721,9 @@ impl ComponentData for InteractableData {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct SpawnerData {
-    /// The prefab created, as a path under `assets`
-    /// (`prefabs/Walker.prefab.json`). Empty: none chosen yet.
-    pub prefab: String,
+    /// The prefab created, as an asset reference
+    /// (`prefabs/Walker.prefab.json` or `{"asset": …}`). Empty: none chosen yet.
+    pub prefab: AssetRef,
     /// Copies appear at a random point within this many meters of the
     /// object, on the ground plane of the object, so that they do not
     /// appear inside one another.
@@ -714,7 +733,7 @@ pub struct SpawnerData {
 impl Default for SpawnerData {
     fn default() -> Self {
         Self {
-            prefab: String::new(),
+            prefab: AssetRef::default(),
             radius: 1.0,
         }
     }
@@ -725,15 +744,8 @@ impl ComponentData for SpawnerData {
 
     fn validate(&self) -> Result<(), String> {
         if !self.prefab.is_empty() {
-            crate::paths::validate_relative(&self.prefab)
+            validate_reference(&self.prefab, Some(crate::prefab::PREFAB_SUFFIX))
                 .map_err(|error| format!("prefab: {error}"))?;
-            if !self.prefab.ends_with(crate::prefab::PREFAB_SUFFIX) {
-                return Err(format!(
-                    "prefab: {} is not a prefab ({})",
-                    self.prefab,
-                    crate::prefab::PREFAB_SUFFIX
-                ));
-            }
         }
         if !(self.radius.is_finite() && self.radius >= 0.0) {
             return Err("radius must be 0 or more".into());

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "scene-main",
   "name": "Main",
   "objects": [
@@ -260,7 +260,10 @@
       "components": {
         "MeshRenderer": {
           "mesh": {
-            "model": "models/gem.glb"
+            "model": {
+              "asset": "ed8dad0f-6380-4941-a3d6-351befb0e3f5",
+              "path": "models/gem.glb"
+            }
           }
         },
         "Transform": {

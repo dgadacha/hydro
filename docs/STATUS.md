@@ -257,9 +257,32 @@ M1 memory trials, built-in display only: editor shadows at 1024 instead of 2048,
 - `mkdocs build --strict`: no warning.
 - Evidence summary per capability: `docs/hrgb/runs/2026-12-04.json`, used by `docs/hrgb/HYDRO_CAPABILITY_MATRIX.md`.
 
+## Lot L2 (2026-12-04): identity, value types, asset references
+
+Decisions in `docs/adr/0007-identity-values-and-asset-references.md`.
+
+- Value types (`engine-core` `values`): one set (bool, int, float, text, vector2, vector3, rotation, color, choice, object, asset, variant) reads every catalog field and every link parameter. A link parameter of the wrong type is refused with what was expected and found; one this build does not declare is kept as it is.
+- Asset identity: a sidecar `<file>.meta.json` next to each asset. References are written `{"asset": id, "path": hint}`; a plain path is still read. The hint is never a fallback: a lost identity is not replaced by a file of the same name. Duplicates, sidecars without their file and unreadable sidecars are reported, never repaired, at the top of Studio's Assets panel.
+- Scenes and prefabs: schema version 2, written only by the editor's save, which gives the used assets their identity. Unknown fields of a scene, an object or a prefab survive a save. Version 1 files still load. The shipped scenes, the example and the templates are stored in version 2 (templates 1.0.1 / 1.1.1, `requires.sceneSchemaVersion` 2).
+- Rename: **Rename…** in the Assets panel moves the file and its sidecar through Rust (`d2o_asset_rename`). Every scene and prefab file that names the asset is rewritten at once (in version 2), and the open scene and its undo history follow: closing without saving breaks nothing.
+- Export: the files to ship are computed in Rust (`export::closure`, `d2o_project_closure_json`): project file, main scene, the assets it uses through its prefabs, their sidecars, `LICENSES/`. A missing asset stops the export and is named with what uses it.
+- Prefab copies: the objects of a copy get `UUIDv5(copy root, prefab object ID as text)`, so the same copy gives the same IDs after a reload.
+- ABI version 14: `d2o_project_closure_json`, `d2o_asset_rename`, `d2o_asset_problems_json`.
+
+Run on the final state:
+
+- `cargo fmt --all --check`: OK. `cargo clippy --workspace --all-targets --locked -- -D warnings`: clean. `cargo test --workspace --locked`: 276 passed, 0 failed (one runtime test: a Spawner reaches its prefab by identity after a rename, with a stale path as hint).
+- `scripts/build-studio.sh test`: 118 passed, 0 failed (rename on a version 1 project, then closed without saving: the files on disk follow).
+- Studio self-test (release, idle Mac): 142 of 142. New checks: a renamed model keeps its identity and its users; a sidecar without its file is reported and kept; Save writes version 2 with IDs; Export refuses a game whose model is missing and names it; the exported game holds exactly the closure. An earlier run of the same day gave 134 of 139: the screen was locked, the window was not visible (window, viewport and game pictures, active application).
+- HECT `--profile core-3d` 1.0.0 (frozen, unchanged): 14 PASS, 15 NOT_IMPLEMENTED. `--profile fps-modern` 0.1.0 (draft): 34 PASS, 21 NOT_IMPLEMENTED. New tests: HECT-ID-001, ID-002, ID-003, AST-010, AST-011, AST-012, on the `asset-library` fixture and on files they write. Each was shown to fail on a deliberate break of the code it covers (alpha dropped from colors, parameter types not checked, rename not followed, missing asset not reported, sidecars not shipped, random instance IDs), then the code was put back.
+- HRGB: collect, check (0 problems) and render. D3-CORE-04 is PASS on the five axes; D3-STUDIO-01 and D3-STUDIO-09 have HECT evidence (D3-STUDIO-09 stays PARTIAL on HECT: no clean machine).
+- `mkdocs build --strict`: no warning. Manual: renaming models and prefabs, identity problems, what the export contains and when it is refused (English and French).
+
+Not done in L2: a command to give a copied asset a new identity (the manual says to delete the copy's sidecar); textures and sounds are not referenced by ID yet; the Assets panel reads the folder again only on its own actions, not when Studio comes back to the foreground.
+
 ## Next task
 
-Lot L1 (HECT) delivered on 2026-12-04, see `hect/README.md`. Next: lot L2 of `docs/hrgb/ROADMAP.md` (shared identity, value types and asset registry), with its HECT tests. What follows is the task before the reset.
+Lot L2 delivered on 2026-12-04 (above). Next: lot L3 of `docs/hrgb/ROADMAP.md`. What follows is the task before the reset.
 
 
 Empty 3D validated by the user on 2026-12-01. Phase 2 (`docs/PLAN.md`): game interface (P2a) done and tried by the user; end of game and restart (P2b) done and tried by the user; then INFERNO.

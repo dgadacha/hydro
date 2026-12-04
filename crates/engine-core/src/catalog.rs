@@ -7,6 +7,8 @@ use std::sync::OnceLock;
 use serde::Serialize;
 use serde_json::{Value, json};
 
+use crate::values::ValueType;
+
 use crate::components::{
     AimControllerData, AnimatorData, BindingsData, BodyKind, CameraData, CharacterMotorData,
     CheckpointData, ColliderData, ColliderShape, ComponentData, CrosshairData,
@@ -144,8 +146,8 @@ pub struct SignalInfo {
 pub struct ParameterInfo {
     pub name: &'static str,
     pub label: &'static str,
-    /// `number` is the only kind so far.
-    pub kind: &'static str,
+    /// The type of the value the link gives.
+    pub kind: ValueType,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -294,6 +296,25 @@ pub enum FieldKind {
         #[serde(rename = "objectField")]
         object_field: &'static str,
     },
+}
+
+impl FieldKind {
+    /// The type of the value stored at the field's path: every way of
+    /// editing a value reads and writes one of the value types (ADR 0007).
+    pub fn value_type(&self) -> ValueType {
+        match self {
+            Self::Number { .. } | Self::Angle { .. } => ValueType::Float,
+            Self::Vector3 { .. } => ValueType::Vector3,
+            Self::RotationDegrees => ValueType::Rotation,
+            Self::Color { .. } => ValueType::Color,
+            Self::Bool => ValueType::Bool,
+            Self::Choice { .. } => ValueType::Choice,
+            Self::Mesh { .. } | Self::Variant { .. } => ValueType::Variant,
+            Self::Object { .. } => ValueType::Object,
+            Self::Clip | Self::Text { .. } | Self::LiveValue { .. } => ValueType::Text,
+            Self::Asset { .. } => ValueType::Asset,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -1505,7 +1526,7 @@ fn spawner() -> ComponentInfo {
             parameters: vec![ParameterInfo {
                 name: "count",
                 label: "Count",
-                kind: "number",
+                kind: ValueType::Float,
             }],
             ..signal(
                 "spawn",
@@ -1648,39 +1669,33 @@ fn animator() -> ComponentInfo {
     }
 }
 
-/// Every prefab or other asset a scene asks for, with the words to say when
-/// it is missing: `(path, message)`. The editor checks the files before Play.
-pub fn asset_references(scene: &crate::SceneFile) -> Vec<(String, String)> {
+/// Every asset an active object of a scene asks for, with what asks for it
+/// in words (`Spawner of “Gate”: its Prefab`). The editor checks them
+/// before Play.
+pub fn asset_references(scene: &crate::SceneFile) -> Vec<(crate::assets::AssetRef, String)> {
     let mut found = Vec::new();
-    for object in &scene.objects {
-        for (name, data) in &object.components {
-            let Some(info) = component(name) else {
-                continue;
-            };
-            if !crate::components::is_enabled(data) || !scene.is_active_in_hierarchy(object.id) {
-                continue;
-            }
-            for field in &info.fields {
-                if !matches!(field.kind, FieldKind::Asset { .. }) {
-                    continue;
-                }
-                let path = field
-                    .path
-                    .iter()
-                    .try_fold(data, |value, key| value.get(key))
-                    .and_then(Value::as_str)
-                    .unwrap_or_default();
-                if !path.is_empty() {
-                    found.push((
-                        path.to_owned(),
-                        format!(
-                            "{} of “{}”: its {} {path} is missing. Choose another one in the inspector.",
-                            info.title, object.name, field.label
-                        ),
-                    ));
-                }
-            }
+    for slot in crate::assets::asset_slots(&scene.objects) {
+        let Some(object) = scene.object(slot.object) else {
+            continue;
+        };
+        let enabled = object
+            .components
+            .get(&slot.component)
+            .is_some_and(crate::components::is_enabled);
+        if !enabled || !scene.is_active_in_hierarchy(object.id) {
+            continue;
         }
+        let Ok(reference) = slot.reference else {
+            continue;
+        };
+        if reference.is_empty() {
+            continue;
+        }
+        let title = component(&slot.component).map_or(slot.component.as_str(), |info| info.title);
+        found.push((
+            reference,
+            format!("{title} of “{}”: its {}", slot.object_name, slot.label),
+        ));
     }
     found
 }
@@ -1720,7 +1735,7 @@ fn game_flow() -> ComponentInfo {
                 parameters: vec![ParameterInfo {
                     name: "delay",
                     label: "Delay",
-                    kind: "number",
+                    kind: ValueType::Float,
                 }],
                 ..signal(
                     "restart",
@@ -1883,8 +1898,21 @@ fn amount() -> ParameterInfo {
     ParameterInfo {
         name: "amount",
         label: "Amount",
-        kind: "number",
+        kind: ValueType::Float,
     }
+}
+
+/// The declared type of a parameter of an action, or `None` when this build
+/// does not know the action or the parameter: its value is then kept as is.
+pub fn parameter_type(component_name: &str, action: &str, parameter: &str) -> Option<ValueType> {
+    component(component_name)?
+        .actions
+        .iter()
+        .find(|signal| signal.id == action)?
+        .parameters
+        .iter()
+        .find(|info| info.name == parameter)
+        .map(|info| info.kind)
 }
 
 /// Every built-in component, in the order the editor lists them.
@@ -1936,13 +1964,13 @@ pub fn broken_references(scene: &crate::SceneFile) -> Vec<String> {
             }
             for field in &info.fields {
                 if let FieldKind::Asset { required: true, .. } = field.kind {
-                    let path = field
+                    let empty = field
                         .path
                         .iter()
                         .try_fold(data, |value, key| value.get(key))
-                        .and_then(Value::as_str)
-                        .unwrap_or_default();
-                    if path.is_empty() {
+                        .and_then(|value| crate::assets::AssetRef::from_json(value).ok())
+                        .is_none_or(|reference| reference.is_empty());
+                    if empty {
                         problems.push(format!(
                             "{} of “{}” has no {}. Choose one in the inspector.",
                             info.title, object.name, field.label
@@ -2151,6 +2179,119 @@ mod tests {
                 Some(info.name)
             );
         }
+    }
+
+    /// Every value at a field's path, read as the field's value type.
+    fn typed_values(info: &ComponentInfo, data: &Value) -> Vec<String> {
+        fn check(fields: &[FieldInfo], data: &Value, at: &str, wrong: &mut Vec<String>) {
+            for field in fields {
+                let Some(value) = field
+                    .path
+                    .iter()
+                    .try_fold(data, |value, key| value.get(key))
+                else {
+                    continue;
+                };
+                let kind = field.kind.value_type();
+                if let Err(message) = kind.check(value) {
+                    wrong.push(format!(
+                        "{at}.{}: {} {message}",
+                        field.path.join("."),
+                        kind.name()
+                    ));
+                }
+                if let FieldKind::Variant { options } = &field.kind
+                    && let Some((key, inner)) = value.as_object().and_then(|o| o.iter().next())
+                    && let Some(option) = options.iter().find(|option| option.key == key)
+                {
+                    check(
+                        &option.fields,
+                        inner,
+                        &format!("{at}.{}", field.path.join(".")),
+                        wrong,
+                    );
+                }
+            }
+        }
+        let mut wrong = Vec::new();
+        check(&info.fields, data, info.name, &mut wrong);
+        wrong
+    }
+
+    #[test]
+    fn every_field_reads_its_values_as_one_value_type() {
+        for info in components() {
+            assert_eq!(
+                typed_values(info, &info.default),
+                Vec::<String>::new(),
+                "default of {}",
+                info.name
+            );
+            for field in &info.fields {
+                if let FieldKind::Variant { options } = &field.kind {
+                    for option in options {
+                        let mut wrapped = serde_json::Map::new();
+                        wrapped.insert(option.key.into(), option.default.clone());
+                        let mut data = info.default.clone();
+                        let mut slot = &mut data;
+                        for key in &field.path {
+                            slot = slot
+                                .as_object_mut()
+                                .unwrap()
+                                .entry(*key)
+                                .or_insert(Value::Null);
+                        }
+                        *slot = Value::Object(wrapped);
+                        assert_eq!(
+                            typed_values(info, &data),
+                            Vec::<String>::new(),
+                            "{} {}",
+                            info.name,
+                            option.key
+                        );
+                    }
+                }
+            }
+            for action in &info.actions {
+                for parameter in &action.parameters {
+                    assert_eq!(
+                        parameter_type(info.name, action.id, parameter.name),
+                        Some(parameter.kind)
+                    );
+                }
+            }
+        }
+        // Every value the shipped projects and the HECT fixtures hold.
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let mut pending = ["templates", "examples", "benchmarks", "hect/fixtures"]
+            .map(|f| root.join(f))
+            .to_vec();
+        let mut read = 0;
+        while let Some(folder) = pending.pop() {
+            for entry in std::fs::read_dir(&folder).into_iter().flatten().flatten() {
+                let path = entry.path();
+                let name = path.to_string_lossy().into_owned();
+                if path.is_dir() {
+                    pending.push(path);
+                    continue;
+                }
+                if !(name.ends_with(".scene.json") || name.ends_with(".prefab.json")) {
+                    continue;
+                }
+                let file: Value =
+                    serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+                for object in file["objects"].as_array().unwrap() {
+                    for (component_name, data) in object["components"].as_object().unwrap() {
+                        if let Some(info) = component(component_name) {
+                            let wrong = typed_values(info, data);
+                            assert!(wrong.is_empty(), "{name}: {wrong:?}");
+                            read += 1;
+                        }
+                    }
+                }
+            }
+        }
+        assert!(read > 100, "{read} components read");
     }
 
     #[test]

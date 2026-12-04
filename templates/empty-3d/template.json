@@ -4,12 +4,12 @@
   "name": "Empty 3D",
   "description": "A camera and a light. Nothing else.",
   "category": "Blank",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "availability": "available",
   "order": 0,
   "symbol": "cube.transparent",
   "requires": {
-    "sceneSchemaVersion": 1
+    "sceneSchemaVersion": 2
   },
   "startScene": "scenes/Main.scene.json",
   "licenses": [

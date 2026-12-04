@@ -698,7 +698,7 @@ private struct FieldEditor: View {
                 label: field.label, help: field.help, value: shared(),
                 // The model of the Mesh Renderer of the objects, when they share one.
                 names: SharedValue(
-                    objects.map { $0.components["MeshRenderer"]?.value(at: ["mesh", "model"])?.string }
+                    objects.map { $0.components["MeshRenderer"]?.value(at: ["mesh", "model"])?.assetPath }
                 ).value.map { model.animations(ofModel: $0) } ?? []
             ) { set([], .string($0)) }
         case .asset(let assetKind, _):
@@ -806,7 +806,7 @@ private struct AssetField: View {
 
     var body: some View {
         let choices = model.assets.filter { $0.kind == kind }
-        let current = value.value?.string ?? ""
+        let current = value.value?.assetPath ?? ""
         let isMissing = !current.isEmpty && !choices.contains { $0.path == current }
         PropertyRow(label, help: help) {
             HStack(spacing: DS.Space.xs) {
@@ -1140,7 +1140,7 @@ private struct MeshField: View {
 
     private var tag: String {
         if let primitive = value?.value(at: ["primitive"])?.string { return "primitive:\(primitive)" }
-        if let path = value?.value(at: ["model"])?.string { return "model:\(path)" }
+        if let path = value?.value(at: ["model"])?.assetPath { return "model:\(path)" }
         return ""
     }
 

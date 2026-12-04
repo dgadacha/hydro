@@ -1077,9 +1077,44 @@ final class SelfTest {
             "a model is imported into the project and placed in the scene",
             imported == "models/rock.glb" && model.assets.contains { $0.path == "models/rock.glb" }
                 && FileManager.default.fileExists(atPath: copy.appendingPathComponent("assets/models/rock.glb").path)
-                && placed?.name == "rock" && placed?.components["MeshRenderer"]?.value(at: ["mesh", "model"])?.string == imported
+                && placed?.name == "rock" && placed?.components["MeshRenderer"]?.value(at: ["mesh", "model"])?.assetPath == imported
                 && refused && (controller.lastReportedError ?? "").contains(".glb"),
             "\(imported ?? "not imported"), placed “\(placed?.name ?? "none")”")
+
+        // Rename the model from the Assets panel: its identity moves with
+        // it, and the object that uses it follows (ADR 0007).
+        let renamedOK = imported.map { path in
+            model.assets.first { $0.path == path }.map { model.renameAsset($0, to: "props/boulder") } ?? false
+        } ?? false
+        await pause(0.3)
+        let follower = placed.flatMap { model.snapshot?.object($0.id) }
+        let renamedFile = copy.appendingPathComponent("assets/props/boulder.glb")
+        check(
+            "a renamed model keeps its identity and the objects that use it",
+            renamedOK && FileManager.default.fileExists(atPath: renamedFile.path)
+                && FileManager.default.fileExists(atPath: renamedFile.path + ".meta.json")
+                && !FileManager.default.fileExists(atPath: copy.appendingPathComponent("assets/models/rock.glb").path)
+                && follower?.components["MeshRenderer"]?.value(at: ["mesh", "model", "path"])?.string == "props/boulder.glb"
+                && follower?.components["MeshRenderer"]?.value(at: ["mesh", "model", "asset"])?.string != nil
+                && model.assets.contains { $0.path == "props/boulder.glb" }
+                && !model.assets.contains { $0.path.hasSuffix(".meta.json") } && model.edit.modified,
+            "renamed: \(renamedOK), model: \(follower?.components["MeshRenderer"]?.value(at: ["mesh", "model"])?.display ?? "none")")
+
+        // A sidecar left behind by a move in the Finder is reported in the
+        // Assets panel, and nothing is repaired.
+        let orphan = copy.appendingPathComponent("assets/models/lost.glb.meta.json")
+        try? #"{"schemaVersion": 1, "id": "5b0c6a51-3f1e-4d2a-9c47-1e8d2f6a7b90", "kind": "model"}"#
+            .write(to: orphan, atomically: true, encoding: .utf8)
+        model.refreshAssets()
+        let reported = model.assetProblems
+        let orphanKept = FileManager.default.fileExists(atPath: orphan.path)
+        try? FileManager.default.removeItem(at: orphan)
+        model.refreshAssets()
+        check(
+            "a sidecar without its file is reported in the Assets panel, not repaired",
+            reported.count == 1 && reported.first?.contains("models/lost.glb.meta.json") == true && orphanKept
+                && model.assetProblems.isEmpty,
+            reported.joined(separator: " | "))
 
         // A component Studio does not know must survive everything.
         model.perform(
@@ -1097,6 +1132,7 @@ final class SelfTest {
         check(
             "Save writes the scene and clears the unsaved mark",
             !unsavedOnDisk && savedText.contains("\"Crate\"") && savedText.contains("\"Mystery\"")
+                && savedText.contains("\"asset\"") && savedText.contains("\"schemaVersion\": 2")
                 && !model.edit.modified && !window.isDocumentEdited && !commands.isEnabled("file.save"),
             "\(savedObjects.count) objects")
 
@@ -2082,6 +2118,45 @@ final class SelfTest {
         }
         let app = scratch.appendingPathComponent("Exported/Play Test.app")
         try? FileManager.default.createDirectory(at: app.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let files = FileManager.default
+
+        // A model the scene uses goes missing, with its identity: the export
+        // stops before writing anything and names it (ADR 0007).
+        let closureNow = { () -> ProjectClosure? in
+            guard let project = self.model.projectURL else { return nil }
+            return (try? EngineSession.projectClosureJSON(at: project)).flatMap {
+                try? JSONDecoder().decode(ProjectClosure.self, from: Data($0.utf8))
+            }
+        }
+        if let project = model.projectURL,
+            let used = closureNow()?.files.first(where: { $0.hasPrefix("assets/") && $0.hasSuffix(".glb") })
+        {
+            let aside = scratch.appendingPathComponent("Set Aside")
+            try? files.createDirectory(at: aside, withIntermediateDirectories: true)
+            let name = (used as NSString).lastPathComponent
+            for suffix in ["", ".meta.json"] {
+                try? files.moveItem(
+                    at: project.appendingPathComponent(used + suffix), to: aside.appendingPathComponent(name + suffix))
+            }
+            let blocked = scratch.appendingPathComponent("Exported/Blocked.app")
+            controller.unsavedAnswerWithoutDialog = .save
+            let refused = !controller.exportGame(to: blocked) && !files.fileExists(atPath: blocked.path)
+            let message = controller.lastReportedError ?? ""
+            for suffix in ["", ".meta.json"] {
+                try? files.moveItem(
+                    at: aside.appendingPathComponent(name + suffix), to: project.appendingPathComponent(used + suffix))
+            }
+            check(
+                "Export refuses a game whose model is missing and names it",
+                refused && message.contains(name), message)
+        } else {
+            check("Export refuses a game whose model is missing and names it", false, "the scene uses no model to remove")
+        }
+        // A file the game does not use must stay out of it.
+        if let project = model.projectURL {
+            try? files.createDirectory(at: project.appendingPathComponent("notes"), withIntermediateDirectories: true)
+            try? "private".write(to: project.appendingPathComponent("notes/private.txt"), atomically: true, encoding: .utf8)
+        }
         // The scene has unsaved changes (a Score on the body): they must be in the game.
         controller.unsavedAnswerWithoutDialog = .save
         let start = CFAbsoluteTimeGetCurrent()
@@ -2097,6 +2172,16 @@ final class SelfTest {
                 && GameExporter.isExportedGame(app) && !model.edit.modified,
             "executable “\(executableName)”")
         guard exported else { return }
+        let shipped = app.appendingPathComponent("Contents/Resources/project")
+        let inGame = Set((files.enumerator(at: shipped, includingPropertiesForKeys: [.isRegularFileKey])?.allObjects as? [URL] ?? [])
+            .filter { (try? $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true }
+            .map { String($0.standardizedFileURL.path.dropFirst(shipped.standardizedFileURL.path.count + 1)) })
+        let wanted = Set(closureNow()?.files ?? [])
+        check(
+            "the exported game holds the files its scene uses, with their identities, and nothing else",
+            !wanted.isEmpty && inGame == wanted && wanted.contains { $0.hasSuffix(".meta.json") }
+                && !inGame.contains("notes/private.txt"),
+            "extra: \(inGame.subtracting(wanted).sorted()), missing: \(wanted.subtracting(inGame).sorted())")
         if let size = try? FileManager.default.subpathsOfDirectory(atPath: app.path).reduce(0, { total, path in
             total + ((try? FileManager.default.attributesOfItem(atPath: app.appendingPathComponent(path).path)[.size] as? Int) ?? 0)
         }) {

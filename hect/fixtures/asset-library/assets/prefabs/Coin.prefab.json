@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "objects": [
+    {
+      "id": "00000000-0000-4000-8000-000000000010",
+      "name": "Coin",
+      "parent": null,
+      "active": true,
+      "components": {
+        "MeshRenderer": {
+          "mesh": {
+            "model": "models/coin.glb"
+          }
+        },
+        "Transform": {}
+      }
+    }
+  ]
+}

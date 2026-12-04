@@ -61,12 +61,15 @@ impl ComponentData for BindingsData {
                     return Err(format!("link {}: {label} is empty", index + 1));
                 }
             }
+            // A parameter is read by the type its action declares. One this
+            // build does not know is kept untouched (ADR 0007).
             for (name, value) in &link.parameters {
-                if !value.as_f64().is_some_and(f64::is_finite) {
-                    return Err(format!(
-                        "link {}: the parameter {name} must be a number",
-                        index + 1
-                    ));
+                if let Some(kind) =
+                    catalog::parameter_type(&link.target_component, &link.action, name)
+                {
+                    kind.check(value).map_err(|message| {
+                        format!("link {}: the parameter {name}: {message}", index + 1)
+                    })?;
                 }
             }
         }
@@ -410,6 +413,46 @@ mod tests {
         editor.transact("Amount", &[set(json!(5))]).unwrap();
         assert_eq!(links(editor.scene(), 2)[0].parameters["amount"], 5.0);
         assert!(editor.transact("Amount", &[set(json!("many"))]).is_err());
+    }
+
+    #[test]
+    fn a_parameter_is_read_by_the_type_its_action_declares() {
+        let mut editor = SceneEditor::new(scene());
+        // Score › Add declares `amount` as a float: a whole number is one.
+        let coin = link(
+            "Interactable",
+            "interacted",
+            4,
+            "Score",
+            "add",
+            json!({"amount": 1}),
+        );
+        editor.transact("Link", &[add(2, coin)]).unwrap();
+        let wrong = link(
+            "Interactable",
+            "interacted",
+            4,
+            "Score",
+            "add",
+            json!({"amount": "1"}),
+        );
+        let message = editor.transact("Link", &[add(2, wrong)]).unwrap_err();
+        assert!(
+            message.contains("amount")
+                && message.contains("expected a number, found the text \"1\""),
+            "{message}"
+        );
+        // What this build does not declare is kept as it is, never refused.
+        let unknown = link(
+            "Interactable",
+            "interacted",
+            4,
+            "Score",
+            "add",
+            json!({"amount": 2, "bonus": {"kind": "gold"}}),
+        );
+        editor.transact("Link", &[add(2, unknown.clone())]).unwrap();
+        assert_eq!(links(editor.scene(), 2)[1], unknown);
     }
 
     #[test]

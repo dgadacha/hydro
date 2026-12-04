@@ -550,6 +550,124 @@ final class EngineSessionTests: XCTestCase {
         XCTAssertEqual(try reopened.stats().objects, edited.count)
     }
 
+    /// ADR 0007: Save writes the model by identity, the closure follows the
+    /// identity after the file moves, and names what is missing.
+    func testSaveGivesTheModelAnIdentityAndTheClosureFollowsIt() throws {
+        let project = try scratchProject()
+        let files = FileManager.default
+        let session = try EngineSession(projectRoot: project)
+        try session.save()
+        session.close()
+
+        let sidecar = project.appendingPathComponent("assets/models/gem.glb.meta.json")
+        let meta = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: sidecar)) as? [String: Any])
+        let id = try XCTUnwrap(meta["id"] as? String)
+        XCTAssertEqual(meta["kind"] as? String, "model")
+        let saved = try String(contentsOf: project.appendingPathComponent("scenes/Main.scene.json"), encoding: .utf8)
+        XCTAssertTrue(saved.contains("\"schemaVersion\": 2"), saved)
+        XCTAssertTrue(saved.contains("\"asset\": \"\(id)\""), saved)
+
+        func closure() throws -> ProjectClosure {
+            try JSONDecoder().decode(ProjectClosure.self, from: Data(try EngineSession.projectClosureJSON(at: project).utf8))
+        }
+        XCTAssertEqual(try closure(), ProjectClosure(files: [
+            "assets/models/gem.glb", "assets/models/gem.glb.meta.json", "project.json", "scenes/Main.scene.json",
+        ]))
+
+        try files.createDirectory(at: project.appendingPathComponent("assets/props"), withIntermediateDirectories: true)
+        try files.moveItem(at: project.appendingPathComponent("assets/models/gem.glb"), to: project.appendingPathComponent("assets/props/ruby.glb"))
+        try files.moveItem(at: sidecar, to: project.appendingPathComponent("assets/props/ruby.glb.meta.json"))
+        XCTAssertEqual(try closure().files, [
+            "assets/props/ruby.glb", "assets/props/ruby.glb.meta.json", "project.json", "scenes/Main.scene.json",
+        ])
+
+        try files.removeItem(at: project.appendingPathComponent("assets/props/ruby.glb"))
+        let problems = try closure().problems
+        XCTAssertEqual(problems.count, 1)
+        XCTAssertTrue(problems[0].contains("models/gem.glb is missing"), problems[0])
+    }
+
+    /// A rename through the engine moves the identity with the file; the
+    /// open scene follows it and is saved with the new path.
+    func testARenamedModelKeepsItsUsersThroughSaveAndReopen() throws {
+        let project = try scratchProject()
+        let session = try EngineSession(projectRoot: project)
+        XCTAssertFalse(try session.editorState().modified)
+        try session.renameAsset(from: "models/gem.glb", to: "props/ruby.glb")
+        let files = FileManager.default
+        XCTAssertTrue(files.fileExists(atPath: project.appendingPathComponent("assets/props/ruby.glb").path))
+        XCTAssertTrue(files.fileExists(atPath: project.appendingPathComponent("assets/props/ruby.glb.meta.json").path))
+        XCTAssertFalse(files.fileExists(atPath: project.appendingPathComponent("assets/models/gem.glb").path))
+        XCTAssertTrue(try session.editorState().modified, "the scene names the model anew and is to be saved")
+        let gem = try XCTUnwrap(try objects(session).first { $0["name"] as? String == "Gem" })
+        let model = ((gem["components"] as? [String: Any])?["MeshRenderer"] as? [String: Any])?["mesh"] as? [String: Any]
+        XCTAssertEqual((model?["model"] as? [String: Any])?["path"] as? String, "props/ruby.glb")
+        // A rename never replaces another file.
+        XCTAssertThrowsError(try session.renameAsset(from: "props/ruby.glb", to: "props/ruby.glb"))
+        try session.save()
+        session.close()
+
+        let reopened = try EngineSession(projectRoot: project)
+        defer { reopened.close() }
+        XCTAssertFalse(try reopened.editorState().modified)
+        let closure = try JSONDecoder().decode(
+            ProjectClosure.self, from: Data(try EngineSession.projectClosureJSON(at: project).utf8))
+        XCTAssertEqual(closure.problems, [])
+        XCTAssertTrue(closure.files.contains("assets/props/ruby.glb"))
+    }
+
+    func testARenameLeavesTheFilesRightEvenWithoutASave() throws {
+        // A project saved before identities existed: version 1, a path, no sidecar.
+        let project = try scratchProject()
+        let sceneFile = project.appendingPathComponent("scenes/Main.scene.json")
+        var scene = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: sceneFile)) as? [String: Any])
+        scene["schemaVersion"] = 1
+        var list = try XCTUnwrap(scene["objects"] as? [[String: Any]])
+        for index in list.indices where list[index]["name"] as? String == "Gem" {
+            var components = try XCTUnwrap(list[index]["components"] as? [String: Any])
+            components["MeshRenderer"] = ["mesh": ["model": "models/gem.glb"]]
+            list[index]["components"] = components
+        }
+        scene["objects"] = list
+        try JSONSerialization.data(withJSONObject: scene, options: [.prettyPrinted]).write(to: sceneFile)
+        try FileManager.default.removeItem(at: project.appendingPathComponent("assets/models/gem.glb.meta.json"))
+
+        let session = try EngineSession(projectRoot: project)
+        try session.renameAsset(from: "models/gem.glb", to: "props/ruby.glb")
+        session.close()  // Don't Save
+
+        let closure = try JSONDecoder().decode(
+            ProjectClosure.self, from: Data(try EngineSession.projectClosureJSON(at: project).utf8))
+        XCTAssertEqual(closure.problems, [])
+        XCTAssertTrue(closure.files.contains("assets/props/ruby.glb.meta.json"))
+        let reopened = try EngineSession(projectRoot: project)
+        defer { reopened.close() }
+        let gem = try XCTUnwrap(try objects(reopened).first { $0["name"] as? String == "Gem" })
+        let model = ((gem["components"] as? [String: Any])?["MeshRenderer"] as? [String: Any])?["mesh"] as? [String: Any]
+        XCTAssertEqual((model?["model"] as? [String: Any])?["path"] as? String, "props/ruby.glb")
+    }
+
+    func testAssetProblemsAreReportedAndNothingIsRepaired() throws {
+        let project = try scratchProject()
+        let session = try EngineSession(projectRoot: project)
+        defer { session.close() }
+        XCTAssertEqual(try session.assetProblems(), [])
+        // A copy made in the Finder keeps its original's sidecar; a sidecar
+        // stays behind when its file is moved away.
+        let files = FileManager.default
+        let models = project.appendingPathComponent("assets/models")
+        try files.copyItem(at: models.appendingPathComponent("gem.glb"), to: models.appendingPathComponent("copy.glb"))
+        try files.copyItem(
+            at: models.appendingPathComponent("gem.glb.meta.json"), to: models.appendingPathComponent("copy.glb.meta.json"))
+        try #"{"schemaVersion": 1, "id": "5b0c6a51-3f1e-4d2a-9c47-1e8d2f6a7b90", "kind": "model"}"#
+            .write(to: models.appendingPathComponent("gone.glb.meta.json"), atomically: true, encoding: .utf8)
+        let problems = try session.assetProblems()
+        XCTAssertEqual(problems.count, 2, "\(problems)")
+        XCTAssertTrue(problems.contains { $0.contains("models/copy.glb") && $0.contains("share one identity") }, "\(problems)")
+        XCTAssertTrue(problems.contains { $0.contains("models/gone.glb.meta.json") }, "\(problems)")
+        XCTAssertTrue(files.fileExists(atPath: models.appendingPathComponent("gone.glb.meta.json").path))
+    }
+
     func testSelectionAndToolsRoundTrip() throws {
         let session = try EngineSession(projectRoot: try scratchProject())
         defer { session.close() }

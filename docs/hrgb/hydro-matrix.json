@@ -177,37 +177,50 @@
   {
    "id": "D3-CORE-04",
    "R": {
-    "status": "PARTIAL",
-    "note": "Models load from relative paths; a missing model or prefab is reported, not fatal.",
+    "status": "PASS",
+    "note": "Models and prefabs are found by asset ID, the path being a hint only; a missing one is reported, not fatal.",
     "evidence": [
      "cargo:engine_core::model::tests::a_model_without_animations_or_a_broken_file",
      "cargo:engine_runtime::behaviors::spawner_tests::a_missing_prefab_creates_nothing",
-     "cargo:engine_core::paths::tests::rejects_paths_that_escape_or_are_not_portable"
+     "cargo:engine_core::paths::tests::rejects_paths_that_escape_or_are_not_portable",
+     "cargo:engine_core::assets::tests::an_identifier_reaches_its_file_and_follows_a_rename",
+     "cargo:engine_core::assets::tests::a_missing_identifier_is_never_replaced_by_a_file_of_the_same_name",
+     "cargo:engine_runtime::behaviors::spawner_tests::a_prefab_named_by_identity_is_found_after_a_rename",
+     "cargo:engine_core::export::tests::a_rename_rewrites_the_files_that_name_it_even_without_a_save"
     ]
    },
    "S": {
-    "status": "PARTIAL",
-    "note": "Import of .glb and self-contained .gltf; no asset IDs, rename breaks references.",
+    "status": "PASS",
+    "note": "Import; Rename… in the Assets panel moves the file with its identity and the objects follow; identity problems at the top of the Assets panel.",
     "evidence": [
-     "selftest:a model is imported into the project and placed in the scene"
+     "selftest:a model is imported into the project and placed in the scene",
+     "selftest:a renamed model keeps its identity and the objects that use it",
+     "selftest:a sidecar without its file is reported in the Assets panel, not repaired"
     ]
    },
    "N": {
-    "status": "PARTIAL",
-    "note": "",
-    "evidence": []
+    "status": "PASS",
+    "note": "Rename and the problems list need no code.",
+    "evidence": [
+     "selftest:a renamed model keeps its identity and the objects that use it"
+    ]
    },
    "E": {
-    "status": "PARTIAL",
-    "note": "The whole project folder is copied: no closure, nothing reports a missing asset before export.",
+    "status": "PASS",
+    "note": "The export ships the closure and is refused, naming the asset, when one is missing.",
     "evidence": [
+     "selftest:Export refuses a game whose model is missing and names it",
+     "selftest:the exported game holds the files its scene uses, with their identities, and nothing else",
      "selftest:the exported game runs the same behaviors with the saved settings"
     ]
    },
    "T": {
-    "status": "NOT_IMPLEMENTED",
-    "note": "No HECT test yet.",
-    "evidence": []
+    "status": "PASS",
+    "note": "",
+    "evidence": [
+     "hect:HECT-AST-010",
+     "hect:HECT-AST-011"
+    ]
    },
    "primitives": [
     "P-ASSET",
@@ -215,7 +228,7 @@
    ],
    "lot": "L2",
    "priority": "P0",
-   "gap": "No asset identity, dependency index, unload or export closure.",
+   "gap": "Only models and prefabs are referenced by ID (no textures or sounds yet); no dependency index for unloading.",
    "studio": "Asset browser with IDs; Problems panel.",
    "mode": "engine",
    "acceptance": "A renamed asset keeps its references; a missing one blocks export with its name.",
@@ -4316,21 +4329,27 @@
     "evidence": []
    },
    "T": {
-    "status": "NOT_IMPLEMENTED",
-    "note": "No HECT test yet.",
-    "evidence": []
+    "status": "PASS",
+    "note": "",
+    "evidence": [
+     "hect:HECT-ID-001",
+     "hect:HECT-ID-002"
+    ]
    },
    "primitives": [
     "P-ID"
    ],
    "lot": "L2",
    "priority": "P0",
-   "gap": "Only f32 parameters for links; no list or record fields.",
+   "gap": "One value type set reads every field and link parameter; no list or record fields, and no inspector field yet for whole numbers or 2D vectors.",
    "studio": "Inspector.",
    "mode": "engine",
    "acceptance": "Every value type is edited, validated and saved.",
    "before_reset": "",
-   "hect": []
+   "hect": [
+    "HECT-ID-001",
+    "HECT-ID-002"
+   ]
   },
   {
    "id": "D3-STUDIO-02",
@@ -4639,23 +4658,26 @@
    },
    "E": {
     "status": "PASS",
-    "note": "The exported game runs away from the project with the saved settings.",
+    "note": "The exported game holds only the closure and runs away from the project with the saved settings.",
     "evidence": [
      "selftest:the exported game runs on its own, away from the project",
-     "selftest:the exported game runs the same behaviors with the saved settings"
+     "selftest:the exported game runs the same behaviors with the saved settings",
+     "selftest:the exported game holds the files its scene uses, with their identities, and nothing else"
     ]
    },
    "T": {
-    "status": "NOT_IMPLEMENTED",
-    "note": "No HECT test yet.",
-    "evidence": []
+    "status": "PARTIAL",
+    "note": "The closure is tested; a clean machine is not.",
+    "evidence": [
+     "hect:HECT-AST-012"
+    ]
    },
    "primitives": [
     "P-ASSET"
    ],
    "lot": "L2",
    "priority": "P0",
-   "gap": "Copies the whole project; not tested on a clean machine.",
+   "gap": "Not tested on a clean machine.",
    "studio": "Export.",
    "mode": "engine",
    "acceptance": "Export ships only the closure and runs on a clean machine.",

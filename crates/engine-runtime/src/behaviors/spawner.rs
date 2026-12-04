@@ -13,12 +13,13 @@ use engine_core::components::{ComponentData as _, SpawnerData};
 use engine_core::{PrefabFile, SceneFile};
 
 use super::bindings::{ActionRequest, BehaviorEvent};
-use crate::scene::{ProjectRoot, spawn_scene};
+use crate::scene::{ProjectRoot, asset_path, spawn_scene};
+use engine_core::assets::AssetRef;
 
 /// Runtime state of the `Spawner` component.
 #[derive(Component, Debug, Clone, PartialEq)]
 pub struct Spawner {
-    prefab: String,
+    prefab: AssetRef,
     radius: f32,
     /// Copies created since the game started.
     spawned: u32,
@@ -155,7 +156,7 @@ fn run_spawner_actions(
 
 /// Creates the copies asked for, around each spawner.
 fn spawn_pending(world: &mut World) {
-    let mut asked: Vec<(Entity, String, u32)> = Vec::new();
+    let mut asked: Vec<(Entity, AssetRef, u32)> = Vec::new();
     let mut spawners = world.query::<(Entity, &mut Spawner)>();
     for (entity, mut spawner) in spawners.iter_mut(world) {
         if spawner.pending > 0 {
@@ -163,7 +164,14 @@ fn spawn_pending(world: &mut World) {
             spawner.pending = 0;
         }
     }
-    for (entity, path, count) in asked {
+    for (entity, reference, count) in asked {
+        let path = match asset_path(world, &reference) {
+            Ok(path) => path,
+            Err(why) => {
+                error!("prefab {reference} cannot be used: {why}");
+                continue;
+            }
+        };
         let root = world.get_resource::<ProjectRoot>().cloned();
         let Some(prefab) = world
             .resource_mut::<PrefabCache>()

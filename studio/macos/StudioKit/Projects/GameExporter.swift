@@ -23,14 +23,28 @@ public enum ExportError: LocalizedError, Equatable {
     }
 }
 
+/// What an exported game needs from its project, as the engine computes it
+/// (ADR 0007): the files to ship, relative to the project folder, and what
+/// blocks the export. Studio does not compute it a second time.
+public struct ProjectClosure: Decodable, Equatable, Sendable {
+    public var files: [String]
+    public var problems: [String]
+
+    public init(files: [String], problems: [String] = []) {
+        self.files = files
+        self.problems = problems
+    }
+}
+
 /// Builds a standalone macOS application from a project: the game runtime,
-/// the project files, and nothing of Studio.
+/// the files of the project the game uses, and nothing of Studio.
 ///
 /// ```text
 /// Game.app/Contents/
 ///   Info.plist
 ///   MacOS/<name>            the runtime
-///   Resources/project/      project.json, scenes, assets, licenses
+///   Resources/project/      the closure: project.json, the main scene,
+///                           the assets it uses and their identities, LICENSES
 /// ```
 public enum GameExporter {
     /// Key written in Info.plist: lets a later export recognise, and replace,
@@ -62,19 +76,20 @@ public enum GameExporter {
         return ([markerKey] + legacyMarkerKeys).contains { plist[$0] as? Bool == true }
     }
 
-    /// Exports `project` to `destination` (a path ending in `.app`).
+    /// Exports `project` to `destination` (a path ending in `.app`),
+    /// shipping the files of `closure` and nothing else.
     ///
     /// The application is assembled next to the destination and moved into
     /// place at the end. An existing destination is replaced only when it is
     /// a game exported by Studio; anything else is left alone. `sign` is
     /// replaceable for tests.
     public static func export(
-        project: URL, to destination: URL, runtime: URL?,
+        project: URL, closure: ProjectClosure, to destination: URL, runtime: URL?,
         sign: (URL) throws -> Void = GameExporter.signAdHoc
     ) throws {
         let files = FileManager.default
         guard let runtime, files.isExecutableFile(atPath: runtime.path) else { throw ExportError.runtimeMissing }
-        if let problem = ProjectVerifier.problems(in: project).first { throw ExportError.projectBroken(problem) }
+        if let problem = closure.problems.first { throw ExportError.projectBroken(problem) }
         let manifest = try ProjectManifest.read(from: project)
         let parent = destination.deletingLastPathComponent()
         guard files.isWritableFile(atPath: parent.path) else { throw ExportError.notWritable(parent) }
@@ -88,7 +103,7 @@ public enum GameExporter {
             try files.createDirectory(at: contents.appendingPathComponent("MacOS"), withIntermediateDirectories: true)
             try files.createDirectory(at: contents.appendingPathComponent("Resources"), withIntermediateDirectories: true)
             try files.copyItem(at: runtime, to: contents.appendingPathComponent("MacOS/\(executable)"))
-            try copyProject(from: project, to: contents.appendingPathComponent("Resources/\(projectFolder)"))
+            try copy(closure.files, from: project, to: contents.appendingPathComponent("Resources/\(projectFolder)"))
 
             let plist: [String: Any] = [
                 "CFBundleName": manifest.name,
@@ -119,17 +134,19 @@ public enum GameExporter {
         }
     }
 
-    /// Copies the project without hidden files (`.DS_Store`, editor leftovers).
-    private static func copyProject(from source: URL, to target: URL) throws {
+    /// Copies the listed files, each a path relative to the project that
+    /// stays inside it.
+    private static func copy(_ paths: [String], from source: URL, to target: URL) throws {
         let files = FileManager.default
         try files.createDirectory(at: target, withIntermediateDirectories: true)
-        for entry in try files.contentsOfDirectory(at: source, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles]) {
-            let copy = target.appendingPathComponent(entry.lastPathComponent)
-            if (try entry.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true {
-                try copyProject(from: entry, to: copy)
-            } else {
-                try files.copyItem(at: entry, to: copy)
+        for path in paths {
+            let parts = path.split(separator: "/", omittingEmptySubsequences: false)
+            guard !path.hasPrefix("/"), !parts.contains(where: { $0.isEmpty || $0 == "." || $0 == ".." }) else {
+                throw ExportError.projectBroken("the file “\(path)” is outside the project.")
             }
+            let copy = target.appendingPathComponent(path)
+            try files.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try files.copyItem(at: source.appendingPathComponent(path), to: copy)
         }
     }
 

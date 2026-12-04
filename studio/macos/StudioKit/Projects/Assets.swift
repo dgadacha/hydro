@@ -42,6 +42,8 @@ public enum AssetLibrary {
     public static let modelsFolder = "models"
     /// End of a prefab file name, under `assets/prefabs`.
     public static let prefabSuffix = ".prefab.json"
+    /// End of the file that gives an asset its identity, next to it.
+    public static let metaSuffix = ".meta.json"
 
     /// The kind of a file, from its path under `assets`.
     public static func kind(ofPath path: String) -> AssetItem.Kind {
@@ -72,6 +74,8 @@ public enum AssetLibrary {
             let full = url.standardizedFileURL.path
             guard full.hasPrefix(prefix) else { continue }
             let path = String(full.dropFirst(prefix.count))
+            // The identity of an asset is not an asset (ADR 0007).
+            if path.lowercased().hasSuffix(metaSuffix) { continue }
             items.append(AssetItem(path: path, kind: kind(ofPath: path)))
         }
         // Same order on every Mac, whatever its language.

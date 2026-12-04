@@ -68,6 +68,40 @@ impl SceneEditor {
         self.saved_stamp = self.stamp;
     }
 
+    /// Replaces the document with the form Save wrote: asset references by
+    /// identifier, the newest format (ADR 0007). Not an undo step: the
+    /// scene is clean afterwards, and the earlier steps keep their form,
+    /// which stays valid.
+    pub fn replace_saved(&mut self, scene: SceneFile) {
+        if scene != self.scene {
+            self.scene = scene;
+            self.stamp = self.next_stamp;
+            self.next_stamp += 1;
+            self.revision += 1;
+        }
+        self.saved_stamp = self.stamp;
+    }
+
+    /// Applies a change that follows something outside the document, an
+    /// asset renamed on disk, to the scene and to every step of its history:
+    /// undo never brings back a path that no longer exists. The scene then
+    /// differs from its file until the next save. Returns whether anything
+    /// changed.
+    pub fn rewrite(&mut self, change: impl Fn(&mut SceneFile) -> bool) -> bool {
+        let mut changed = change(&mut self.scene);
+        for step in self.undo.iter_mut().chain(self.redo.iter_mut()) {
+            changed |= change(&mut step.scene);
+        }
+        if changed {
+            self.stamp = self.next_stamp;
+            self.next_stamp += 1;
+            self.revision += 1;
+            // No state of the history matches the file any more.
+            self.saved_stamp = u64::MAX;
+        }
+        changed
+    }
+
     /// Label of the step undo would revert.
     pub fn undo_label(&self) -> Option<&str> {
         self.undo.last().map(|step| step.label.as_str())
@@ -272,5 +306,47 @@ mod tests {
             "{kept} steps"
         );
         assert!(editor.undo().is_some());
+    }
+
+    #[test]
+    fn a_rewrite_reaches_the_whole_history_and_leaves_the_scene_to_save() {
+        let mut editor = SceneEditor::new(SceneFile::new("Main"));
+        editor.mark_saved();
+        let add = |name: &str| SceneCommand::CreateObject {
+            id: None,
+            name: name.into(),
+            parent: None,
+            components: Default::default(),
+        };
+        editor.transact("A", &[add("old")]).unwrap();
+        editor.transact("B", &[add("other")]).unwrap();
+        let revision = editor.revision();
+        let renamed = editor.rewrite(|scene| {
+            let mut changed = false;
+            for object in scene.objects.iter_mut().filter(|o| o.name == "old") {
+                object.name = "new".into();
+                changed = true;
+            }
+            changed
+        });
+        assert!(renamed && editor.is_modified() && editor.revision() > revision);
+        editor.undo();
+        assert_eq!(
+            editor
+                .scene()
+                .objects
+                .iter()
+                .map(|o| o.name.as_str())
+                .collect::<Vec<_>>(),
+            ["new"]
+        );
+        editor.undo();
+        assert!(
+            editor.is_modified(),
+            "no state of the history matches the file any more"
+        );
+        editor.redo();
+        editor.redo();
+        assert!(!editor.rewrite(|_| false));
     }
 }

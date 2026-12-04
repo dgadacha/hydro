@@ -26,6 +26,7 @@ use crate::behaviors::{
     FollowTarget, GameFlow, GameTimer, Interactable, KillZone, Layer, PlayerInput, RespawnPoint,
     Score, Spawner, ThirdPersonCamera, TopDownCamera, UiText,
 };
+use engine_core::assets::{AssetRef, AssetRegistry, Unresolved};
 use engine_core::{ProjectFile, SceneFile, Uuid, io};
 
 /// Stable id of a scene object, the same as in the scene file.
@@ -55,6 +56,27 @@ impl ObjectIndex {
 /// Absolute path of the open project.
 #[derive(Resource, Debug, Clone)]
 pub struct ProjectRoot(pub PathBuf);
+
+/// The identities of the project's assets (ADR 0007), read from their
+/// sidecars when the scene plugin is built. The game only reads it.
+#[derive(Resource, Debug, Clone, Default, Deref, DerefMut)]
+pub struct ProjectAssets(pub AssetRegistry);
+
+/// The path under `assets` an asset reference leads to. A plain path is
+/// used as it is: loading reports a missing file. An identifier goes
+/// through the project's assets.
+pub fn asset_path(world: &World, reference: &AssetRef) -> Result<String, Unresolved> {
+    match reference {
+        AssetRef::Path(path) if !path.is_empty() => Ok(path.clone()),
+        _ => match world.get_resource::<ProjectAssets>() {
+            Some(assets) => assets.resolve(reference),
+            None => Err(Unresolved::UnknownId {
+                id: reference.id().unwrap_or_default(),
+                shown: reference.shown_path().to_owned(),
+            }),
+        },
+    }
+}
 
 /// Result of loading the main scene at startup.
 #[derive(Resource, Debug, Clone, PartialEq)]
@@ -97,7 +119,12 @@ struct PendingScene(Option<SceneDocument>);
 
 impl Plugin for ScenePlugin {
     fn build(&self, app: &mut App) {
+        let assets = AssetRegistry::scan(&self.project_root);
+        for problem in assets.problems() {
+            warn!("assets: {problem}");
+        }
         app.insert_resource(ProjectRoot(self.project_root.clone()))
+            .insert_resource(ProjectAssets(assets))
             .insert_resource(PendingScene(self.scene.clone()))
             .init_resource::<ObjectIndex>()
             .add_observer(forget_removed_object)
@@ -425,7 +452,7 @@ pub fn spawn_scene(world: &mut World, scene: &SceneFile) -> Vec<Entity> {
             let model = object
                 .component::<MeshRendererData>()
                 .and_then(|renderer| match renderer.mesh {
-                    MeshSource::Model(path) => Some(path),
+                    MeshSource::Model(reference) => asset_path(world, &reference).ok(),
                     MeshSource::Primitive(_) => None,
                 });
             world
@@ -532,11 +559,18 @@ fn add_mesh_renderer(
     renderer: &MeshRendererData,
 ) {
     match &renderer.mesh {
-        MeshSource::Model(path) => {
+        MeshSource::Model(reference) => {
+            let path = match asset_path(world, reference) {
+                Ok(path) => path,
+                Err(why) => {
+                    error!("model {reference}: {why}");
+                    return;
+                }
+            };
             let Some(asset_server) = world.get_resource::<AssetServer>() else {
                 return;
             };
-            let handle = asset_server.load(GltfAssetLabel::Scene(0).from_asset(path.clone()));
+            let handle = asset_server.load(GltfAssetLabel::Scene(0).from_asset(path));
             world.entity_mut(entity).insert(WorldAssetRoot(handle));
         }
         MeshSource::Primitive(shape) => {

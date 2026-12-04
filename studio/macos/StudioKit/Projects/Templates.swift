@@ -5,7 +5,7 @@ import Foundation
 public struct TemplateManifest: Codable, Equatable, Sendable {
     public static let supportedSchemaVersion = 1
     /// Newest scene format this version of Studio and its engine can read.
-    public static let supportedSceneSchemaVersion = 1
+    public static let supportedSceneSchemaVersion = 2
 
     public enum Availability: String, Codable, Sendable {
         case available

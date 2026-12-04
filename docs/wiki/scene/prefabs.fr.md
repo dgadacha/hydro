@@ -34,6 +34,10 @@ Une référence vers un objet extérieur au prefab (un Follow Target réglé sur
 
 Pour atteindre le joueur, laissez la référence vide quand le comportement le permet : Follow Target sans cible suit le joueur le plus proche.
 
+## Renommer un prefab
+
+Clic droit sur le prefab dans le tiroir **Assets**, puis **Rename…**, comme pour [un modèle](3d-models.fr.md#renommer-ou-deplacer-un-modele). Les Spawners qui l'utilisent, dans la scène et dans les autres prefabs, le suivent.
+
 ## Limites
 
 - Une copie n'est pas liée à son prefab : modifier le prefab ne change pas les copies déjà posées.

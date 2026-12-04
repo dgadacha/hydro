@@ -10,12 +10,13 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use uuid::Uuid;
 
-use crate::commands::copies_with_new_ids;
+use crate::commands::copies_with_ids;
 use crate::components::TransformData;
 use crate::scene::{SceneFile, SceneObject};
 
 /// Newest prefab format this build can read and write.
-pub const PREFAB_SCHEMA_VERSION: u32 = 1;
+/// Version 2 (ADR 0007): asset references may be written by identifier.
+pub const PREFAB_SCHEMA_VERSION: u32 = 2;
 
 /// Where prefabs live, under the project's `assets` folder.
 pub const PREFAB_FOLDER: &str = "prefabs";
@@ -29,6 +30,9 @@ pub struct PrefabFile {
     pub schema_version: u32,
     /// Objects in display order; the first one is the root.
     pub objects: Vec<SceneObject>,
+    /// Fields this build does not know, kept so that saving loses nothing.
+    #[serde(flatten)]
+    pub extra: std::collections::BTreeMap<String, Value>,
 }
 
 /// What [`PrefabFile::from_scene`] had to leave out.
@@ -83,6 +87,7 @@ impl PrefabFile {
         let prefab = Self {
             schema_version: PREFAB_SCHEMA_VERSION,
             objects,
+            extra: Default::default(),
         };
         prefab.validate()?;
         Ok((prefab, extraction))
@@ -139,7 +144,26 @@ impl PrefabFile {
     /// A new copy of the prefab, with new ids, its root at `position` under
     /// `parent`. Returns the objects, the root first.
     pub fn instantiate(&self, parent: Option<Uuid>, position: [f32; 3]) -> Vec<SceneObject> {
-        let (mut copies, _) = copies_with_new_ids(&self.objects);
+        self.instantiate_as(Uuid::new_v4(), parent, position)
+    }
+
+    /// The copy of the prefab whose root is `root`. The other objects get
+    /// ids derived from it by [`instance_id`]: the same root always gives
+    /// the same ids, so a copy can be found again after a reload (ADR 0007).
+    pub fn instantiate_as(
+        &self,
+        root: Uuid,
+        parent: Option<Uuid>,
+        position: [f32; 3],
+    ) -> Vec<SceneObject> {
+        let prefab_root = self.objects.first().map(|object| object.id);
+        let (mut copies, _) = copies_with_ids(&self.objects, |object| {
+            if Some(object.id) == prefab_root {
+                root
+            } else {
+                instance_id(root, object.id)
+            }
+        });
         if let Some(root) = copies.first_mut() {
             root.parent = parent;
             let mut transform = root.component::<TransformData>().unwrap_or_default();
@@ -148,6 +172,15 @@ impl PrefabFile {
         }
         copies
     }
+}
+
+/// The id of the object `prefab_object` of a prefab in the copy whose root
+/// is `copy_root`: `UUIDv5(copy_root, prefab_object as lowercase text)`.
+pub fn instance_id(copy_root: Uuid, prefab_object: Uuid) -> Uuid {
+    Uuid::new_v5(
+        &copy_root,
+        prefab_object.hyphenated().to_string().as_bytes(),
+    )
 }
 
 /// The path of the prefab named `name`, relative to `assets`, with
@@ -185,6 +218,17 @@ fn clear_ids(value: &mut Value, ids: &HashSet<String>) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_prefab_keeps_the_fields_it_does_not_know() {
+        let text = r#"{"schemaVersion": 1, "author": "kit", "objects": [{"id": "6a1f0c3e-9a41-4f1c-8b55-2d7f0e3a9b10",
+            "name": "Coin", "note": "spins", "components": {}}]}"#;
+        let prefab = PrefabFile::from_json(text).unwrap();
+        let again: Value = serde_json::from_str(&prefab.to_json()).unwrap();
+        assert_eq!(again["author"], "kit");
+        assert_eq!(again["objects"][0]["note"], "spins");
+        assert_eq!(PrefabFile::from_json(&prefab.to_json()).unwrap(), prefab);
+    }
     use crate::SceneEditor;
     use crate::commands::SceneCommand;
 
@@ -297,6 +341,34 @@ mod tests {
             second[2].components["Bindings"]["links"][0]["target"],
             second[0].id.to_string()
         );
+    }
+
+    #[test]
+    fn a_copy_derives_its_ids_from_its_root_the_same_way_every_time() {
+        let (prefab, _) = PrefabFile::from_scene(&scene(), id(1)).unwrap();
+        let root = Uuid::parse_str("00000000-0000-4000-8000-0000000000a1").unwrap();
+        let first = prefab.instantiate_as(root, None, [0.0; 3]);
+        let again = prefab.instantiate_as(root, None, [1.0; 3]);
+        let ids = |objects: &[SceneObject]| objects.iter().map(|o| o.id).collect::<Vec<_>>();
+        assert_eq!(ids(&first), ids(&again));
+        assert_eq!(first[0].id, root);
+        // UUIDv5 of the root and the prefab object's id as text: any tool
+        // can compute it. Values from Python's uuid.uuid5.
+        let body = Uuid::parse_str("00000000-0000-4000-8000-000000000002").unwrap();
+        assert_eq!(
+            instance_id(root, body).to_string(),
+            "fc80e4c8-056e-5975-aca7-69aa3012d474"
+        );
+        assert_eq!(first[1].id, instance_id(root, prefab.objects[1].id));
+        // Links inside the copy follow the derived ids.
+        assert_eq!(first[1].parent, Some(root));
+        assert_eq!(
+            first[2].components["Bindings"]["links"][0]["target"],
+            root.to_string()
+        );
+        // Another root, other ids.
+        let other = prefab.instantiate_as(Uuid::new_v4(), None, [0.0; 3]);
+        assert!(ids(&first).iter().all(|id| !ids(&other).contains(id)));
     }
 
     #[test]

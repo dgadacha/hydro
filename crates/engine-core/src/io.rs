@@ -112,6 +112,78 @@ mod tests {
         fs::remove_dir_all(folder).unwrap();
     }
 
+    /// A field this build does not know, in the file or in an object, is
+    /// written back by Save: another tool or a later build may need it.
+    #[test]
+    fn unknown_fields_survive_a_save() {
+        let folder = scratch("unknown");
+        let path = folder.join("Main.scene.json");
+        let text = r#"{"schemaVersion": 1, "id": "scene-1", "name": "Main", "notes": {"by": "level tool"},
+            "objects": [{"id": "6a1f0c3e-9a41-4f1c-8b55-2d7f0e3a9b10", "name": "Cube",
+                         "tags": ["blue", 3], "components": {"FutureThing": {"x": 0.1}}}]}"#;
+        let scene = SceneFile::from_json(text).unwrap();
+        save_scene(&path, &scene).unwrap();
+        let saved: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(saved["notes"], serde_json::json!({"by": "level tool"}));
+        assert_eq!(saved["objects"][0]["tags"], serde_json::json!(["blue", 3]));
+        assert_eq!(
+            saved["objects"][0]["components"]["FutureThing"],
+            serde_json::json!({"x": 0.1})
+        );
+        assert_eq!(load_scene(&path).unwrap(), scene);
+        // Saving again gives the same bytes: the form is canonical.
+        let first = fs::read(&path).unwrap();
+        save_scene(&path, &load_scene(&path).unwrap()).unwrap();
+        assert_eq!(fs::read(&path).unwrap(), first);
+        fs::remove_dir_all(folder).unwrap();
+    }
+
+    /// Version 1 to 2 (ADR 0007): a version 1 file is read as it is and
+    /// written back unchanged by a plain round trip; the editor's save step
+    /// writes version 2 with references by identifier; version 3 is refused
+    /// and left untouched.
+    #[test]
+    fn a_version_1_scene_migrates_to_version_2_on_save() {
+        use crate::assets::{AssetRegistry, upgrade_references};
+        let root = scratch("migrate");
+        fs::create_dir_all(root.join("assets/models")).unwrap();
+        fs::write(root.join("assets/models/gem.glb"), "glb").unwrap();
+        let v1 = r#"{"schemaVersion": 1, "id": "scene-1", "name": "Main", "objects": [
+            {"id": "6a1f0c3e-9a41-4f1c-8b55-2d7f0e3a9b10", "name": "Gem", "components": {
+              "MeshRenderer": {"mesh": {"model": "models/gem.glb"}, "color": [1, 1, 1, 1]}}}]}"#;
+        let mut scene = SceneFile::from_json(v1).unwrap();
+        assert_eq!(scene.schema_version, 1);
+        let plain = scene.to_json();
+        assert!(
+            plain.contains("\"schemaVersion\": 1")
+                && plain.contains("\"model\": \"models/gem.glb\""),
+            "reading changes nothing"
+        );
+
+        let mut registry = AssetRegistry::scan(&root);
+        upgrade_references(&mut scene.objects, &mut registry).unwrap();
+        scene.schema_version = SCENE_SCHEMA_VERSION;
+        let path = root.join("Main.scene.json");
+        save_scene(&path, &scene).unwrap();
+        let saved: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        let id = registry.id_of("models/gem.glb").unwrap();
+        assert_eq!(saved["schemaVersion"], 2);
+        assert_eq!(
+            saved["objects"][0]["components"]["MeshRenderer"]["mesh"]["model"],
+            serde_json::json!({"asset": id.to_string(), "path": "models/gem.glb"})
+        );
+        assert_eq!(load_scene(&path).unwrap(), scene);
+
+        let v3 = r#"{"schemaVersion": 3, "objects": "unknown shape"}"#;
+        fs::write(&path, v3).unwrap();
+        assert!(load_scene(&path).is_err());
+        assert!(save_scene(&path, &scene).is_err());
+        assert_eq!(fs::read_to_string(&path).unwrap(), v3);
+        fs::remove_dir_all(root).unwrap();
+    }
+
     #[test]
     fn an_invalid_scene_is_not_written() {
         let folder = scratch("invalid");
@@ -127,8 +199,10 @@ mod tests {
     }
 
     /// The scenes shipped with the engine are stored exactly as Save writes
-    /// them: opening one and saving it must not reorder or reformat anything.
-    /// `D2O_REWRITE_SCENES=1 cargo test -p engine-core shipped` rewrites them.
+    /// them: opening one and saving it must not reorder or reformat anything,
+    /// and they are in the current schema, with their assets named by
+    /// identity (ADR 0007). `D2O_REWRITE_SCENES=1 cargo test -p engine-core
+    /// shipped` rewrites them, giving their assets an identity.
     #[test]
     fn shipped_scenes_are_stored_as_save_writes_them() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -141,15 +215,48 @@ mod tests {
             "benchmarks/cubes-1000/scenes/Main.scene.json",
         ] {
             let path = root.join(path);
+            let project = path.parent().and_then(Path::parent).unwrap();
             let text = fs::read_to_string(&path).unwrap();
-            let canonical = SceneFile::from_json(&text).unwrap().to_json();
+            let mut scene = SceneFile::from_json(&text).unwrap();
             if std::env::var_os("D2O_REWRITE_SCENES").is_some() {
-                fs::write(&path, &canonical).unwrap();
-            } else {
+                let mut registry = crate::assets::AssetRegistry::scan(project);
+                let unreached =
+                    crate::assets::upgrade_references(&mut scene.objects, &mut registry).unwrap();
+                assert_eq!(unreached, Vec::<String>::new(), "{}", path.display());
+                scene.schema_version = crate::scene::SCENE_SCHEMA_VERSION;
+                fs::write(&path, scene.to_json()).unwrap();
+                continue;
+            }
+            assert!(
+                text == scene.to_json(),
+                "{} is not in the form Save writes; see the comment of this test",
+                path.display()
+            );
+            assert_eq!(
+                scene.schema_version,
+                crate::scene::SCENE_SCHEMA_VERSION,
+                "{}",
+                path.display()
+            );
+            // Every asset is reached by its identity: a sidecar left out of
+            // the repository would break the shipped project.
+            let registry = crate::assets::AssetRegistry::scan(project);
+            assert_eq!(registry.problems(), [], "{}", path.display());
+            for slot in crate::assets::asset_slots(&scene.objects) {
+                let reference = slot.reference.unwrap();
                 assert!(
-                    text == canonical,
-                    "{} is not in the form Save writes; see the comment of this test",
-                    path.display()
+                    reference.is_empty() || registry.resolve(&reference).is_ok(),
+                    "{}: {} of “{}” does not reach {reference}",
+                    path.display(),
+                    slot.label,
+                    slot.object_name
+                );
+                assert!(
+                    reference.is_empty() || reference.id().is_some(),
+                    "{}: {} of “{}” names {reference} by path",
+                    path.display(),
+                    slot.label,
+                    slot.object_name
                 );
             }
         }

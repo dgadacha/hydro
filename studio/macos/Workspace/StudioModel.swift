@@ -33,6 +33,8 @@ final class StudioModel: ObservableObject {
     @Published private(set) var selection: [UUID] = []
     @Published private(set) var edit = EditFlags()
     @Published private(set) var assets: [AssetItem] = []
+    /// What is wrong with the identities of the assets, in words (ADR 0007).
+    @Published private(set) var assetProblems: [String] = []
     /// The object whose name is being typed in the navigator.
     @Published var renamingID: UUID?
     /// Called with the reason when the engine refuses an edit.
@@ -435,6 +437,7 @@ final class StudioModel: ObservableObject {
     func refreshAssets() {
         animationNames = [:]
         assets = projectURL.map { AssetLibrary.list(projectRoot: $0) } ?? []
+        assetProblems = (try? session?.assetProblems()) ?? []
     }
 
     /// Copies a model into the project. Returns its path relative to `assets`.
@@ -448,6 +451,28 @@ final class StudioModel: ObservableObject {
         } catch {
             onEditError?((error as? LocalizedError)?.errorDescription ?? String(describing: error))
             return nil
+        }
+    }
+
+    /// Renames or moves an asset; `newPath` is relative to `assets`. Its
+    /// identity goes with it, so nothing that uses it breaks (ADR 0007).
+    /// Returns whether it worked.
+    @discardableResult
+    func renameAsset(_ item: AssetItem, to newPath: String) -> Bool {
+        guard let session else { return false }
+        var target = newPath.trimmingCharacters(in: .whitespaces)
+        // The extension stays: a model stays a model.
+        let suffix = item.kind == .prefab ? AssetLibrary.prefabSuffix : "." + (item.path as NSString).pathExtension
+        if !target.lowercased().hasSuffix(suffix.lowercased()) { target += suffix }
+        guard target != item.path else { return true }
+        do {
+            try session.renameAsset(from: item.path, to: target)
+            refreshAssets()
+            poll()
+            return true
+        } catch {
+            onEditError?(String(describing: error))
+            return false
         }
     }
 

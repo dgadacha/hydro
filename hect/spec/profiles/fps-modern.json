@@ -134,6 +134,42 @@
       "title": "A sound plays, loops, stops and follows its volume",
       "requirement": "mandatory",
       "note": "No audio yet (P-AUDIO)."
+    },
+    {
+      "id": "HECT-ID-001",
+      "suite": "identity",
+      "title": "Every value type round-trips through a save",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-ID-002",
+      "suite": "identity",
+      "title": "A value of the wrong type is refused with a message",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-ID-003",
+      "suite": "identity",
+      "title": "An object of a prefab copy gets an ID derived from the copy, the same after a reload",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-AST-010",
+      "suite": "assets",
+      "title": "A renamed asset keeps the objects and prefabs that use it",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-AST-011",
+      "suite": "assets",
+      "title": "A missing asset blocks the export and is named with what uses it",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-AST-012",
+      "suite": "assets",
+      "title": "The exported game holds the files its scene and prefabs use, and nothing else",
+      "requirement": "mandatory"
     }
   ]
 }

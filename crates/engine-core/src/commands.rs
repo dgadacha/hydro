@@ -492,9 +492,18 @@ fn store_bindings(object: &mut SceneObject, bindings: &BindingsData) {
 /// object field, link target) follows the copy; a reference to anything
 /// else stays as it is. Also returns the new id of each original.
 pub fn copies_with_new_ids(objects: &[SceneObject]) -> (Vec<SceneObject>, BTreeMap<Uuid, Uuid>) {
+    copies_with_ids(objects, |_| Uuid::new_v4())
+}
+
+/// Copies of `objects`, each with the id `new_id` gives it. References
+/// follow the copies as in [`copies_with_new_ids`].
+pub fn copies_with_ids(
+    objects: &[SceneObject],
+    new_id: impl Fn(&SceneObject) -> Uuid,
+) -> (Vec<SceneObject>, BTreeMap<Uuid, Uuid>) {
     let new_ids: BTreeMap<Uuid, Uuid> = objects
         .iter()
-        .map(|object| (object.id, Uuid::new_v4()))
+        .map(|object| (object.id, new_id(object)))
         .collect();
     let renamed: BTreeMap<String, String> = new_ids
         .iter()

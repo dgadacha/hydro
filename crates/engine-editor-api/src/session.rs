@@ -26,7 +26,7 @@ use engine_core::{ProjectFile, SceneEditor, Uuid, io};
 use engine_runtime::behaviors::PointerCapture;
 use engine_runtime::behaviors::{InterfaceDrawingPlugin, InterfacePreview};
 use engine_runtime::{
-    BehaviorsPlugin, ObjectId, ObjectIndex, SceneDocument, ScenePlugin, SceneState,
+    BehaviorsPlugin, ObjectId, ObjectIndex, ProjectAssets, SceneDocument, ScenePlugin, SceneState,
     SimulationPlugin, behaviors, respawn_scene,
 };
 use engine_runtime::{ConsoleEntry, ConsolePlugin, GameConsole, console_layer};
@@ -475,10 +475,17 @@ impl EditorSession {
     }
 
     /// Writes the scene to its file, replacing it in one step.
+    /// Saves the scene in the newest format: every reference to an existing
+    /// asset is written by identifier, giving the file one when it has none
+    /// (ADR 0007). The document then holds what was written.
     pub fn save(&mut self) -> Result<(), String> {
-        io::save_scene(&self.scene_path, self.editor.scene())
+        let mut scene = self.editor.scene().clone();
+        let assets = &mut self.app.world_mut().resource_mut::<ProjectAssets>().0;
+        engine_core::assets::upgrade_references(&mut scene.objects, assets)?;
+        scene.schema_version = engine_core::scene::SCENE_SCHEMA_VERSION;
+        io::save_scene(&self.scene_path, &scene)
             .map_err(|errors| engine_core::scene::describe(&errors))?;
-        self.editor.mark_saved();
+        self.editor.replace_saved(scene);
         Ok(())
     }
 
@@ -502,7 +509,9 @@ impl EditorSession {
     /// `assets` and the references to other objects it had to empty.
     pub fn save_prefab(&mut self, id: Uuid) -> Result<(String, Vec<String>), String> {
         let (path, _) = self.prefab_target(id)?;
-        let (prefab, extraction) = PrefabFile::from_scene(self.editor.scene(), id)?;
+        let (mut prefab, extraction) = PrefabFile::from_scene(self.editor.scene(), id)?;
+        let assets = &mut self.app.world_mut().resource_mut::<ProjectAssets>().0;
+        engine_core::assets::upgrade_references(&mut prefab.objects, assets)?;
         let file = self.assets_root().join(&path);
         if let Some(folder) = file.parent() {
             std::fs::create_dir_all(folder)
@@ -510,6 +519,10 @@ impl EditorSession {
         }
         io::write_atomic(&file, prefab.to_json().as_bytes())
             .map_err(|error| format!("cannot write {}: {error}", file.display()))?;
+        self.app
+            .world_mut()
+            .resource_mut::<ProjectAssets>()
+            .ensure_id(&path)?;
         Ok((path, extraction.cleared))
     }
 
@@ -527,6 +540,47 @@ impl EditorSession {
         let objects = prefab.instantiate(None, at);
         let label = format!("Add {}", prefab.name());
         self.execute(&label, &[SceneCommand::AddObjects { objects }])
+    }
+
+    /// Renames or moves an asset (paths under `assets`) with its identity
+    /// (ADR 0007). The open scene, its history and the prefabs that name the
+    /// asset follow it: they name it by identity with its new path. The
+    /// scene is then to be saved; the prefabs are written now.
+    pub fn rename_asset(&mut self, from: &str, to: &str) -> Result<(), String> {
+        if self.play.is_some() {
+            return Err("Stop the game before renaming an asset.".into());
+        }
+        let assets = &mut self.app.world_mut().resource_mut::<ProjectAssets>().0;
+        assets.rename(from, to)?;
+        let id = assets
+            .id_of(to)
+            .ok_or("the renamed asset lost its identity")?;
+        // The files on disk follow first: the open scene may never be saved.
+        engine_core::assets::follow_rename_in_files(&self.project_root, assets, from, to, id)?;
+        if self
+            .editor
+            .rewrite(|scene| engine_core::assets::follow_rename(&mut scene.objects, from, to, id))
+        {
+            self.sync_world();
+        }
+        Ok(())
+    }
+
+    /// What is wrong with the identities of the project's assets, in words:
+    /// two files sharing one, a sidecar left without its file. The folder is
+    /// read again, so a change made in the Finder is seen. Nothing is
+    /// repaired (ADR 0007).
+    pub fn asset_problems(&mut self) -> Vec<String> {
+        let registry = engine_core::assets::AssetRegistry::scan(&self.project_root);
+        let problems = registry
+            .problems()
+            .iter()
+            .map(ToString::to_string)
+            .collect();
+        self.app
+            .world_mut()
+            .insert_resource(ProjectAssets(registry));
+        problems
     }
 
     /// The names of the animations of a model (path under `assets`).
@@ -604,17 +658,23 @@ impl EditorSession {
         {
             return Err(problem);
         }
-        // A prefab a behavior creates must be there, and readable.
-        for (path, missing) in engine_core::catalog::asset_references(scene) {
-            let file = self.assets_root().join(&path);
-            let readable = if path.ends_with(engine_core::prefab::PREFAB_SUFFIX) {
-                std::fs::read_to_string(&file)
-                    .is_ok_and(|text| PrefabFile::from_json(&text).is_ok())
-            } else {
-                file.is_file()
+        // An asset a behavior uses must be there, and a prefab readable.
+        let assets = self.app.world().resource::<ProjectAssets>();
+        for (reference, asker) in engine_core::catalog::asset_references(scene) {
+            let readable = match assets.resolve(&reference) {
+                Ok(path) if path.ends_with(engine_core::prefab::PREFAB_SUFFIX) => {
+                    std::fs::read_to_string(self.assets_root().join(&path))
+                        .is_ok_and(|text| PrefabFile::from_json(&text).is_ok())
+                        .then_some(())
+                        .ok_or_else(|| format!("{path} cannot be read"))
+                }
+                Ok(_) => Ok(()),
+                Err(why) => Err(why.to_string()),
             };
-            if !readable {
-                return Err(missing);
+            if let Err(why) = readable {
+                return Err(format!(
+                    "{asker} {why}. Choose another one in the inspector."
+                ));
             }
         }
 

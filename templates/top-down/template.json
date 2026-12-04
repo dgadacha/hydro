@@ -4,12 +4,12 @@
   "name": "Top Down",
   "description": "A character seen from above, aiming at the pointer.",
   "category": "Gameplay",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "availability": "comingSoon",
   "order": 3,
   "symbol": "scope",
   "requires": {
-    "sceneSchemaVersion": 1
+    "sceneSchemaVersion": 2
   },
   "startScene": "scenes/Main.scene.json",
   "licenses": [

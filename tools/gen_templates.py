@@ -89,7 +89,7 @@ def kill_zone(template):
 
 
 def write(template, objects):
-    scene = {"schemaVersion": 1, "id": "scene-main", "name": "Main", "objects": objects}
+    scene = {"schemaVersion": 2, "id": "scene-main", "name": "Main", "objects": objects}
     folder = ROOT / template / "project"
     (folder / "scenes").mkdir(parents=True, exist_ok=True)
     (folder / "scenes" / "Main.scene.json").write_text(json.dumps(scene, indent=2) + "\n")
