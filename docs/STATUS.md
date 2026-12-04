@@ -280,9 +280,28 @@ Run on the final state:
 
 Not done in L2: a command to give a copied asset a new identity (the manual says to delete the copy's sidecar); textures and sounds are not referenced by ID yet; the Assets panel reads the folder again only on its own actions, not when Studio comes back to the foreground.
 
+## Lot L3, first slice (2026-12-04): logic sheets
+
+Decisions in `docs/adr/0008-logic-sheets-core.md`. Primitive P-LOGIC-CORE.
+
+- `engine-core` `logic`: a `Logic` component holds an object's sheet, with typed variables (the value types of L2) and rules: an event, an optional condition, an ordered list of actions. Expressions are literals, variables and the four calculations.
+- One registry of operations (`logic::operations`): behavior event and action, compare, all, any, not, set and add to a variable, add, subtract, multiply, divide.
+- A broken shape refuses the file, as for other components. What a user can fix is kept and reported in words with its rule and place (`logic::problems`): an operation or a type this version does not know, a deleted object or variable, a wrong type, a division by zero. A literal is read by the type of what it is compared with or given to.
+- Links convert into rules (one per link, same order, IDs derived from the object) and back (`rules_from_links`, `links_from_rules`). The conversion is not applied on load or save yet: it waits for the rule editor (L4).
+- A prefab copy points its rules at its own objects; a target outside the prefab is emptied.
+- Nothing changes in Studio, the runtime, the FFI or the files the editor writes. `Logic` is not in the catalog yet, so the inspector does not show it.
+
+Run on the final state:
+
+- `cargo fmt --all --check`: OK. `cargo clippy --workspace --all-targets --locked -- -D warnings`: clean. `cargo test --workspace --locked`: 284 passed, 0 failed (8 new tests in `logic`).
+- Swift tests and the Studio self-test were not run again: nothing in Studio or the FFI changed. HRGB uses the L2 logs for them.
+- HECT `--profile core-3d` 1.0.0 (frozen, unchanged) and `--profile fps-modern` 0.1.0 (draft): core-3d 13 PASS, 1 FAIL, 15 NOT_IMPLEMENTED; fps-modern 36 PASS, 1 FAIL, 21 NOT_IMPLEMENTED. The FAIL is HECT-REN-001 in both: the screen was locked, the player's picture was black (the same cause as the first L2 self-test). Nothing in rendering changed; it is to run again on an unlocked Mac. New tests on the `logic-sheets` fixture: HECT-LOG-002 (an unknown operation kept through a save and reported), LOG-003 (the links of a scene convert into one rule each and back), LOG-004 (a sheet round-trips through a save byte for byte). LOG-002 and LOG-003 were shown to fail on a break of the code they cover (unknown operations not reported, links given back in the wrong order); LOG-004 on a fixture changed by one space. The code and the fixture were put back.
+- HRGB: collect, check (0 problems) and render. `mkdocs build --strict`: no warning. The matrix moved on the HECT axis only: D3-LEVEL-09 has T PARTIAL with LOG-002 to 004 (conditions are written and checked; no rule runs yet).
+- No manual change: there is nothing a user can do with sheets yet.
+
 ## Next task
 
-Lot L2 delivered on 2026-12-04 (above). Next: lot L3 of `docs/hrgb/ROADMAP.md`. What follows is the task before the reset.
+Lot L2 delivered on 2026-12-04, and the first slice of L3, logic sheets (above). Next: the logic runtime (P-LOGIC-RUNTIME) of lot L3 in `docs/hrgb/ROADMAP.md`. What follows is the task before the reset.
 
 
 Empty 3D validated by the user on 2026-12-01. Phase 2 (`docs/PLAN.md`): game interface (P2a) done and tried by the user; end of game and restart (P2b) done and tried by the user; then INFERNO.

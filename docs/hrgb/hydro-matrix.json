@@ -1268,9 +1268,13 @@
     ]
    },
    "T": {
-    "status": "NOT_IMPLEMENTED",
-    "note": "No HECT test yet.",
-    "evidence": []
+    "status": "PARTIAL",
+    "note": "Conditions are written and checked in logic sheets, kept through a save, and links convert into rules. No rule runs yet.",
+    "evidence": [
+     "hect:HECT-LOG-002",
+     "hect:HECT-LOG-003",
+     "hect:HECT-LOG-004"
+    ]
    },
    "primitives": [
     "P-LOGIC-CORE"
@@ -1282,7 +1286,11 @@
    "mode": "no-code",
    "acceptance": "A passage opens only when its condition holds.",
    "before_reset": "",
-   "hect": []
+   "hect": [
+    "HECT-LOG-002",
+    "HECT-LOG-003",
+    "HECT-LOG-004"
+   ]
   },
   {
    "id": "D3-LEVEL-10",

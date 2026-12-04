@@ -154,6 +154,24 @@
       "requirement": "mandatory"
     },
     {
+      "id": "HECT-LOG-002",
+      "suite": "logic",
+      "title": "An operation this version does not know is kept through a save and reported",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-LOG-003",
+      "suite": "logic",
+      "title": "The links of a scene convert into one rule each and back, unchanged",
+      "requirement": "mandatory"
+    },
+    {
+      "id": "HECT-LOG-004",
+      "suite": "logic",
+      "title": "A logic sheet round-trips through a save byte for byte",
+      "requirement": "mandatory"
+    },
+    {
       "id": "HECT-AST-010",
       "suite": "assets",
       "title": "A renamed asset keeps the objects and prefabs that use it",

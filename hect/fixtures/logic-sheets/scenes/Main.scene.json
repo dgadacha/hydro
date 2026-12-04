@@ -1,0 +1,149 @@
+{
+  "schemaVersion": 2,
+  "id": "scene-logic-sheets",
+  "name": "Main",
+  "objects": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Lever",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Bindings": {
+          "links": [
+            {
+              "action": "add",
+              "component": "Interactable",
+              "event": "interacted",
+              "parameters": {
+                "amount": 5
+              },
+              "target": "00000000-0000-4000-8000-000000000003",
+              "targetComponent": "Score"
+            },
+            {
+              "action": "reset",
+              "component": "Interactable",
+              "event": "interacted",
+              "parameters": {},
+              "target": "00000000-0000-4000-8000-000000000003",
+              "targetComponent": "Score"
+            },
+            {
+              "action": "start",
+              "component": "Interactable",
+              "event": "interacted",
+              "parameters": {},
+              "target": "00000000-0000-4000-8000-000000000004",
+              "targetComponent": "Timer"
+            }
+          ]
+        },
+        "Interactable": {}
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Gate",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Interactable": {},
+        "Logic": {
+          "editor": {
+            "zoom": 1.5
+          },
+          "rules": [
+            {
+              "do": [
+                {
+                  "op": "variable.set",
+                  "value": {
+                    "value": true
+                  },
+                  "variable": "0a000000-0000-4000-8000-000000000001"
+                },
+                {
+                  "op": "variable.add",
+                  "value": {
+                    "value": 1
+                  },
+                  "variable": "0a000000-0000-4000-8000-000000000002"
+                },
+                {
+                  "duration": 0.25,
+                  "op": "camera.shake",
+                  "strength": 0.4
+                },
+                {
+                  "action": "add",
+                  "component": "Score",
+                  "op": "component.action",
+                  "parameters": {
+                    "amount": {
+                      "variable": "0a000000-0000-4000-8000-000000000002"
+                    }
+                  },
+                  "target": "00000000-0000-4000-8000-000000000003"
+                }
+              ],
+              "enabled": true,
+              "id": "0b000000-0000-4000-8000-000000000001",
+              "if": {
+                "left": {
+                  "variable": "0a000000-0000-4000-8000-000000000001"
+                },
+                "op": "compare",
+                "operator": "eq",
+                "right": {
+                  "value": false
+                }
+              },
+              "name": "Open once",
+              "note": "written by a later version",
+              "when": {
+                "component": "Interactable",
+                "event": "interacted",
+                "op": "component.event",
+                "source": "self"
+              }
+            }
+          ],
+          "schemaVersion": 1,
+          "variables": [
+            {
+              "default": false,
+              "id": "0a000000-0000-4000-8000-000000000001",
+              "name": "Unlocked",
+              "type": "bool"
+            },
+            {
+              "default": 0,
+              "id": "0a000000-0000-4000-8000-000000000002",
+              "name": "Uses",
+              "type": "int"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "Counter",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Score": {}
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "name": "Clock",
+      "parent": null,
+      "active": true,
+      "components": {
+        "Timer": {}
+      }
+    }
+  ]
+}

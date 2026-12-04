@@ -20,7 +20,7 @@
    "why_not_existing": "Links are one event to one action with f32 parameters: no condition, no variable, no expression, no way to say 'only if unlocked'.",
    "uses_outside_reference": ["A platformer gate opens only after three switches", "A quiz game compares an answer with the right one"],
    "studio": "Rules stored in a Logic component (local sheet) or a .logic.json asset (reusable behavior), same schema.",
-   "hect": ["HECT-LOG-004 a sheet round-trips byte for byte", "HECT-LOG-002 an unknown operation is kept and reported", "HECT-LOG-003 links of a version-20 scene migrate into equivalent rules"]},
+   "hect": ["HECT-LOG-002 An operation this version does not know is kept through a save and reported", "HECT-LOG-003 The links of a scene convert into one rule each and back, unchanged", "HECT-LOG-004 A logic sheet round-trips through a save byte for byte"]},
   {"id": "P-LOGIC-RUNTIME", "title": "Logic runtime: dispatch, conditions, actions, Wait, custom events, limits", "lot": "L3", "depends_on": ["P-LOGIC-CORE"],
    "why_not_existing": "Links run one action per event in the next fixed step, with a frame cap; there is no Wait, no custom event with payload, no per-instance state and no reentrancy policy.",
    "uses_outside_reference": ["A tower defense wave waits 5 s between groups", "A card game sends a typed 'card played' event with its value"],

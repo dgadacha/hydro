@@ -1,0 +1,270 @@
+//! Logic sheets: their format, what a save keeps, and links turned into
+//! rules (ADR 0008). No rule runs yet: these tests read files.
+
+use std::path::PathBuf;
+
+use engine_core::bindings::BindingsData;
+use engine_core::logic::{
+    LOGIC_COMPONENT, links_from_rules, problems, rules_from_links, validate_sheet,
+};
+use engine_core::{SceneFile, Uuid, io};
+use serde_json::{Value, json};
+
+use crate::model::{Ctx, Stop, TestDef};
+
+pub fn tests() -> Vec<TestDef> {
+    vec![
+        TestDef {
+            id: "HECT-LOG-002",
+            suite: "logic",
+            title: "An operation this version does not know is kept through a save and reported",
+            timeout_s: 30,
+            control: false,
+            run: unknown_operation_is_kept,
+        },
+        TestDef {
+            id: "HECT-LOG-003",
+            suite: "logic",
+            title: "The links of a scene convert into one rule each and back, unchanged",
+            timeout_s: 30,
+            control: false,
+            run: links_convert_into_rules,
+        },
+        TestDef {
+            id: "HECT-LOG-004",
+            suite: "logic",
+            title: "A logic sheet round-trips through a save byte for byte",
+            timeout_s: 30,
+            control: false,
+            run: sheet_round_trips,
+        },
+    ]
+}
+
+const GATE: &str = "00000000-0000-4000-8000-000000000002";
+
+fn error(what: impl std::fmt::Display) -> Stop {
+    Stop::Error(what.to_string())
+}
+
+fn scene_file(ctx: &Ctx) -> Result<PathBuf, Stop> {
+    Ok(ctx.fixture("logic-sheets")?.join("scenes/Main.scene.json"))
+}
+
+fn load(path: &std::path::Path) -> Result<SceneFile, Stop> {
+    io::load_scene(path).map_err(|e| error(engine_core::scene::describe(&e)))
+}
+
+/// Saves `scene` into the evidence folder and reads it back.
+fn save_and_reload(ctx: &mut Ctx, scene: &SceneFile) -> Result<(PathBuf, SceneFile), Stop> {
+    let file = ctx.evidence_dir.join(format!("{}.scene.json", ctx.id));
+    io::save_scene(&file, scene).map_err(|e| error(engine_core::scene::describe(&e)))?;
+    ctx.evidence.push(file.display().to_string());
+    let again = load(&file)?;
+    Ok((file, again))
+}
+
+fn sheet(scene: &SceneFile) -> Value {
+    Uuid::parse_str(GATE)
+        .ok()
+        .and_then(|id| scene.object(id))
+        .and_then(|gate| gate.components.get(LOGIC_COMPONENT))
+        .cloned()
+        .unwrap_or(Value::Null)
+}
+
+fn said(scene: &SceneFile) -> Vec<String> {
+    problems(scene)
+        .into_iter()
+        .map(|p| format!("{} {}: {}", p.object, p.place, p.message))
+        .collect()
+}
+
+fn unknown_operation_is_kept(ctx: &mut Ctx) -> Result<(), Stop> {
+    let scene = load(&scene_file(ctx)?)?;
+    let before = sheet(&scene);
+    let shake = json!({"op": "camera.shake", "strength": 0.4, "duration": 0.25});
+    ctx.check(
+        "the fixture's sheet holds the unknown operation",
+        before["rules"][0]["do"][2] == shake,
+        &shake,
+        &before["rules"][0]["do"][2],
+    );
+    let expected = vec![format!(
+        "{GATE} Rule “Open once”, action 3: “camera.shake” is an operation this version of Hydro does not know. It is kept as it is."
+    )];
+    let found = said(&scene);
+    ctx.check(
+        "the unknown operation is the one problem, named with its rule and place",
+        found == expected,
+        expected.join(" | "),
+        found.join(" | "),
+    );
+
+    let (_, again) = save_and_reload(ctx, &scene)?;
+    let after = sheet(&again);
+    ctx.check(
+        "the operation and its fields come back after a save",
+        after["rules"][0]["do"][2] == shake,
+        &shake,
+        &after["rules"][0]["do"][2],
+    );
+    for (what, value, wanted) in [
+        (
+            "a rule field",
+            &after["rules"][0]["note"],
+            json!("written by a later version"),
+        ),
+        ("a sheet field", &after["editor"], json!({"zoom": 1.5})),
+    ] {
+        ctx.check(
+            &format!("{what} this version does not know comes back"),
+            *value == wanted,
+            &wanted,
+            value,
+        );
+    }
+    let found = said(&again);
+    ctx.check(
+        "it is still reported after the save",
+        found == expected,
+        expected.join(" | "),
+        found.join(" | "),
+    );
+    Ok(())
+}
+
+fn links_convert_into_rules(ctx: &mut Ctx) -> Result<(), Stop> {
+    let scene = load(&scene_file(ctx)?)?;
+    let mut converted = scene.clone();
+    let mut count = 0;
+    for object in &scene.objects {
+        let Some(links) = object.components.get("Bindings") else {
+            continue;
+        };
+        let links: BindingsData = serde_json::from_value(links.clone()).map_err(error)?;
+        count += links.links.len();
+        let rules = rules_from_links(object.id, &links);
+        let name = &object.name;
+        ctx.check(
+            &format!("“{name}”: the rules are a valid sheet"),
+            validate_sheet(&rules).is_ok(),
+            "valid",
+            format!("{:?}", validate_sheet(&rules)),
+        );
+        let made = rules["rules"].as_array().map_or(0, Vec::len);
+        ctx.check(
+            &format!("“{name}”: one rule per link"),
+            made == links.links.len(),
+            links.links.len(),
+            made,
+        );
+        for (index, (link, rule)) in links
+            .links
+            .iter()
+            .zip(rules["rules"].as_array().into_iter().flatten())
+            .enumerate()
+        {
+            let (when, action) = (&rule["when"], &rule["do"][0]);
+            let same = when["source"] == "self"
+                && when["component"] == link.component.as_str()
+                && when["event"] == link.event.as_str()
+                && action["target"] == json!(link.target.map(|id| id.to_string()))
+                && action["component"] == link.target_component.as_str()
+                && action["action"] == link.action.as_str()
+                && rule["do"].as_array().map_or(0, Vec::len) == 1
+                && rule.get("if").is_none();
+            ctx.check(
+                &format!(
+                    "“{name}”: rule {} has the event, target and action of link {}",
+                    index + 1,
+                    index + 1
+                ),
+                same,
+                format!(
+                    "{} {} → {} {}",
+                    link.component, link.event, link.target_component, link.action
+                ),
+                rule,
+            );
+        }
+        let back = links_from_rules(&rules);
+        ctx.check(
+            &format!("“{name}”: the rules turn back into the same links, in order"),
+            back.as_ref() == Some(&links),
+            serde_json::to_string(&links).unwrap_or_default(),
+            serde_json::to_string(&back).unwrap_or_default(),
+        );
+        ctx.check(
+            &format!("“{name}”: the same links give the same rules"),
+            rules == rules_from_links(object.id, &links),
+            "the same sheet",
+            "a different sheet",
+        );
+        if let Some(copy) = converted.objects.iter_mut().find(|o| o.id == object.id) {
+            copy.components.remove("Bindings");
+            copy.components.insert(LOGIC_COMPONENT.into(), rules);
+        }
+    }
+    ctx.check(
+        "the fixture has links to convert",
+        count >= 3,
+        "3 or more",
+        count,
+    );
+    // Typed parameters: the catalog reads `amount` as a number, and
+    // the converted rules have no problem a link did not have.
+    let (_, again) = save_and_reload(ctx, &converted)?;
+    let found: Vec<String> = problems(&again)
+        .into_iter()
+        .filter(|p| p.object.to_string() != GATE)
+        .map(|p| format!("{}: {}", p.place, p.message))
+        .collect();
+    ctx.check(
+        "the converted rules load and have no problem",
+        found.is_empty(),
+        "none",
+        found.join(" | "),
+    );
+    Ok(())
+}
+
+fn sheet_round_trips(ctx: &mut Ctx) -> Result<(), Stop> {
+    let path = scene_file(ctx)?;
+    let bytes = std::fs::read(&path).map_err(|e| error(format!("{}: {e}", path.display())))?;
+    let scene = load(&path)?;
+    let parsed = sheet(&scene);
+    ctx.check(
+        "the sheet is read and valid",
+        validate_sheet(&parsed).is_ok(),
+        "valid",
+        format!("{:?}", validate_sheet(&parsed)),
+    );
+    let (saved, again) = save_and_reload(ctx, &scene)?;
+    let written = std::fs::read(&saved).map_err(|e| error(format!("{}: {e}", saved.display())))?;
+    ctx.check(
+        "the saved file is the fixture, byte for byte",
+        written == bytes,
+        format!("{} bytes", bytes.len()),
+        first_difference(&bytes, &written),
+    );
+    let (_, third) = save_and_reload(ctx, &again)?;
+    ctx.check(
+        "a second save gives the same sheet",
+        sheet(&third) == parsed,
+        "the same sheet",
+        "a different sheet",
+    );
+    Ok(())
+}
+
+fn first_difference(a: &[u8], b: &[u8]) -> String {
+    match a.iter().zip(b).position(|(x, y)| x != y) {
+        Some(at) => format!(
+            "differs at byte {at}: …{}…",
+            String::from_utf8_lossy(&b[at.saturating_sub(20)..(at + 20).min(b.len())])
+        ),
+        None if a.len() == b.len() => format!("{} bytes", b.len()),
+        None => format!("{} bytes", b.len()),
+    }
+}

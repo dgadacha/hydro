@@ -13,6 +13,7 @@ pub mod editor;
 pub mod export;
 pub mod first_person;
 pub mod io;
+pub mod logic;
 pub mod model;
 pub mod paths;
 pub mod prefab;

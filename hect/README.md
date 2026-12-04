@@ -61,6 +61,7 @@ Tests use the engine's public API, as a game would:
 - `harness::Lab` loads a fixture project from `hect/fixtures/` through `ScenePlugin::from_disk`, without a window, with manual time (the same result on any machine), and drives it with key and mouse messages;
 - the build and rendering tests start the real `player` binary on a fixture project, read its smoke output and look at the picture it saves.
 - the identity and asset tests work on files: they read and write scenes, prefabs and sidecars through `engine-core`, on a copy of a fixture in the evidence folder, never on the fixture itself.
+- the logic tests read the `logic-sheets` fixture through `engine-core` and write their saves into the evidence folder. Its scene file is stored in the form a save writes, so that HECT-LOG-004 can compare bytes.
 
 ## Profiles
 
